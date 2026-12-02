@@ -34,3 +34,57 @@ CREATE TABLE Items (
     CONSTRAINT chk_item_price
     CHECK (price >= 0)
 );
+
+-- 3. Wishes
+CREATE TABLE Wishes (
+    wish_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    item_id INT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+
+    CONSTRAINT fk_wish_user
+    FOREIGN KEY (user_id)
+    REFERENCES Users(user_id),
+
+    CONSTRAINT fk_wish_item
+    FOREIGN KEY (item_id)
+    REFERENCES Items(item_id)
+);
+
+-- 4. Friendships
+CREATE TABLE Friendships (
+    requester_id INT NOT NULL,
+    receiver_id INT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (requester_id, receiver_id),
+
+    FOREIGN KEY (requester_id)
+    REFERENCES Users(user_id),
+
+    FOREIGN KEY (receiver_id)
+    REFERENCES Users(user_id),
+
+    CHECK (requester_id <> receiver_id)
+);
+
+-- 5. Contributions
+CREATE TABLE Contributions (
+    contribution_id INT AUTO_INCREMENT PRIMARY KEY,
+    contributor_id INT NOT NULL,
+    wish_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+
+    CONSTRAINT fk_contribution_user
+    FOREIGN KEY (contributor_id)
+    REFERENCES Users(user_id),
+
+    CONSTRAINT fk_contribution_wish
+    FOREIGN KEY (wish_id)
+    REFERENCES Wishes(wish_id)
+    ON DELETE CASCADE,
+
+    CONSTRAINT chk_contribution_amount
+    CHECK (amount > 0)
+);
