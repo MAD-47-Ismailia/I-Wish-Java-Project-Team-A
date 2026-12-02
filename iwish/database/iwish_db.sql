@@ -134,13 +134,8 @@ CREATE TABLE Conversations (
 
     FOREIGN KEY (wish_id)
     REFERENCES Wishes(wish_id)
-    ON DELETE CASCADE,
+    ON DELETE CASCADE
 
-    CHECK (
-        (type = 'GIFT' AND wish_id IS NOT NULL)
-        OR
-        (type = 'DIRECT' AND wish_id IS NULL)
-    )
 );
 -- 9. Conversation Participants
 CREATE TABLE Conversation_Participants (
