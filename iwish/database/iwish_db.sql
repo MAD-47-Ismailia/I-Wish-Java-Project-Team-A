@@ -142,3 +142,33 @@ CREATE TABLE Conversations (
         (type = 'DIRECT' AND wish_id IS NULL)
     )
 );
+-- 9. Conversation Participants
+CREATE TABLE Conversation_Participants (
+    conversation_id INT NOT NULL,
+    user_id INT NOT NULL,
+
+    PRIMARY KEY (conversation_id, user_id),
+
+    FOREIGN KEY (conversation_id)
+    REFERENCES Conversations(conversation_id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (user_id)
+    REFERENCES Users(user_id)
+);
+
+-- 10. Messages
+CREATE TABLE Messages (
+    message_id INT AUTO_INCREMENT PRIMARY KEY,
+    conversation_id INT NOT NULL,
+    sender_id INT NOT NULL,
+    content TEXT NOT NULL,
+    sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (conversation_id)
+    REFERENCES Conversations(conversation_id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (sender_id)
+    REFERENCES Users(user_id)
+);
