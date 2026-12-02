@@ -134,7 +134,7 @@ CREATE TABLE Conversations (
 
     FOREIGN KEY (wish_id)
     REFERENCES Wishes(wish_id)
-    ON DELETE CASCADE,
+    ON DELETE CASCADE
 
 );
 -- 9. Conversation Participants
