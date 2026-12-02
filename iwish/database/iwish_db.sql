@@ -88,3 +88,57 @@ CREATE TABLE Contributions (
     CONSTRAINT chk_contribution_amount
     CHECK (amount > 0)
 );
+
+
+-- 6. Gift Deliveries
+CREATE TABLE Gift_Deliveries (
+    delivery_id INT AUTO_INCREMENT PRIMARY KEY,
+    delivered_by INT NOT NULL,
+    wish_id INT NOT NULL UNIQUE,
+    message TEXT,
+    video_path VARCHAR(500),
+
+    FOREIGN KEY (delivered_by)
+    REFERENCES Users(user_id),
+
+    FOREIGN KEY (wish_id)
+    REFERENCES Wishes(wish_id)
+    ON DELETE CASCADE
+);
+
+-- 7. Notifications
+-- wish_id is NULL for notifications that are not about a wish (e.g. a friend request).
+CREATE TABLE Notifications (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    wish_id INT NULL,
+    type VARCHAR(50) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+    REFERENCES Users(user_id),
+
+    FOREIGN KEY (wish_id)
+    REFERENCES Wishes(wish_id)
+    ON DELETE CASCADE
+);
+
+-- 8. Conversations
+CREATE TABLE Conversations (
+    conversation_id INT AUTO_INCREMENT PRIMARY KEY,
+    wish_id INT UNIQUE,
+    type VARCHAR(20) NOT NULL,
+    title VARCHAR(150),
+
+    FOREIGN KEY (wish_id)
+    REFERENCES Wishes(wish_id)
+    ON DELETE CASCADE,
+
+    CHECK (
+        (type = 'GIFT' AND wish_id IS NOT NULL)
+        OR
+        (type = 'DIRECT' AND wish_id IS NULL)
+    )
+);
