@@ -1,0 +1,93 @@
+package com.mycompany.iwish.client.auth;
+
+import com.mycompany.iwish.client.App;
+import java.io.IOException;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+
+public class LoginController {
+
+    @FXML private TextField emailField;
+    @FXML private PasswordField passwordField;
+    @FXML private TextField visiblePasswordField;
+    @FXML private Button togglePasswordButton;
+    @FXML private CheckBox rememberMeCheck;
+    @FXML private Label errorLabel;
+    @FXML private Button signInButton;
+
+    @FXML
+    private void initialize() {
+        // Keep both password fields in sync so toggling never loses what was typed.
+        visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        hideError();
+    }
+
+    @FXML
+    private void onTogglePassword() {
+        boolean show = !visiblePasswordField.isVisible();
+
+        visiblePasswordField.setVisible(show);
+        visiblePasswordField.setManaged(show);
+        passwordField.setVisible(!show);
+        passwordField.setManaged(!show);
+
+        // Put the cursor back in whichever field is now showing.
+        TextField active = show ? visiblePasswordField : passwordField;
+        active.requestFocus();
+        active.positionCaret(active.getText().length());
+    }
+
+    @FXML
+    private void onSignIn() {
+        String error = validate();
+        if (error != null) {
+            showError(error);
+            return;
+        }
+        hideError();
+
+        // TODO (next week): send LOGIN request to the server.
+        System.out.println("Sign in OK: " + emailField.getText().trim()
+                + " / remember me: " + rememberMeCheck.isSelected());
+    }
+
+    /** Navigate to the Sign Up screen. */
+    @FXML
+    private void onGoToSignUp() {
+        try {
+            App.setRoot("auth/SignUp");
+        } catch (IOException e) {
+            showError("Could not open the sign-up screen.");
+            e.printStackTrace();
+        }
+    }
+
+    /** Returns an error message, or null if everything is valid. */
+    private String validate() {
+        String email = emailField.getText().trim();
+        String password = passwordField.getText();
+
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            return "Please enter a valid email address.";
+        }
+        if (password.isEmpty()) {
+            return "Please enter your password.";
+        }
+        return null;
+    }
+
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
+    }
+
+    private void hideError() {
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+    }
+}
