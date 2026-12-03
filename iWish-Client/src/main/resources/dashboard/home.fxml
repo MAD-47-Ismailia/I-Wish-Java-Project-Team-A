@@ -17,12 +17,14 @@
             styleClass="iwish-page"
             style="-fx-background-color: #FCF8F2;">
 
-    <!-- SIDEBAR: فاضي، هيتعمل في ملف لوحده -->
+    <!-- SIDEBAR: في ملف لوحده (sidebar.fxml) والـ controller بتاعه بيتحقن كـ sidebarController -->
     <left>
-        <VBox fx:id="sidebarPlaceholder" styleClass="iwish-sidebar"
-              style="-fx-background-color: #FCF8F2;"/>
+        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
     </left>
 
+    <!-- المنطقة اليمين: الهيدر + المحتوى (السايدبار واخد الطول كله على الشمال) -->
+    <center>
+        <BorderPane style="-fx-background-color: transparent;">
     <!-- ================= TOPBAR ================= -->
     <top>
         <HBox styleClass="iwish-header" alignment="CENTER_LEFT"
@@ -377,5 +379,7 @@
 
             </VBox>
         </ScrollPane>
+    </center>
+        </BorderPane>
     </center>
 </BorderPane>
