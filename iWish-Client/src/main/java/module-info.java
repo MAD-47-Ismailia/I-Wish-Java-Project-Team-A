@@ -3,5 +3,7 @@ module com.mycompany.iwish.client {
     requires javafx.fxml;
 
     opens com.mycompany.iwish.client to javafx.fxml;
+    opens com.mycompany.iwish.client.notifications to javafx.fxml;
+    opens css;
     exports com.mycompany.iwish.client;
 }
