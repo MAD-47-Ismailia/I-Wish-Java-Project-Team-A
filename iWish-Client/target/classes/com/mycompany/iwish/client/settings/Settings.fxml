@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+
+<!-- Path: src/main/resources/com/mycompany/iwish/client/settings/Settings.fxml -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.mycompany.iwish.client.settings.SettingsController"
+           styleClass="iwish-page" stylesheets="@/css/style.css"
+           prefWidth="1280.0" prefHeight="800.0">
+
+    <!-- ============ MAIN SCREEN ============ -->
+    <BorderPane>
+        <!-- Friend's sidebar: fix the path to match where Sidebar.fxml really is -->
+        <!--
+        <left>
+            <fx:include fx:id="sidebar" source="/dashboard/Sidebar.fxml" />
+        </left>
+        -->
+
+        <center>
+            <VBox spacing="24.0">
+                <padding>
+                    <Insets top="40.0" right="48.0" bottom="24.0" left="48.0" />
+                </padding>
+
+                <!-- Header -->
+                <VBox spacing="6.0">
+                    <Label text="MAKE IT YOURS" styleClass="iwish-label" />
+                    <Label text="Settings" styleClass="iwish-h1" />
+                    <Label text="A few little details to make i-Wish feel like home."
+                           styleClass="iwish-body-large" style="-fx-text-fill: -iwish-text-secondary;" />
+                </VBox>
+
+                <HBox spacing="40.0" VBox.vgrow="ALWAYS" alignment="TOP_LEFT">
+
+                    <!-- Settings menu (ToggleButtons: the selected one is highlighted by .iwish-nav-item:selected) -->
+                    <VBox styleClass="iwish-card" spacing="6.0" prefWidth="290.0" minWidth="290.0"
+                          maxHeight="-Infinity"
+                          style="-fx-background-radius: 28px; -fx-border-radius: 28px; -fx-padding: 14px;">
+                        <fx:define>
+                            <ToggleGroup fx:id="menuGroup" />
+                        </fx:define>
+                        <ToggleButton fx:id="profileTab" text="Profile" toggleGroup="$menuGroup" selected="true"
+                                      styleClass="iwish-nav-item" maxWidth="Infinity" />
+                        <ToggleButton fx:id="accountTab" text="Account &amp; security" toggleGroup="$menuGroup"
+                                      styleClass="iwish-nav-item" maxWidth="Infinity" />
+                        <ToggleButton fx:id="aboutTab" text="About i-Wish" toggleGroup="$menuGroup"
+                                      styleClass="iwish-nav-item" maxWidth="Infinity" />
+                        <Region prefHeight="1.0" style="-fx-background-color: -iwish-border;" />
+                        <Button text="Sign out" styleClass="iwish-nav-item" maxWidth="Infinity"
+                                onAction="#onSignOut" style="-fx-text-fill: -iwish-accent;" />
+                    </VBox>
+
+                    <!-- Content area: each panel is shown only when its tab is selected -->
+                    <StackPane HBox.hgrow="ALWAYS" alignment="TOP_LEFT">
+
+                        <!-- ===== PROFILE (screen 1) ===== -->
+                        <VBox styleClass="iwish-card" spacing="16.0" maxHeight="-Infinity"
+                              visible="${profileTab.selected}" managed="${profileTab.selected}"
+                              style="-fx-background-radius: 28px; -fx-border-radius: 28px; -fx-padding: 32px 40px;">
+                            <Label text="Profile" styleClass="iwish-h2" />
+                            <Label text="The little details your friends see." styleClass="iwish-body"
+                                   style="-fx-text-fill: -iwish-text-secondary;" />
+                            <Region prefHeight="1.0" style="-fx-background-color: -iwish-border;" />
+
+                            <HBox spacing="16.0" alignment="CENTER_LEFT">
+                                <StackPane style="-fx-background-radius: 999px; -fx-min-width: 64px; -fx-min-height: 64px; -fx-max-width: 64px; -fx-max-height: 64px; -fx-background-color: -iwish-background-secondary;">
+                                    <ImageView fx:id="avatarImage" fitWidth="64.0" fitHeight="64.0"
+                                               visible="false" managed="false">
+                                        <clip>
+                                            <Circle centerX="32.0" centerY="32.0" radius="32.0" />
+                                        </clip>
+                                    </ImageView>
+                                    <Label fx:id="initialsLabel" text="JR" styleClass="iwish-body-large" />
+                                </StackPane>
+                                <VBox spacing="4.0">
+                                    <Label text="Your profile photo" styleClass="iwish-body" />
+                                    <Label text="PNG or JPG, up to 5MB" styleClass="iwish-body-small" />
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button text="Edit" styleClass="iwish-button-secondary" prefWidth="110.0"
+                                        onAction="#onOpenEditProfile" />
+                            </HBox>
+                            <Region prefHeight="1.0" style="-fx-background-color: -iwish-border;" />
+
+                            <Label text="Full name" styleClass="iwish-body-small" />
+                            <TextField fx:id="nameField" editable="false" styleClass="iwish-input" />
+                            <Label text="A little about you" styleClass="iwish-body-small" />
+                            <TextArea fx:id="bioField" editable="false" prefRowCount="3" wrapText="true"
+                                      styleClass="iwish-text-area"
+                                      style="-fx-control-inner-background: -iwish-background-secondary;" />
+                        </VBox>
+
+                        <!-- ===== ACCOUNT & SECURITY (screen 3) ===== -->
+                        <VBox styleClass="iwish-card" spacing="16.0" maxHeight="-Infinity"
+                              visible="${accountTab.selected}" managed="${accountTab.selected}"
+                              style="-fx-background-radius: 28px; -fx-border-radius: 28px; -fx-padding: 32px 40px;">
+                            <Label text="Account &amp; security" styleClass="iwish-h2" />
+                            <Label text="Keep your account safe and sound." styleClass="iwish-body"
+                                   style="-fx-text-fill: -iwish-text-secondary;" />
+                            <Region prefHeight="1.0" style="-fx-background-color: -iwish-border;" />
+
+                            <VBox spacing="4.0">
+                                <Label text="Sign-in email" styleClass="iwish-body" />
+                                <Label fx:id="emailLabel" styleClass="iwish-body-small" />
+                            </VBox>
+                            <Region prefHeight="1.0" style="-fx-background-color: -iwish-border;" />
+
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox spacing="4.0">
+                                    <Label text="Change password" styleClass="iwish-body" />
+                                    <Label text="Update your password every so often." styleClass="iwish-body-small" />
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button text="Update" styleClass="iwish-button-secondary" prefWidth="130.0"
+                                        onAction="#onOpenPassword" />
+                            </HBox>
+                        </VBox>
+
+                        <!-- ===== ABOUT (screen 5) ===== -->
+                        <VBox styleClass="iwish-card" spacing="12.0" maxHeight="-Infinity"
+                              visible="${aboutTab.selected}" managed="${aboutTab.selected}"
+                              style="-fx-background-radius: 28px; -fx-border-radius: 28px; -fx-padding: 32px 40px;">
+                            <Label text="About i-Wish" styleClass="iwish-h2" />
+                            <Label text="A little more about this app." styleClass="iwish-body"
+                                   style="-fx-text-fill: -iwish-text-secondary;" />
+                            <VBox alignment="CENTER" spacing="10.0">
+                                <padding>
+                                    <Insets top="40.0" bottom="40.0" />
+                                </padding>
+                                <Label text="♥" style="-fx-font-size: 32px; -fx-text-fill: -iwish-primary;" />
+                                <Label text="i-Wish" styleClass="iwish-h2" />
+                                <Label text="Desktop preview · version 1.0" styleClass="iwish-body-small" />
+                                <Label text="A little joy, shared. i-Wish brings friends together to celebrate the thoughtful things that make life brighter."
+                                       styleClass="iwish-body" wrapText="true" textAlignment="CENTER" maxWidth="460.0"
+                                       style="-fx-text-fill: -iwish-text-secondary;" />
+                                <Label text="Made with care  ·  For your people" styleClass="iwish-body-small"
+                                       style="-fx-text-fill: -iwish-accent;" />
+                            </VBox>
+                        </VBox>
+                    </StackPane>
+                </HBox>
+            </VBox>
+        </center>
+    </BorderPane>
+
+    <!-- ============ EDIT PROFILE DIALOG (screen 2) ============ -->
+    <StackPane fx:id="profileOverlay" visible="false" managed="false"
+               style="-fx-background-color: rgba(60, 47, 82, 0.35);">
+        <VBox styleClass="iwish-dialog" spacing="10.0" maxWidth="560.0" maxHeight="-Infinity">
+            <HBox alignment="TOP_LEFT">
+                <VBox spacing="4.0">
+                    <Label text="THE LITTLE DETAILS" styleClass="iwish-label" />
+                    <Label text="Your profile" styleClass="iwish-h2" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="✕" onAction="#onCloseProfile"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;" />
+            </HBox>
+            <Label text="Update the details your friends see." styleClass="iwish-body"
+                   style="-fx-text-fill: -iwish-text-secondary;" />
+
+            <Label fx:id="profileSuccessLabel" text="Your profile details were saved." styleClass="iwish-body"
+                   visible="false" managed="false" maxWidth="Infinity"
+                   style="-fx-background-color: -iwish-background-secondary; -fx-background-radius: 16px; -fx-text-fill: -iwish-success; -fx-padding: 14 16;" />
+
+            <Label text="Profile photo" styleClass="iwish-body-small" />
+            <TextField fx:id="photoField" editable="false" promptText="No photo chosen" styleClass="iwish-input" />
+            <Label fx:id="photoErrorLabel" visible="false" managed="false" styleClass="iwish-body-small"
+                   wrapText="true" style="-fx-text-fill: -iwish-accent;" />
+
+            <Label text="Full name" styleClass="iwish-body-small" />
+            <TextField fx:id="editNameField" styleClass="iwish-input" />
+            <Label text="A little about you" styleClass="iwish-body-small" />
+            <TextArea fx:id="editBioField" prefRowCount="3" wrapText="true" styleClass="iwish-text-area"
+                      style="-fx-control-inner-background: -iwish-background-secondary;" />
+
+            <HBox spacing="12.0" alignment="CENTER_RIGHT">
+                <Button text="Choose another photo" styleClass="iwish-button-secondary" onAction="#onChoosePhoto" />
+                <Button text="Save changes" styleClass="iwish-button-primary" onAction="#onSaveProfile" />
+            </HBox>
+        </VBox>
+    </StackPane>
+
+    <!-- ============ PASSWORD DIALOG (screen 4) ============ -->
+    <StackPane fx:id="passwordOverlay" visible="false" managed="false"
+               style="-fx-background-color: rgba(60, 47, 82, 0.35);">
+        <VBox styleClass="iwish-dialog" spacing="10.0" maxWidth="560.0" maxHeight="-Infinity">
+            <HBox alignment="TOP_LEFT">
+                <VBox spacing="4.0">
+                    <Label text="KEEP IT SAFE" styleClass="iwish-label" />
+                    <Label text="Update your password" styleClass="iwish-h2" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="✕" onAction="#onClosePassword"
+                        style="-fx-background-color: transparent; -fx-cursor: hand;" />
+            </HBox>
+            <Label text="A little peace of mind for your account." styleClass="iwish-body"
+                   style="-fx-text-fill: -iwish-text-secondary;" />
+
+            <Label fx:id="passwordSuccessLabel" text="Your password was updated." styleClass="iwish-body"
+                   visible="false" managed="false" maxWidth="Infinity"
+                   style="-fx-background-color: -iwish-background-secondary; -fx-background-radius: 16px; -fx-text-fill: -iwish-success; -fx-padding: 14 16;" />
+
+            <Label text="Current password" styleClass="iwish-body-small" />
+            <PasswordField fx:id="currentPassField" styleClass="iwish-input" />
+            <Label fx:id="currentPassError" visible="false" managed="false" styleClass="iwish-body-small"
+                   style="-fx-text-fill: -iwish-accent;" />
+
+            <Label text="New password" styleClass="iwish-body-small" />
+            <PasswordField fx:id="newPassField" styleClass="iwish-input" />
+            <Label fx:id="newPassHint" text="At least 8 characters." styleClass="iwish-body-small" />
+
+            <Label text="Confirm new password" styleClass="iwish-body-small" />
+            <PasswordField fx:id="confirmPassField" styleClass="iwish-input" />
+            <Label fx:id="confirmPassError" visible="false" managed="false" styleClass="iwish-body-small"
+                   style="-fx-text-fill: -iwish-accent;" />
+
+            <HBox spacing="12.0" alignment="CENTER_RIGHT">
+                <VBox.margin>
+                    <Insets top="16.0" />
+                </VBox.margin>
+                <Button fx:id="cancelPassButton" text="Cancel" styleClass="iwish-button-secondary" onAction="#onClosePassword" />
+                <Button fx:id="updatePassButton" text="Update password" styleClass="iwish-button-primary" onAction="#onSavePassword" />
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>
