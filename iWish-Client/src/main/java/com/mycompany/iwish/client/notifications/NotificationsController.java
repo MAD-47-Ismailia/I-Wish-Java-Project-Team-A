@@ -3,6 +3,7 @@ package com.mycompany.iwish.client.notifications;
 import com.mycompany.iwish.client.App;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,7 +15,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import java.util.stream.Collectors;
 
 public class NotificationsController {
 
@@ -37,16 +37,20 @@ public class NotificationsController {
     /** One notification. Later this will be built from the server's JSON. */
     private static class NotificationItem {
         final String section, title, message, time, actionText;
+        final String type;     // GIFT_REVEAL, GIFT_FUNDED, FRIEND_REQUEST
+        final int wishId;      // 0 when the notification has no wish
         boolean read;
 
         NotificationItem(String section, String title, String message, String time,
-                         boolean read, String actionText) {
+                         boolean read, String actionText, String type, int wishId) {
             this.section = section;
             this.title = title;
             this.message = message;
             this.time = time;
             this.read = read;
             this.actionText = actionText;
+            this.type = type;
+            this.wishId = wishId;
         }
     }
 
@@ -59,11 +63,14 @@ public class NotificationsController {
 
     private void loadDummyData() {
         items.add(new NotificationItem("TODAY", "A surprise is waiting for you!",
-                "Sophie and Ava have a little something to share.", "12 minutes ago", false, "Open gift reveal"));
+                "Sophie and Ava have a little something to share.", "12 minutes ago", false,
+                "Open gift reveal", "GIFT_REVEAL", 1));
         items.add(new NotificationItem("YESTERDAY", "A gift for Sophie is fully funded",
-                "The Instax Mini 12 is ready for its next chapter.", "Yesterday, 4:32 PM", false, "See gift"));
+                "The Instax Mini 12 is ready for its next chapter.", "Yesterday, 4:32 PM", false,
+                "See gift", "GIFT_FUNDED", 2));
         items.add(new NotificationItem("EARLIER", "Olivia Martin would like to be friends",
-                "You have a friend request.", "Monday, 9:18 AM", true, "View request"));
+                "You have a friend request.", "Monday, 9:18 AM", true,
+                "View request", "FRIEND_REQUEST", 0));
     }
 
     // Rebuilds the whole screen from the `items` list
@@ -82,9 +89,7 @@ public class NotificationsController {
 
         listBox.getChildren().clear();
         for (String section : SECTIONS) {
-            List<NotificationItem> group = items.stream()
-                .filter(n -> n.section.equals(section))
-                 .collect(Collectors.toList());
+            List<NotificationItem> group = items.stream().filter(n -> n.section.equals(section)).collect(Collectors.toList());
             if (group.isEmpty()) {
                 continue;
             }
@@ -144,8 +149,16 @@ public class NotificationsController {
     }
 
     private void onOpen(NotificationItem n) {
-        // TODO: navigate to the gift reveal / gift / friend request screen
-        System.out.println("Open: " + n.title);
+        // TODO (server): send MARK_NOTIFICATION_READ here
+        n.read = true;
+
+        if ("GIFT_REVEAL".equals(n.type)) {
+            GiftRevealController.open(n.wishId, "notifications/Notifications");
+        } else {
+            // TODO: GIFT_FUNDED -> gift details, FRIEND_REQUEST -> friend requests screen
+            System.out.println("Open: " + n.title);
+            refresh();
+        }
     }
 
     // ---------- FXML handlers ----------
