@@ -7,25 +7,21 @@
 <?import javafx.scene.shape.*?>
 <?import javafx.scene.text.*?>
 
-<!--
-    ملاحظة: ملف الـ CSS ما اتغيرش. كل الألوان/المقاسات الزيادة جاية من Figma (شاشة Dashboard) وموجودة inline.
-    الخطوط المطلوب تحميلها بـ Font.loadFont: "Nunito Sans" و "DM Serif Display" (عنوان البانر).
--->
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="dashboard.HomeController"
             styleClass="iwish-page"
             style="-fx-background-color: #FCF8F2;">
 
-    <!-- SIDEBAR: في ملف لوحده (sidebar.fxml) والـ controller بتاعه بيتحقن كـ sidebarController -->
+   
     <left>
         <fx:include fx:id="sidebar" source="sidebar.fxml"/>
     </left>
 
-    <!-- المنطقة اليمين: الهيدر + المحتوى (السايدبار واخد الطول كله على الشمال) -->
+  
     <center>
         <BorderPane style="-fx-background-color: transparent;">
-    <!-- ================= TOPBAR ================= -->
+   
     <top>
         <HBox styleClass="iwish-header" alignment="CENTER_LEFT"
               style="-fx-background-color: #FCF8F2; -fx-border-color: transparent transparent #EFE7FF transparent; -fx-border-width: 0 0 1 0; -fx-padding: 0 34 0 34; -fx-min-height: 66; -fx-pref-height: 66;">
@@ -62,9 +58,9 @@
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <StackPane minWidth="30" minHeight="30" prefWidth="30" prefHeight="30" maxWidth="30" maxHeight="30"
                                style="-fx-background-color: #E7DDF8; -fx-background-radius: 20px;">
-                        <Label text="JR" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
+                        <Label fx:id="userInitialsLabel" text="" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
                     </StackPane>
-                    <Label text="Jamie Rivera" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                    <Label fx:id="userNameLabel" text="" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                     <Group>
                         <SVGPath content="M6 9l6 6 6-6" scaleX="0.58" scaleY="0.58"
                                  style="-fx-fill: transparent; -fx-stroke: #7E6F96; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
@@ -91,7 +87,7 @@
                                              scaleX="0.58" scaleY="0.58"
                                              style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.8; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
                                 </Group>
-                                <Label text="TUESDAY, NOVEMBER 17" styleClass="iwish-body"
+                                <Label fx:id="bannerDateLabel" text="" styleClass="iwish-body"
                                        style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
                             </HBox>
                             <TextFlow>
@@ -100,7 +96,7 @@
                                 <Text text="shared."
                                       style="-fx-font-family: 'DM Serif Display'; -fx-font-size: 30px; -fx-fill: #D76557;"/>
                             </TextFlow>
-                            <Label text="Good morning, Jamie. Ready to make someone's day?" styleClass="iwish-body"
+                            <Label fx:id="greetingLabel" text="" styleClass="iwish-body"
                                    style="-fx-font-size: 12px; -fx-text-fill: #7E6F96;"/>
                             <Button styleClass="iwish-button-text" text="Explore friends' wishes" contentDisplay="RIGHT" graphicTextGap="7"
                                     style="-fx-background-color: #3C2F52; -fx-background-radius: 16px; -fx-text-fill: #F8F5FF; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 8 15 8 15; -fx-min-height: 34; -fx-cursor: hand;">
@@ -170,7 +166,7 @@
                                     <VBox spacing="0">
                                         <Label text="On your wishlist" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
                                         <HBox spacing="3" alignment="BASELINE_LEFT">
-                                            <Label text="4" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                            <Label fx:id="wishlistCountLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                                             <Label text="items" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-text-fill: #7E6F96;"/>
                                         </HBox>
                                     </VBox>
@@ -195,7 +191,7 @@
                                     <VBox spacing="0">
                                         <Label text="Your people" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
                                         <HBox spacing="3" alignment="BASELINE_LEFT">
-                                            <Label text="5" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                            <Label fx:id="friendsCountLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                                             <Label text="friends" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-text-fill: #7E6F96;"/>
                                         </HBox>
                                     </VBox>
@@ -219,7 +215,7 @@
                                     </StackPane>
                                     <VBox spacing="0">
                                         <Label text="You've given" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
-                                        <Label text="EGP419" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                        <Label fx:id="totalGivenLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                                     </VBox>
                                 </HBox>
                                 <Region VBox.vgrow="ALWAYS"/>
@@ -240,52 +236,8 @@
                                        style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
                             </HBox>
 
-                            <VBox>
-                                <!-- Friend 1 -->
-                                <HBox spacing="9" alignment="CENTER_LEFT" style="-fx-padding: 7 0 7 0;">
-                                    <StackPane minWidth="27" minHeight="27" prefWidth="27" prefHeight="27" maxWidth="27" maxHeight="27"
-                                               style="-fx-background-color: #EFE7FF; -fx-background-radius: 20px;">
-                                        <Label text="SC" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #735C7C;"/>
-                                        <Circle radius="3.5" StackPane.alignment="BOTTOM_RIGHT"
-                                                style="-fx-fill: #71A37A; -fx-stroke: #F8F5FF; -fx-stroke-width: 1;"/>
-                                    </StackPane>
-                                    <Label text="Sophie Chen" styleClass="iwish-body"
-                                           style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 124 0 0;"/>
-                                    <Label text="Online" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
-                                </HBox>
-                                <!-- Friend 2 -->
-                                <HBox spacing="9" alignment="CENTER_LEFT" style="-fx-padding: 7 0 7 0;">
-                                    <StackPane minWidth="27" minHeight="27" prefWidth="27" prefHeight="27" maxWidth="27" maxHeight="27"
-                                               style="-fx-background-color: #EFE7FF; -fx-background-radius: 20px;">
-                                        <Label text="ML" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #547463;"/>
-                                    </StackPane>
-                                    <Label text="Marcus Lee" styleClass="iwish-body"
-                                           style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 122 0 0;"/>
-                                    <Label text="Recently" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
-                                </HBox>
-                                <!-- Friend 3 -->
-                                <HBox spacing="9" alignment="CENTER_LEFT" style="-fx-padding: 7 0 7 0;">
-                                    <StackPane minWidth="27" minHeight="27" prefWidth="27" prefHeight="27" maxWidth="27" maxHeight="27"
-                                               style="-fx-background-color: #E7DDF8; -fx-background-radius: 20px;">
-                                        <Label text="AW" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #956B4D;"/>
-                                        <Circle radius="3.5" StackPane.alignment="BOTTOM_RIGHT"
-                                                style="-fx-fill: #71A37A; -fx-stroke: #F8F5FF; -fx-stroke-width: 1;"/>
-                                    </StackPane>
-                                    <Label text="Ava Williams" styleClass="iwish-body"
-                                           style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 124 0 0;"/>
-                                    <Label text="Online" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
-                                </HBox>
-                                <!-- Friend 4 -->
-                                <HBox spacing="9" alignment="CENTER_LEFT" style="-fx-padding: 7 0 7 0;">
-                                    <StackPane minWidth="27" minHeight="27" prefWidth="27" prefHeight="27" maxWidth="27" maxHeight="27"
-                                               style="-fx-background-color: #EFE7FF; -fx-background-radius: 20px;">
-                                        <Label text="NP" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #5C7385;"/>
-                                    </StackPane>
-                                    <Label text="Noah Patel" styleClass="iwish-body"
-                                           style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 125 0 0;"/>
-                                    <Label text="Recently" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
-                                </HBox>
-                            </VBox>
+                            <!-- الصفوف بتتبني من HomeData جوه الـ Controller -->
+                            <VBox fx:id="friendsList"/>
 
                             <!-- Find more friends -->
                             <HBox spacing="6" alignment="CENTER_LEFT"
@@ -319,8 +271,8 @@
                             <VBox alignment="CENTER" minWidth="39" prefWidth="39" minHeight="45" prefHeight="45"
                                   AnchorPane.rightAnchor="14" AnchorPane.topAnchor="18"
                                   style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px; -fx-border-color: #EFE7FF; -fx-border-radius: 16px; -fx-border-width: 1;">
-                                <Label text="DEC" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #FF8F9C;"/>
-                                <Label text="29" styleClass="iwish-body" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                <Label fx:id="upcomingMonthLabel" text="" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #FF8F9C;"/>
+                                <Label fx:id="upcomingDayLabel" text="" styleClass="iwish-body" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                             </VBox>
 
                             <Label text="COMING UP SOON" styleClass="iwish-body"
@@ -330,11 +282,11 @@
                                    AnchorPane.leftAnchor="16" AnchorPane.topAnchor="83"
                                    style="-fx-font-size: 15px; -fx-text-fill: #3C2F52;"/>
                             <TextFlow AnchorPane.leftAnchor="16" AnchorPane.topAnchor="112" maxWidth="200" prefWidth="200">
-                                <Text text="Sophie's birthday is in "
+                                <Text fx:id="birthdayPrefixText"
                                       style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-fill: #777E73;"/>
-                                <Text text="12 days"
+                                <Text fx:id="birthdayInText"
                                       style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-font-weight: bold; -fx-fill: #52745C;"/>
-                                <Text text=". Her wishlist has 4 ideas you'll love."
+                                <Text fx:id="birthdayIdeasText"
                                       style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-fill: #777E73;"/>
                             </TextFlow>
                             <HBox spacing="3" alignment="CENTER_LEFT"
