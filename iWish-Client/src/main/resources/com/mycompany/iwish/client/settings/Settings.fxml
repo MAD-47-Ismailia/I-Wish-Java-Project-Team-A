@@ -24,12 +24,9 @@
 
     <!-- ============ MAIN SCREEN ============ -->
     <BorderPane>
-        <!-- Friend's sidebar: fix the path to match where Sidebar.fxml really is -->
-        <!--
         <left>
-            <fx:include fx:id="sidebar" source="/dashboard/Sidebar.fxml" />
+            <fx:include fx:id="sidebar" source="../../../../../dashboard/sidebar.fxml" />
         </left>
-        -->
 
         <center>
             <VBox spacing="24.0">

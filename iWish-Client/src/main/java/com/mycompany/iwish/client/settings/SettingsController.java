@@ -1,6 +1,7 @@
 package com.mycompany.iwish.client.settings;
 
 import com.mycompany.iwish.client.App;
+import dashboard.SidebarController;
 import java.io.File;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
@@ -45,8 +46,7 @@ public class SettingsController {
     @FXML private Label currentPassError, confirmPassError, newPassHint, passwordSuccessLabel;
     @FXML private Button cancelPassButton, updatePassButton;
 
-    // TODO: when the shared sidebar is added to the FXML, uncomment:
-    // @FXML private dashboard.SidebarController sidebarController;
+    @FXML private SidebarController sidebarController;
 
     // Dummy data. TODO: replace with the logged-in user from the server
     private String fullName = "Jamie Rivera";
@@ -58,6 +58,8 @@ public class SettingsController {
 
     @FXML
     private void initialize() {
+        sidebarController.setActive("settings");
+        sidebarController.setNotificationCount(2);
         // Don't let a tab be un-selected by clicking it twice
         menuGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null && old != null) {
@@ -69,7 +71,6 @@ public class SettingsController {
         bioField.setText(bio);
         emailLabel.setText(email);
         updateAvatar();
-        // TODO with the sidebar: sidebarController.setActive("settings");
     }
 
     @FXML
