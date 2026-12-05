@@ -9,5 +9,6 @@ module com.mycompany.iwish.client {
     opens com.mycompany.iwish.client.settings to javafx.fxml;
     opens com.mycompany.iwish.client.notifications to javafx.fxml;
     opens css;
+    opens com.mycompany.iwish.client.chat to javafx.fxml;
     exports com.mycompany.iwish.client;
 }
