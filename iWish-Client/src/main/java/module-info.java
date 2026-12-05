@@ -6,5 +6,7 @@ module com.mycompany.iwish.client {
     opens com.mycompany.iwish.client to javafx.fxml;
     opens com.mycompany.iwish.client.wishlist to javafx.fxml;
     opens dashboard to javafx.fxml;
+    opens com.mycompany.iwish.client.settings to javafx.fxml;
+    opens css;
     exports com.mycompany.iwish.client;
 }
