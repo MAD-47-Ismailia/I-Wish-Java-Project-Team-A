@@ -1,0 +1,74 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package com.mycompany.iwish.client.wishlist.models;
+
+import javafx.scene.image.Image;
+import java.text.NumberFormat;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ *
+ * @author engmg
+ */
+public class WishlistItemModel {
+    private final String id = UUID.randomUUID().toString();
+    private long version;
+    private boolean archived;
+    public String title;
+    public String description;
+    public String link = "";
+    private double price;
+    private String imgPath;
+
+    public WishlistItemModel(String imgPath, String title, String description, double price){
+        this.imgPath = imgPath;
+        this.description = description;
+        this.price = price;
+        this.title = title;
+    }
+    
+    public void setPrice(double price){
+        this.price = price;
+    }
+    public String getId() { return id; }
+    public long getVersion() { return version; }
+    public void markEdited() { version++; }
+    public boolean isArchived() { return archived; }
+    public void archive() { archived = true; }
+    public String getImagePath() { return imgPath; }
+    
+    public String getPrice(){
+        return "EGP " + NumberFormat.getNumberInstance(Locale.US).format(price);
+    }
+    public double getNumericPrice() { return price; }
+    
+    public void setImgPath(String imgPath){
+        this.imgPath = imgPath;
+    }
+    
+    public Image getImage(){
+        if (imgPath == null || imgPath.isBlank()) {
+            return null;
+        }
+         
+        if (imgPath.startsWith("file:") ||
+            imgPath.startsWith("http://") ||
+            imgPath.startsWith("https://")) {
+
+            return new Image(imgPath);
+        }
+        
+        var imageResource = getClass().getResource(imgPath.startsWith("/") ? imgPath : "/" + imgPath);
+        if (imageResource == null) return null;
+        Image image = new Image(imageResource.toExternalForm(), false);
+        if (image.isError()) {
+            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "Could not load Wishlist image: " + imageResource, image.getException());
+            return null;
+        }
+        return image;
+    }
+    
+}
