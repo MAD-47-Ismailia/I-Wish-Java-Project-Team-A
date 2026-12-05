@@ -48,11 +48,7 @@ public class FriendsWishlistController {
     
     @FXML 
     private void onMessageFriend() {
-        Alert info = new Alert(Alert.AlertType.INFORMATION);
-        info.setTitle("Messages");
-        info.setHeaderText("Message " + friend.name);
-        info.setContentText("Messaging is available in a future app update.");
-        info.showAndWait();
+        parent.openMessages();
     }
 
     private void loadWishes() {

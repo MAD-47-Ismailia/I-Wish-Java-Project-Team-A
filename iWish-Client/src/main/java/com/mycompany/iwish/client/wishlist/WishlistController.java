@@ -162,6 +162,10 @@ public class WishlistController implements Initializable {
         showMainWishlist(true);
     }
 
+    void openMessages() {
+        dashboard.Navigator.go("messages");
+    }
+
     private void showMainWishlist(boolean showMyWishes) {
         rootPane.setCenter(mainContent);
         selectedFriend = null;

@@ -70,6 +70,15 @@ public final class Navigator {
             }
             return;
         }
+        if ("messages".equals(key)) {
+            try {
+                App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
+            } catch (Exception e) {
+                System.err.println("Navigator: failed to open the messages screen");
+                e.printStackTrace();
+            }
+            return;
+        }
 
         String target = ROUTES.get(key);
         if (target == null) {

@@ -4,6 +4,7 @@ import com.mycompany.iwish.client.chat.MockData.Conversation;
 import com.mycompany.iwish.client.chat.MockData.Message;
 import com.mycompany.iwish.client.chat.MockData.User;
 import com.mycompany.iwish.client.chat.MockData.Wish;
+import dashboard.SidebarController;
 
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
@@ -42,6 +43,7 @@ public class ChatController implements Initializable {
 
     @FXML private ToggleGroup chatTabsGroup;
     @FXML private AnchorPane section;
+    @FXML private SidebarController sidebarController;
     @FXML private VBox aside;
     @FXML private HBox chatTabs;
     @FXML private ToggleButton friendsTab;
@@ -70,6 +72,8 @@ public class ChatController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        sidebarController.setActive("messages");
+        sidebarController.setNotificationCount(2);
       
         chatTabsGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null) {
