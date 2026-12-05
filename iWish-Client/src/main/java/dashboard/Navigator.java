@@ -61,6 +61,15 @@ public final class Navigator {
             }
             return;
         }
+        if ("notifications".equals(key)) {
+            try {
+                App.setRootResource("/com/mycompany/iwish/client/notifications/Notifications.fxml");
+            } catch (Exception e) {
+                System.err.println("Navigator: failed to open the notifications screen");
+                e.printStackTrace();
+            }
+            return;
+        }
 
         String target = ROUTES.get(key);
         if (target == null) {

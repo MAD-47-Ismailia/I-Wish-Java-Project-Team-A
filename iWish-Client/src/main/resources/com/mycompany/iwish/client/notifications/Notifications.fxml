@@ -18,12 +18,9 @@
 
     <!-- ============ MAIN SCREEN ============ -->
     <BorderPane>
-        <!-- TODO: shared sidebar goes here once it is finalized.
-             Uncomment and fix the path:
         <left>
-            <fx:include fx:id="sidebar" source="/dashboard/Sidebar.fxml" />
+            <fx:include fx:id="sidebar" source="../../../../../dashboard/sidebar.fxml" />
         </left>
-        -->
 
         <center>
             <VBox spacing="20.0">

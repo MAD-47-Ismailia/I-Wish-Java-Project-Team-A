@@ -1,6 +1,7 @@
 package com.mycompany.iwish.client.notifications;
 
 import com.mycompany.iwish.client.App;
+import dashboard.SidebarController;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -28,9 +29,7 @@ public class NotificationsController {
     @FXML private VBox emptyCard;
     @FXML private Label noteLabel;
     @FXML private StackPane dialogOverlay;
-
-    // TODO: when the shared sidebar is added to the FXML, uncomment:
-    // @FXML private dashboard.SidebarController sidebarController;
+    @FXML private SidebarController sidebarController;
 
     private final List<NotificationItem> items = new ArrayList<>();
 
@@ -56,9 +55,9 @@ public class NotificationsController {
 
     @FXML
     private void initialize() {
+        sidebarController.setActive("notifications");
         loadDummyData();   // TODO (next week): replace with the server's GET_NOTIFICATIONS
         refresh();
-        // TODO with the sidebar: sidebarController.setActive("notifications");
     }
 
     private void loadDummyData() {
@@ -79,6 +78,7 @@ public class NotificationsController {
         boolean empty = items.isEmpty();
 
         unreadPill.setText(unread + " unread");
+        sidebarController.setNotificationCount((int) unread);
         setShown(unreadPill, unread > 0);
         setShown(markAllButton, unread > 0);
         setShown(clearButton, !empty);
@@ -153,7 +153,7 @@ public class NotificationsController {
         n.read = true;
 
         if ("GIFT_REVEAL".equals(n.type)) {
-            GiftRevealController.open(n.wishId, "notifications/Notifications");
+            GiftRevealController.open(n.wishId, "/com/mycompany/iwish/client/notifications/Notifications.fxml");
         } else {
             // TODO: GIFT_FUNDED -> gift details, FRIEND_REQUEST -> friend requests screen
             System.out.println("Open: " + n.title);
@@ -189,7 +189,7 @@ public class NotificationsController {
     @FXML
     private void onBackToDashboard() {
         try {
-            App.setRoot("/dashboard/Dashboard");
+            App.setRoot("home");
         } catch (Exception e) {
             System.out.println("Dashboard screen not ready yet");
         }

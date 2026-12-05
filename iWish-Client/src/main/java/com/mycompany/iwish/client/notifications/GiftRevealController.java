@@ -17,7 +17,7 @@ import javafx.scene.shape.Rectangle;
  */
 public class GiftRevealController {
 
-    private static final String DEFAULT_RETURN_ROUTE = "notifications/Notifications";
+    private static final String DEFAULT_RETURN_ROUTE = "/com/mycompany/iwish/client/notifications/Notifications.fxml";
 
     // Set by open() before the screen loads (replaces a separate NavigationContext class)
     private static int pendingWishId;
@@ -42,7 +42,7 @@ public class GiftRevealController {
         pendingWishId = wishId;
         pendingReturnRoute = returnRoute;
         try {
-            App.setRoot("notifications/GiftReveal");
+            App.setRootResource("/com/mycompany/iwish/client/notifications/GiftReveal.fxml");
         } catch (Exception e) {
             System.out.println("Gift reveal screen could not be opened: " + e.getMessage());
         }
@@ -96,7 +96,7 @@ public class GiftRevealController {
     private void goBack() {
         String target = (pendingReturnRoute != null) ? pendingReturnRoute : DEFAULT_RETURN_ROUTE;
         try {
-            App.setRoot(target);
+            App.setRootResource(target);
         } catch (Exception e) {
             System.out.println("Screen not ready yet: " + target);
         }
