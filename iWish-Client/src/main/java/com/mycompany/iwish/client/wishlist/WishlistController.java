@@ -2,6 +2,7 @@ package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import dashboard.SidebarController;
 import java.io.IOException;
 import java.io.File;
 import java.net.URL;
@@ -31,6 +32,7 @@ import javafx.stage.StageStyle;
 public class WishlistController implements Initializable {
     @FXML private BorderPane rootPane;
     @FXML private VBox mainContent;
+    @FXML private SidebarController sidebarController;
     @FXML 
     private Button addWishBtn;
     @FXML 
@@ -68,6 +70,8 @@ public class WishlistController implements Initializable {
     private FriendModel selectedFriend;
 
     @Override public void initialize(URL url, ResourceBundle rb) { 
+        sidebarController.setActive("wishlist");
+        sidebarController.setNotificationCount(2);
         Platform.runLater(() -> { 
             noticeLabel.getParent().setVisible(false); 
             noticeLabel.getParent().setManaged(false); 
@@ -111,6 +115,11 @@ public class WishlistController implements Initializable {
         searchTextField.setPromptText("Search your wishes..."); 
         refresh(); 
         updateTabSelection();
+    }
+
+    @FXML
+    private void onDashboard() {
+        dashboard.Navigator.go("dashboard");
     }
     
     @FXML 

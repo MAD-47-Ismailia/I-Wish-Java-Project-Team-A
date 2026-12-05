@@ -43,6 +43,16 @@ public final class Navigator {
     private Navigator() {}
 
     public static void go(String key) {
+        if ("wishlist".equals(key)) {
+            try {
+                App.setRootResource("/com/mycompany/iwish/client/wishlist/wishlist.fxml");
+            } catch (Exception e) {
+                System.err.println("Navigator: failed to open the wishlist screen");
+                e.printStackTrace();
+            }
+            return;
+        }
+
         String target = ROUTES.get(key);
         if (target == null) {
             System.err.println("Navigator: no route for key '" + key + "'");
