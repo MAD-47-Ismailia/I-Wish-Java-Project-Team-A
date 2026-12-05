@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 public final class MockData {
 
  
-    public static boolean EMPTY = false;
+    public static boolean EMPTY = true;
 
     // ---- classes = DB tables ----
     public static class User {
