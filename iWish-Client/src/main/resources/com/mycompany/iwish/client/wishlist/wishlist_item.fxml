@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Line?>
+
+<VBox maxHeight="273.0" maxWidth="232.0" minHeight="237.0" minWidth="232.0" prefHeight="254.0" prefWidth="232.0" styleClass="iwish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Wishlist_itemController">
+   <children>
+      <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxWidth="230.0" minWidth="230.0" prefHeight="112.0" prefWidth="230.0" styleClass="iwish-card-image" VBox.vgrow="NEVER">
+         <VBox.margin><Insets left="-16.0" right="-16.0" top="-16.0" /></VBox.margin>
+         <children>
+            <ImageView fx:id="wishlistItemImg" fitHeight="112.0" fitWidth="231.0" pickOnBounds="true">
+               <StackPane.margin>
+                  <Insets />
+               </StackPane.margin></ImageView>
+            <Label styleClass="iwish-card-badge" text="♥  On your list" StackPane.alignment="TOP_LEFT">
+               <StackPane.margin><Insets left="10.0" top="10.0" /></StackPane.margin>
+            </Label>
+         </children>
+      </StackPane>
+      <VBox prefHeight="150.0" prefWidth="201.0" spacing="3.0" styleClass="iwish-card-content" VBox.vgrow="NEVER">
+         <children>
+            <Label fx:id="wishlistItemTitle" maxWidth="Infinity" minHeight="20.0" styleClass="iwish-h3 iwish-card-title" text="Instax Mini 12 Camera" textOverrun="ELLIPSIS" />
+            <Label fx:id="wishlistItemPrice" styleClass="iwish-card-price" text="EGP 89.95" />
+            <Label fx:id="wishlistItemDesc" maxHeight="30.0" maxWidth="Infinity" minHeight="30.0" styleClass="iwish-body-small iwish-card-description" text="For capturing all the little moments." textOverrun="ELLIPSIS" wrapText="true" />
+            <Line endX="200.0" stroke="#e7ddf8" />
+            <HBox alignment="CENTER_LEFT" prefHeight="56.0" prefWidth="201.0" spacing="5.0" VBox.vgrow="ALWAYS">
+               <children>
+                  <Label maxWidth="Infinity" prefHeight="15.0" prefWidth="115.0" styleClass="iwish-body-small" text="♧  Shared with friends" HBox.hgrow="NEVER" />
+                  <Button fx:id="wishlistItemEditBtn" alignment="CENTER_RIGHT" mnemonicParsing="false" onAction="#onWishlistItemEditBtn" prefHeight="26.0" prefWidth="59.0" styleClass="iwish-card-action" text="✎" />
+                  <Button fx:id="wishlistItemDeleteBtn" mnemonicParsing="false" onAction="#onWishlistItemDeleteBtn" styleClass="iwish-card-action" text="🗑" />
+                  <Button fx:id="seeGiftVideoBtn" managed="false" mnemonicParsing="false" onAction="#onSeeGiftVideoBtn" styleClass="iwish-button-primary" text="♡  Send a gift" visible="false" />
+               </children>
+            </HBox>
+         </children>
+         <padding><Insets top="10.0" /></padding>
+      </VBox>
+   </children>
+</VBox>
