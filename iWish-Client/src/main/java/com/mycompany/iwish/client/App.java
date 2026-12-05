@@ -22,7 +22,6 @@ public class App extends Application {
         stage.setResizable(false);
         stage.show();
     }
-
     
     public static void setRoot(String fxml) throws IOException {
         scene.setRoot(loadFXML(fxml));
