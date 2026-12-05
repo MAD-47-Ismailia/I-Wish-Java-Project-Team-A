@@ -121,7 +121,7 @@
     </padding>
 
     <StackPane styleClass="iwish-gift-thumb">
-        <Label text="🎁" />
+        <Label text="  " />
     </StackPane>
 
     <VBox alignment="CENTER_LEFT" spacing="0">
@@ -132,7 +132,7 @@
 
     <Region HBox.hgrow="ALWAYS" />
 
-    <Label styleClass="iwish-link-small" text="View progress" />
+    <Label fx:id="viewProgressLink" styleClass="iwish-link-small" text="View progress" />
 </HBox>
 
 <!-- Messages (scrollable) -->
