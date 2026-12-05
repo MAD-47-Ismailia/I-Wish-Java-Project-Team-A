@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Path: src/main/resources/com/mycompany/iwish/client/auth/Login.fxml -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.mycompany.iwish.client.auth.LoginController"
+            styleClass="iwish-page" stylesheets="@/css/style.css"
+            prefWidth="1280.0" prefHeight="800.0">
+    <padding>
+        <Insets top="40.0" right="60.0" bottom="30.0" left="60.0" />
+    </padding>
+
+   
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label text="♥" style="-fx-text-fill: -iwish-primary; -fx-font-size: 20px;" />
+            <Label text="i-wish" styleClass="iwish-h2" />
+        </HBox>
+    </top>
+
+    <!-- CENTER: illustration + text on the left, form card on the right -->
+    <center>
+        <HBox alignment="CENTER" spacing="60.0">
+
+            <VBox HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="6.0" prefWidth="520.0">
+                <padding>
+                    <Insets left="40.0" />
+                </padding>
+                <Pane prefWidth="360.0" prefHeight="230.0" minHeight="230.0" maxWidth="360.0">
+                    <Circle centerX="225.0" centerY="150.0" radius="85.0"
+                            style="-fx-fill: transparent; -fx-stroke: -iwish-border; -fx-stroke-width: 1.5;" />
+                    <Circle centerX="120.0" centerY="100.0" radius="63.0"
+                            style="-fx-fill: -iwish-secondary;" />
+                    <SVGPath layoutX="108.0" layoutY="88.0" scaleX="3.2" scaleY="3.2"
+                             content="M4 8h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M12 8v13 M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7 M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"
+                             style="-fx-fill: transparent; -fx-stroke: -iwish-primary; -fx-stroke-width: 1; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;" />
+                    <Label text="♥" layoutX="200.0" layoutY="42.0"
+                           style="-fx-text-fill: -iwish-primary; -fx-font-size: 24px;" />
+                </Pane>
+                <Label text="A little joy, shared." styleClass="iwish-body"
+                       style="-fx-text-fill: -iwish-accent;" />
+                <Label text="Make their" styleClass="iwish-h1" />
+                <Label text="wish come true." styleClass="iwish-h1"
+                       style="-fx-text-fill: -iwish-accent;" />
+                <Label text="Good things are even better when they're shared with the people you love."
+                       styleClass="iwish-body-large" wrapText="true" maxWidth="360.0"
+                       style="-fx-text-fill: -iwish-text-secondary;">
+                    <VBox.margin>
+                        <Insets top="20.0" />
+                    </VBox.margin>
+                </Label>
+            </VBox>
+
+            <VBox styleClass="iwish-card-elevated" alignment="TOP_LEFT" spacing="6.0"
+                  prefWidth="480.0" minWidth="420.0" maxWidth="480.0" maxHeight="-Infinity">
+                <padding>
+                    <Insets top="34.0" right="36.0" bottom="30.0" left="36.0" />
+                </padding>
+
+                <Label text="WELCOME BACK" styleClass="iwish-label" />
+                <Label text="Sign in to i-Wish" styleClass="iwish-h1" />
+                <Label text="Your people and their wishes are right here." styleClass="iwish-body-large"
+                       style="-fx-text-fill: -iwish-text-secondary;">
+                    <VBox.margin>
+                        <Insets bottom="14.0" />
+                    </VBox.margin>
+                </Label>
+
+                <Label text="Email address" styleClass="iwish-label" />
+                <TextField fx:id="emailField" promptText="you@example.com" styleClass="iwish-input" />
+
+                <Label text="Password" styleClass="iwish-label">
+                    <VBox.margin>
+                        <Insets top="8.0" />
+                    </VBox.margin>
+                </Label>
+
+                <!-- Password field + a plain text field on top of it (for the show/hide eye) -->
+                <StackPane alignment="CENTER_RIGHT">
+                    <PasswordField fx:id="passwordField" promptText="At least 8 characters"
+                                   styleClass="iwish-input" style="-fx-padding: 12px 44px 12px 12px;" />
+                    <TextField fx:id="visiblePasswordField" promptText="At least 8 characters"
+                               styleClass="iwish-input" style="-fx-padding: 12px 44px 12px 12px;"
+                               visible="false" managed="false" />
+                    <Button fx:id="togglePasswordButton" onAction="#onTogglePassword"
+                            focusTraversable="false"
+                            style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 8px 12px;">
+                        <graphic>
+                            <SVGPath scaleX="0.8" scaleY="0.8"
+                                     content="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"
+                                     style="-fx-fill: transparent; -fx-stroke: -iwish-text-secondary; -fx-stroke-width: 1.6; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;" />
+                        </graphic>
+                    </Button>
+                </StackPane>
+
+                <CheckBox fx:id="rememberMeCheck" text="Remember me"
+                          style="-fx-text-fill: -iwish-text-secondary; -fx-font-size: 11px;">
+                    <VBox.margin>
+                        <Insets top="6.0" />
+                    </VBox.margin>
+                </CheckBox>
+
+                <Label fx:id="errorLabel" styleClass="iwish-body, iwish-error" wrapText="true"
+                       visible="false" managed="false" />
+
+                <Button fx:id="signInButton" text="Sign in  ›" styleClass="iwish-button-primary"
+                        maxWidth="Infinity" onAction="#onSignIn" defaultButton="true">
+                    <VBox.margin>
+                        <Insets top="10.0" />
+                    </VBox.margin>
+                </Button>
+
+                <HBox alignment="CENTER" spacing="4.0">
+                    <VBox.margin>
+                        <Insets top="6.0" />
+                    </VBox.margin>
+                    <Label text="New to i-Wish?" styleClass="iwish-body-small" />
+                    <Hyperlink text="Create an account" styleClass="iwish-link" onAction="#onGoToSignUp" />
+                </HBox>
+
+                <Label text="Your wishes stay yours. Always." styleClass="iwish-body-small"
+                       maxWidth="Infinity" alignment="CENTER">
+                    <VBox.margin>
+                        <Insets top="10.0" />
+                    </VBox.margin>
+                </Label>
+            </VBox>
+        </HBox>
+    </center>
+    
+    <bottom>
+        <Label text="Made with care, for the people who matter." styleClass="iwish-body-small"
+               style="-fx-text-fill: -iwish-accent;" />
+    </bottom>
+</BorderPane>
