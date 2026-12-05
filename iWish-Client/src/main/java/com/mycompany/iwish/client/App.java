@@ -14,7 +14,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        scene = new Scene(loadFXML("auth/SignUp"), 1280, 800);
+        scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Login.fxml"), 1280, 800);
         scene.getStylesheets().add(
             App.class.getResource("/css/style.css").toExternalForm());
         stage.setTitle("i-Wish");
@@ -27,11 +27,15 @@ public class App extends Application {
     }
 
     public static void setRootResource(String resourcePath) throws IOException {
+        scene.setRoot(loadResource(resourcePath));
+    }
+
+    private static Parent loadResource(String resourcePath) throws IOException {
         URL resource = App.class.getResource(resourcePath);
         if (resource == null) {
             throw new IOException("FXML resource not found: " + resourcePath);
         }
-        scene.setRoot(new FXMLLoader(resource).load());
+        return new FXMLLoader(resource).load();
     }
 
     private static Parent loadFXML(String fxml) throws IOException {

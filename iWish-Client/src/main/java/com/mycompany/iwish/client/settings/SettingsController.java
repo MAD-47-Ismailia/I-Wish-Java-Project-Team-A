@@ -77,7 +77,7 @@ public class SettingsController {
     private void onSignOut() {
         // TODO: clear the session, then go to the login screen
         try {
-            App.setRoot("/login/Login");
+            App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
         } catch (Exception e) {
             System.out.println("Login screen not ready yet");
         }

@@ -45,12 +45,18 @@ public class SignUpController {
         // TODO (next week): send REGISTER request to the server.
         System.out.println("Sign up OK: " + fullNameField.getText().trim()
                 + " / " + emailField.getText().trim());
+        try {
+            App.setRoot("home");
+        } catch (IOException e) {
+            showError("Could not open the dashboard.");
+            e.printStackTrace();
+        }
     }
 
     @FXML
     private void onGoToLogin() {
         try {
-            App.setRoot("auth/Login");
+            App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
         } catch (IOException e) {
             showError("Could not open the sign-in screen.");
             e.printStackTrace();
