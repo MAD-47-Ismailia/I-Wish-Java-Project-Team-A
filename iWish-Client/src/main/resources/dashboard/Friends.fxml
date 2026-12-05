@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<!-- حطيه في resources/dashboard/friends.fxml -->
+<HBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="dashboard.FriendsController"
+      style="-fx-background-color: #FCF9F3;">
+
+    <!-- ===== SIDEBAR (غيّري source لو اسم ملف السايد بار مختلف) ===== -->
+    <StackPane style="-fx-background-color: #FFFDFA;" minWidth="244" prefWidth="244" maxWidth="244">
+        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
+    </StackPane>
+
+    <!-- ===== MAIN ===== -->
+    <ScrollPane fitToWidth="true"
+            hbarPolicy="NEVER"
+            vbarPolicy="AS_NEEDED"
+            HBox.hgrow="ALWAYS"
+            style="-fx-background: transparent;
+                   -fx-background-color: transparent;
+                   -fx-padding: 0;">
+        <VBox spacing="22" style="-fx-padding: 40 76 40 76;">
+
+            <!-- ===== HEADER ===== -->
+            <HBox alignment="TOP_LEFT">
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="THE PEOPLE WHO MAKE IT BETTER"
+                           style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #A296B7;"/>
+                    <Label text="Your friends"
+                           style="-fx-font-family: 'DM Serif Display', 'Georgia', serif; -fx-font-size: 30px; -fx-text-fill: #3C2F52;"/>
+                    <Label text="Good things are best when shared with your people."
+                           style="-fx-font-size: 12px; -fx-text-fill: #7E6F96;"/>
+                </VBox>
+                <Button fx:id="addFriendBtn" onAction="#onAddFriend" text="Add a friend" graphicTextGap="8"
+                        minHeight="38" prefHeight="38"
+                        style="-fx-background-color: #FF8F9C; -fx-background-radius: 999px; -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 0 22 0 22; -fx-cursor: hand;">
+                    <graphic>
+                        <StackPane minWidth="14" minHeight="14" prefWidth="14" prefHeight="14" maxWidth="14" maxHeight="14">
+                            <Group>
+                                <SVGPath content="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 8v6M22 11h-6"
+                                         scaleX="0.58" scaleY="0.58"
+                                         style="-fx-fill: transparent; -fx-stroke: white; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                            </Group>
+                        </StackPane>
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <!-- ===== COUNT + SEARCH ===== -->
+            <HBox alignment="CENTER_LEFT" spacing="12"
+                  style="-fx-background-color: white; -fx-background-radius: 20px; -fx-border-color: #F0E9FB; -fx-border-radius: 20px; -fx-padding: 14 20 14 14;">
+                <effect><DropShadow radius="14" offsetY="3" color="#3C2F520F"/></effect>
+                <StackPane minWidth="34" minHeight="34" prefWidth="34" prefHeight="34" maxWidth="34" maxHeight="34"
+                           style="-fx-background-color: #FFEEF0; -fx-background-radius: 999px;">
+                    <Group>
+                        <SVGPath content="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                                 scaleX="0.7" scaleY="0.7"
+                                 style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.8; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                    </Group>
+                </StackPane>
+                <VBox spacing="2">
+                    <Label fx:id="friendsCountLabel" text=""
+                           style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                    <Label text="Your circle of lovely people" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="searchField" promptText="Find a friend..."
+                           minWidth="300" prefWidth="300" maxWidth="300" minHeight="34"
+                           style="-fx-background-color: white; -fx-background-radius: 999px; -fx-border-color: #DCD2F2; -fx-border-radius: 999px; -fx-font-size: 11px; -fx-padding: 0 16 0 36;"/>
+            </HBox>
+
+            <!-- ===== FRIEND REQUESTS ===== -->
+            <VBox spacing="14"
+                  style="-fx-background-color: white; -fx-background-radius: 20px; -fx-border-color: #F0E9FB; -fx-border-radius: 20px; -fx-padding: 18 22 14 22;">
+                <effect><DropShadow radius="14" offsetY="3" color="#3C2F520F"/></effect>
+
+                <HBox alignment="BOTTOM_LEFT">
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="A NEW HELLO" style="-fx-font-size: 8px; -fx-font-weight: bold; -fx-text-fill: #A296B7;"/>
+                        <HBox spacing="8" alignment="CENTER_LEFT">
+                            <Label text="Friend requests" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                            <Label fx:id="requestsCountLabel" text=""
+                                   style="-fx-font-size: 8px; -fx-text-fill: #7E6F96; -fx-background-color: #F3EEFF; -fx-background-radius: 999px; -fx-padding: 2 7 2 7;"/>
+                        </HBox>
+                    </VBox>
+                    <Label text="Your call, always." style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
+                </HBox>
+
+                <!-- الصفوف بتتبني من FriendsData جوه الكنترولر -->
+                <VBox fx:id="requestsList" spacing="0"/>
+            </VBox>
+
+            <!-- ===== YOUR LITTLE CIRCLE ===== -->
+            <HBox alignment="BOTTOM_LEFT">
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                    <Label text="YOUR LITTLE CIRCLE" style="-fx-font-size: 8px; -fx-font-weight: bold; -fx-text-fill: #A296B7;"/>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Friends" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                        <Label fx:id="circleCountLabel" text=""
+                               style="-fx-font-size: 8px; -fx-text-fill: #7E6F96; -fx-background-color: #F3EEFF; -fx-background-radius: 999px; -fx-padding: 2 7 2 7;"/>
+                    </HBox>
+                </VBox>
+                <Button text="≡  Recently added"
+                        style="-fx-background-color: #F6F1FF; -fx-background-radius: 999px; -fx-border-color: #E4DAF7; -fx-border-radius: 999px; -fx-text-fill: #7E6F96; -fx-font-size: 9px; -fx-padding: 8 16 8 16; -fx-cursor: hand;"/>
+            </HBox>
+
+            <!-- الكروت بتتبني من الكنترولر -->
+            <GridPane fx:id="friendsGrid" hgap="16" vgap="16">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                    <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                    <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS"/>
+                </columnConstraints>
+            </GridPane>
+        </VBox>
+    </ScrollPane>
+</HBox>
