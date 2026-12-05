@@ -382,6 +382,9 @@ public class WishlistController implements Initializable {
             for (WishlistItemModel item : wishlist) 
                 if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query)))
                     matches.add(item); 
+
+            // Keep delivered gifts at the front while preserving the order of all other wishes.
+            matches.sort((first, second) -> Boolean.compare(second.isDelivered(), first.isDelivered()));
             
             shown = matches.size(); 
             loadMyWishlistItems(matches.toArray(new WishlistItemModel[0])); 

@@ -15,6 +15,9 @@ import java.util.UUID;
  */
 public class WishlistItemModel {
     private final String id = UUID.randomUUID().toString();
+    private boolean archived;
+    private boolean delivered;
+    private boolean hasContributions;
     public String title;
     public String description;
     public String link = "";
@@ -36,6 +39,19 @@ public class WishlistItemModel {
     
     public String getId() { 
         return id; 
+    }
+
+    public boolean isArchived() { return archived; }
+    public void archive() { archived = true; }
+    public boolean isDelivered() { return delivered; }
+    public WishlistItemModel setDelivered(boolean delivered) {
+        this.delivered = delivered;
+        return this;
+    }
+    public boolean hasContributions() { return hasContributions; }
+    public WishlistItemModel setHasContributions(boolean hasContributions) {
+        this.hasContributions = hasContributions;
+        return this;
     }
     
     public String getImagePath() { 
@@ -76,12 +92,14 @@ public class WishlistItemModel {
         
         contributedAmount += amount;
         contributorCount++;
+        hasContributions = true;
         return true;
     }
 
     public WishlistItemModel setContributionState(double amount, int contributors) {
         contributedAmount = Math.max(0, Math.min(price, amount));
         contributorCount = Math.max(0, contributors);
+        hasContributions = contributedAmount > 0 || contributorCount > 0;
         return this;
     }
     
