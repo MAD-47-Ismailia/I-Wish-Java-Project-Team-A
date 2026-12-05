@@ -289,9 +289,6 @@
 
 /* WISHLIST SCROLL AREA */
 
-
-/* WISHLIST SCROLL AREA */
-
 .iwish-scroll-pane {
     -fx-background: #F8F5FF;
     -fx-background-color: #F8F5FF;
@@ -394,3 +391,81 @@
 .iwish-friend-back-link { -fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-padding: 4px 0; -fx-cursor: hand; }
 .iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }
 .iwish-catalog-row { -fx-background-color: -iwish-surface; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 8px; }
+
+.scroll-bar:vertical {
+    -fx-pref-width: 0;
+    -fx-opacity: 0;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+
+/* ===================================================================
+   FRIENDS SCREEN  -  ضيفي القسم ده في آخر ملف الـ CSS الأساسي
+   كله مبني على متغيرات -iwish-* الموجودة عندك
+   =================================================================== */
+
+/* ---------- layout ---------- */
+.friends-main        { -fx-background-color: -iwish-background-secondary; }
+.friends-sidebar-wrap{ -fx-background-color: -iwish-surface; }
+.friends-scroll,
+.friends-scroll > .viewport { -fx-background: transparent; -fx-background-color: transparent; }
+.friends-content     { -fx-padding: 40px 76px 40px 76px; }
+
+/* ---------- panels (استخدميها مع iwish-card iwish-shadow-subtle) ---------- */
+.friends-panel       { -fx-background-radius: 24px; -fx-border-radius: 24px; -fx-padding: 18px 22px 14px 22px; }
+.friends-card        { -fx-background-radius: 24px; -fx-border-radius: 24px; -fx-padding: 18px; }
+.friends-stats       { -fx-background-radius: 24px; -fx-border-radius: 24px; -fx-padding: 14px 20px 14px 14px; }
+
+/* ---------- text ---------- */
+.friends-eyebrow     { -fx-font-size: 9px;  -fx-font-weight: 700; -fx-text-fill: -iwish-text-muted; }
+.friends-section     { -fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: -iwish-text-primary; }
+.friends-strong      { -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: -iwish-text-primary; }
+.friends-count-pill  { -fx-font-size: 9px; -fx-text-fill: -iwish-text-secondary; -fx-background-color: -iwish-background;
+                       -fx-background-radius: 999px; -fx-padding: 2px 8px; }
+
+/* ---------- avatars ---------- */
+.friends-icon-circle { -fx-background-color: derive(-iwish-primary, 78%); -fx-background-radius: 999px; }
+.friends-avatar      { -fx-background-color: -iwish-border; -fx-background-radius: 999px; }
+.friends-avatar-gold { -fx-background-color: derive(-iwish-warning, 80%); }
+.friends-initials         { -fx-font-size: 13px; -fx-font-weight: 700; }
+.friends-initials-purple  { -fx-text-fill: -iwish-text-secondary; }
+.friends-initials-green   { -fx-text-fill: -iwish-success; }
+.friends-initials-gold    { -fx-text-fill: -iwish-warning; }
+.friends-initials-rose    { -fx-text-fill: -iwish-accent; }
+.friends-online-dot  { -fx-fill: -iwish-success; -fx-stroke: -iwish-surface; -fx-stroke-width: 1.5px; }
+.friends-wish-dot    { -fx-fill: -iwish-border; -fx-stroke: -iwish-surface; -fx-stroke-width: 1.5px; }
+
+/* ---------- buttons ---------- */
+.friends-btn-accent  { -fx-background-color: -iwish-primary; -fx-text-fill: white; -fx-font-weight: 700; -fx-font-size: 11px;
+                       -fx-background-radius: 999px; -fx-padding: 10px 22px; -fx-cursor: hand; }
+.friends-btn-accent:hover { -fx-background-color: derive(-iwish-primary, -8%); }
+.friends-btn-text    { -fx-background-color: transparent; -fx-text-fill: -iwish-text-secondary; -fx-font-weight: 700;
+                       -fx-font-size: 10px; -fx-cursor: hand; }
+.friends-btn-text:hover { -fx-text-fill: -iwish-text-primary; }
+.friends-message-btn { -fx-background-color: -iwish-surface; -fx-border-color: -iwish-text-muted; -fx-border-width: 1px;
+                       -fx-background-radius: 999px; -fx-border-radius: 999px; -fx-text-fill: -iwish-text-secondary;
+                       -fx-font-weight: 700; -fx-font-size: 10px; -fx-padding: 10px 16px; -fx-cursor: hand; }
+.friends-message-btn:hover { -fx-background-color: -iwish-background; }
+.friends-sort-btn    { -fx-background-color: -iwish-background; -fx-border-color: -iwish-border; -fx-border-width: 1px;
+                       -fx-background-radius: 999px; -fx-border-radius: 999px; -fx-text-fill: -iwish-text-secondary;
+                       -fx-font-size: 10px; -fx-padding: 8px 16px; -fx-cursor: hand; }
+.friends-search      { -fx-background-radius: 999px; -fx-border-radius: 999px; -fx-background-color: -iwish-surface;
+                       -fx-padding: 9px 16px 9px 38px; }
+.friends-more        { -fx-text-fill: -iwish-text-secondary; -fx-font-size: 10px; -fx-cursor: hand; }
+
+/* ---------- rows ---------- */
+.friends-row-divider { -fx-border-color: transparent transparent -iwish-border transparent; -fx-border-width: 0 0 1px 0; }
+.friends-wish-row    { -fx-border-color: -iwish-border transparent -iwish-border transparent; -fx-border-width: 1px 0 1px 0;
+                       -fx-padding: 10px 0; -fx-cursor: hand; }
+
+/* ---------- icons (SVGPath) ---------- */
+.friends-icon        { -fx-fill: transparent; -fx-stroke: -iwish-text-secondary; -fx-stroke-width: 1.8px;
+                       -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.friends-icon-accent { -fx-stroke: -iwish-primary; }
+.friends-icon-white  { -fx-stroke: white; }
+
+/* ---------- sidebar: الصفحة الحالية ---------- */
+.iwish-nav-item:selected { -fx-background-color: derive(-iwish-primary, 78%); -fx-text-fill: -iwish-primary; -fx-font-weight: 700; }

@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.text.*?>
+
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="dashboard.HomeController"
+            styleClass="iwish-page"
+            style="-fx-background-color: #FCF8F2;">
+
+   
+    <left>
+        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
+    </left>
+
+  
+    <center>
+        <BorderPane style="-fx-background-color: transparent;">
+   
+    <top>
+        <HBox styleClass="iwish-header" alignment="CENTER_LEFT"
+              style="-fx-background-color: #FCF8F2; -fx-border-color: transparent transparent #EFE7FF transparent; -fx-border-width: 0 0 1 0; -fx-padding: 0 34 0 34; -fx-min-height: 66; -fx-pref-height: 66;">
+
+            <HBox alignment="CENTER_LEFT" spacing="9">
+                <Label text="i-Wish" styleClass="iwish-body" style="-fx-font-size: 12px; -fx-text-fill: #A296B7;"/>
+                <Group>
+                    <SVGPath content="M9 18l6-6-6-6" scaleX="0.58" scaleY="0.58"
+                             style="-fx-fill: transparent; -fx-stroke: #A296B7; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                </Group>
+                <Label text="Dashboard" styleClass="iwish-body" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <HBox alignment="CENTER_LEFT" spacing="17">
+                <!-- Bell -->
+                <StackPane minWidth="34" minHeight="34" prefWidth="34" prefHeight="34" maxWidth="34" maxHeight="34">
+                    <Group>
+                        <SVGPath content="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"
+                                 scaleX="0.75" scaleY="0.75"
+                                 style="-fx-fill: transparent; -fx-stroke: #7E6F96; -fx-stroke-width: 1.7; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                    </Group>
+                    <Circle radius="3.5" StackPane.alignment="TOP_RIGHT"
+                            style="-fx-fill: #FF8F9C; -fx-stroke: #F8F5FF; -fx-stroke-width: 1;">
+                        <StackPane.margin><Insets top="6" right="6"/></StackPane.margin>
+                    </Circle>
+                </StackPane>
+
+                <Region minWidth="1" prefWidth="1" maxWidth="1" minHeight="24" prefHeight="24" maxHeight="24"
+                        style="-fx-background-color: #EFE7FF;"/>
+
+                <!-- Profile -->
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <StackPane minWidth="30" minHeight="30" prefWidth="30" prefHeight="30" maxWidth="30" maxHeight="30"
+                               style="-fx-background-color: #E7DDF8; -fx-background-radius: 20px;">
+                        <Label fx:id="userInitialsLabel" text="" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
+                    </StackPane>
+                    <Label fx:id="userNameLabel" text="" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                    <Group>
+                        <SVGPath content="M6 9l6 6 6-6" scaleX="0.58" scaleY="0.58"
+                                 style="-fx-fill: transparent; -fx-stroke: #7E6F96; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                    </Group>
+                </HBox>
+            </HBox>
+        </HBox>
+    </top>
+
+    <!-- ================= CONTENT ================= -->
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="iwish-page"
+                    style="-fx-background-color: transparent; -fx-background: transparent;">
+            <VBox styleClass="iwish-content" spacing="22"
+                  style="-fx-background-color: #FCF8F2; -fx-padding: 28 36 36 36;">
+
+                <!-- ===== BANNER ===== -->
+                <StackPane minHeight="205" style="-fx-background-color: #EFE7FF; -fx-background-radius: 20px;">
+                    <HBox alignment="CENTER_LEFT" style="-fx-padding: 33 34 33 34;">
+                        <VBox spacing="8" alignment="CENTER_LEFT">
+                            <HBox spacing="6" alignment="CENTER_LEFT">
+                                <Group>
+                                    <SVGPath content="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l0.8 2.2L22 18l-2.2 0.8L19 21l-0.8-2.2L16 18l2.2-0.8z"
+                                             scaleX="0.58" scaleY="0.58"
+                                             style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.8; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                </Group>
+                                <Label fx:id="bannerDateLabel" text="" styleClass="iwish-body"
+                                       style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
+                            </HBox>
+                            <TextFlow>
+                                <Text text="A little joy, "
+                                      style="-fx-font-family: 'DM Serif Display'; -fx-font-size: 30px; -fx-fill: #393331;"/>
+                                <Text text="shared."
+                                      style="-fx-font-family: 'DM Serif Display'; -fx-font-size: 30px; -fx-fill: #D76557;"/>
+                            </TextFlow>
+                            <Label fx:id="greetingLabel" text="" styleClass="iwish-body"
+                                   style="-fx-font-size: 12px; -fx-text-fill: #7E6F96;"/>
+                            <Button styleClass="iwish-button-text" text="Explore friends' wishes" contentDisplay="RIGHT" graphicTextGap="7"
+                                    style="-fx-background-color: #3C2F52; -fx-background-radius: 16px; -fx-text-fill: #F8F5FF; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 8 15 8 15; -fx-min-height: 34; -fx-cursor: hand;">
+                                <graphic>
+                                    <Group>
+                                        <SVGPath content="M9 18l6-6-6-6" scaleX="0.65" scaleY="0.65"
+                                                 style="-fx-fill: transparent; -fx-stroke: #F8F5FF; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                    </Group>
+                                </graphic>
+                                <VBox.margin><Insets top="8"/></VBox.margin>
+                            </Button>
+                        </VBox>
+
+                        <Region HBox.hgrow="ALWAYS"/>
+
+                        <!-- Gift art -->
+                        <StackPane minWidth="240" prefWidth="240" minHeight="205" prefHeight="205">
+                            <Circle radius="101" style="-fx-fill: #F9E5D9;"/>
+                            <Circle radius="82" style="-fx-fill: #F7DFD1;"/>
+                            <Circle radius="64" style="-fx-fill: #F7D6C4;"/>
+                            <Group>
+                                <SVGPath content="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"
+                                         scaleX="2.0" scaleY="2.0"
+                                         style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                            </Group>
+                            <Group translateX="95" translateY="-35">
+                                <SVGPath content="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                                         scaleX="0.7" scaleY="0.7" style="-fx-fill: #FF8F9C; -fx-stroke: #FF8F9C; -fx-stroke-width: 1;"/>
+                            </Group>
+                            <Group translateX="-85" translateY="62">
+                                <SVGPath content="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                                         scaleX="0.5" scaleY="0.5" style="-fx-fill: #FF8F9C; -fx-stroke: #FF8F9C; -fx-stroke-width: 1;"/>
+                            </Group>
+                            <Label text="little things&#10;mean a lot" rotate="-7" translateX="105" translateY="62"
+                                   style="-fx-font-family: 'Georgia'; -fx-font-style: italic; -fx-font-size: 13px; -fx-text-fill: #FF8F9C; -fx-text-alignment: left;"/>
+                        </StackPane>
+                        <Region minWidth="110" prefWidth="110"/>
+                    </HBox>
+
+                    <Label text="a thoughtful day awaits" StackPane.alignment="BOTTOM_LEFT"
+                           style="-fx-font-family: 'Georgia'; -fx-font-style: italic; -fx-font-size: 10px; -fx-text-fill: #FF8F9C;">
+                        <StackPane.margin><Insets left="34" bottom="14"/></StackPane.margin>
+                    </Label>
+                </StackPane>
+
+                <!-- ===== MAIN ROW ===== -->
+                <HBox spacing="20" alignment="TOP_LEFT">
+
+                    <!-- LEFT COLUMN -->
+                    <VBox spacing="16" HBox.hgrow="ALWAYS">
+
+                        <!-- Stats cards -->
+                        <HBox spacing="12">
+                            <!-- On your wishlist -->
+                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                  minHeight="115" prefHeight="115" spacing="6"
+                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                <HBox spacing="9" alignment="CENTER_LEFT">
+                                    <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
+                                               style="-fx-background-color: #FFEEF0; -fx-background-radius: 16px;">
+                                        <Group>
+                                            <SVGPath content="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20M10 2v8l3-3 3 3V2"
+                                                     scaleX="0.7" scaleY="0.7"
+                                                     style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.7; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                        </Group>
+                                    </StackPane>
+                                    <VBox spacing="0">
+                                        <Label text="On your wishlist" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
+                                        <HBox spacing="3" alignment="BASELINE_LEFT">
+                                            <Label fx:id="wishlistCountLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                            <Label text="items" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-text-fill: #7E6F96;"/>
+                                        </HBox>
+                                    </VBox>
+                                </HBox>
+                                <Region VBox.vgrow="ALWAYS"/>
+                                <Label text="Your little list of lovely" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
+                            </VBox>
+
+                            <!-- Your people -->
+                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                  minHeight="115" prefHeight="115" spacing="6"
+                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                <HBox spacing="9" alignment="CENTER_LEFT">
+                                    <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
+                                               style="-fx-background-color: #FFEEF0; -fx-background-radius: 16px;">
+                                        <Group>
+                                            <SVGPath content="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                                                     scaleX="0.7" scaleY="0.7"
+                                                     style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.7; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                        </Group>
+                                    </StackPane>
+                                    <VBox spacing="0">
+                                        <Label text="Your people" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
+                                        <HBox spacing="3" alignment="BASELINE_LEFT">
+                                            <Label fx:id="friendsCountLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                            <Label text="friends" styleClass="iwish-body" style="-fx-font-size: 11px; -fx-text-fill: #7E6F96;"/>
+                                        </HBox>
+                                    </VBox>
+                                </HBox>
+                                <Region VBox.vgrow="ALWAYS"/>
+                                <Label text="Good company, always" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
+                            </VBox>
+
+                            <!-- You've given -->
+                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                  minHeight="115" prefHeight="115" spacing="6"
+                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                <HBox spacing="9" alignment="CENTER_LEFT">
+                                    <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
+                                               style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px;">
+                                        <Group>
+                                            <SVGPath content="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                                                     scaleX="0.7" scaleY="0.7"
+                                                     style="-fx-fill: transparent; -fx-stroke: #7E6F96; -fx-stroke-width: 1.7; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                        </Group>
+                                    </StackPane>
+                                    <VBox spacing="0">
+                                        <Label text="You've given" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-text-fill: #7E6F96;"/>
+                                        <Label fx:id="totalGivenLabel" text="" styleClass="iwish-body" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                    </VBox>
+                                </HBox>
+                                <Region VBox.vgrow="ALWAYS"/>
+                                <Label text="Across friends' wishes" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
+                            </VBox>
+                        </HBox>
+
+                        <!-- Friends card -->
+                        <VBox styleClass="iwish-card" spacing="8"
+                              style="-fx-padding: 16.8 17.8 16.8 17.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox spacing="6" style="-fx-padding: 5 0 0 0;">
+                                    <Label text="YOUR PEOPLE" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #A296B7;"/>
+                                    <Label text="Friends" styleClass="iwish-body" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="See all" styleClass="iwish-body"
+                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                            </HBox>
+
+                            <!-- الصفوف بتتبني من HomeData جوه الـ Controller -->
+                            <VBox fx:id="friendsList"/>
+
+                            <!-- Find more friends -->
+                            <HBox spacing="6" alignment="CENTER_LEFT"
+                                  style="-fx-border-color: #F8F5FF transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 11 2 3 2;">
+                                <Group>
+                                    <SVGPath content="M5 12h14M12 5v14" scaleX="0.6" scaleY="0.6"
+                                             style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2; -fx-stroke-line-cap: round;"/>
+                                </Group>
+                                <Label text="Find more friends" styleClass="iwish-body"
+                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <!-- RIGHT COLUMN -->
+                    <VBox spacing="14" prefWidth="285" minWidth="285" maxWidth="285">
+
+                        <!-- Coming up soon -->
+                        <AnchorPane minHeight="189.5" prefHeight="189.5" maxHeight="189.5"
+                                    style="-fx-background-color: #FFF9F4; -fx-background-radius: 16px;">
+                            <StackPane minWidth="30" minHeight="30" prefWidth="30" prefHeight="30"
+                                       AnchorPane.leftAnchor="16" AnchorPane.topAnchor="16"
+                                       style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px;">
+                                <Group>
+                                    <SVGPath content="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"
+                                             scaleX="0.65" scaleY="0.65"
+                                             style="-fx-fill: transparent; -fx-stroke: #8A7191; -fx-stroke-width: 1.8; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                </Group>
+                            </StackPane>
+
+                            <VBox alignment="CENTER" minWidth="39" prefWidth="39" minHeight="45" prefHeight="45"
+                                  AnchorPane.rightAnchor="14" AnchorPane.topAnchor="18"
+                                  style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px; -fx-border-color: #EFE7FF; -fx-border-radius: 16px; -fx-border-width: 1;">
+                                <Label fx:id="upcomingMonthLabel" text="" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #FF8F9C;"/>
+                                <Label fx:id="upcomingDayLabel" text="" styleClass="iwish-body" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                            </VBox>
+
+                            <Label text="COMING UP SOON" styleClass="iwish-body"
+                                   AnchorPane.leftAnchor="16" AnchorPane.topAnchor="64"
+                                   style="-fx-font-size: 8px; -fx-font-weight: bold; -fx-text-fill: #7E6F96;"/>
+                            <Label text="A little heads up" styleClass="iwish-body"
+                                   AnchorPane.leftAnchor="16" AnchorPane.topAnchor="83"
+                                   style="-fx-font-size: 15px; -fx-text-fill: #3C2F52;"/>
+                            <TextFlow AnchorPane.leftAnchor="16" AnchorPane.topAnchor="112" maxWidth="200" prefWidth="200">
+                                <Text fx:id="birthdayPrefixText"
+                                      style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-fill: #777E73;"/>
+                                <Text fx:id="birthdayInText"
+                                      style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-font-weight: bold; -fx-fill: #52745C;"/>
+                                <Text fx:id="birthdayIdeasText"
+                                      style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-fill: #777E73;"/>
+                            </TextFlow>
+                            <HBox spacing="3" alignment="CENTER_LEFT"
+                                  AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157">
+                                <Label text="Take a peek" styleClass="iwish-body"
+                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                                <Group>
+                                    <SVGPath content="M9 18l6-6-6-6" scaleX="0.55" scaleY="0.55"
+                                             style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                </Group>
+                            </HBox>
+                        </AnchorPane>
+
+                        <!-- Planning a surprise -->
+                        <HBox styleClass="iwish-card" spacing="10" alignment="TOP_LEFT"
+                              style="-fx-padding: 12.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                            <StackPane minWidth="29" minHeight="29" prefWidth="29" prefHeight="29" maxWidth="29" maxHeight="29"
+                                       style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px;">
+                                <Group>
+                                    <SVGPath content="M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4"
+                                             scaleX="0.6" scaleY="0.6"
+                                             style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 1.9; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                </Group>
+                            </StackPane>
+                            <VBox spacing="3.8" style="-fx-padding: 4.5 0 0 0;">
+                                <Label text="Planning a surprise?" styleClass="iwish-body"
+                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                                <Label text="Secret gift chats stay between the givers." styleClass="iwish-body"
+                                       style="-fx-font-size: 9px; -fx-text-fill: #7E6F96;"/>
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="See your chats" styleClass="iwish-body"
+                                           style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                                    <Group>
+                                        <SVGPath content="M9 18l6-6-6-6" scaleX="0.5" scaleY="0.5"
+                                                 style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                    </Group>
+                                </HBox>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </HBox>
+
+            </VBox>
+        </ScrollPane>
+    </center>
+        </BorderPane>
+    </center>
+</BorderPane>
