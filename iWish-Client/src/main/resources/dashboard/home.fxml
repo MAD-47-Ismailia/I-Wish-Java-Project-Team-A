@@ -6,6 +6,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
 <?import javafx.scene.text.*?>
+<?import java.lang.*?>
 
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
@@ -13,15 +14,15 @@
             styleClass="iwish-page"
             style="-fx-background-color: #FCF8F2;">
 
-   
+
     <left>
         <fx:include fx:id="sidebar" source="sidebar.fxml"/>
     </left>
 
-  
+
     <center>
         <BorderPane style="-fx-background-color: transparent;">
-   
+
     <top>
         <HBox styleClass="iwish-header" alignment="CENTER_LEFT"
               style="-fx-background-color: #FCF8F2; -fx-border-color: transparent transparent #EFE7FF transparent; -fx-border-width: 0 0 1 0; -fx-padding: 0 34 0 34; -fx-min-height: 66; -fx-pref-height: 66;">
@@ -38,8 +39,10 @@
             <Region HBox.hgrow="ALWAYS"/>
 
             <HBox alignment="CENTER_LEFT" spacing="17">
-                <!-- Bell -->
-                <StackPane minWidth="34" minHeight="34" prefWidth="34" prefHeight="34" maxWidth="34" maxHeight="34">
+                <!-- Bell (clickable -> notifications) -->
+                <StackPane onMouseClicked="#onGo"
+                           minWidth="34" minHeight="34" prefWidth="34" prefHeight="34" maxWidth="34" maxHeight="34" style="-fx-cursor: hand;">
+                    <userData><String fx:value="notifications"/></userData>
                     <Group>
                         <SVGPath content="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"
                                  scaleX="0.75" scaleY="0.75"
@@ -55,7 +58,8 @@
                         style="-fx-background-color: #EFE7FF;"/>
 
                 <!-- Profile -->
-                <HBox alignment="CENTER_LEFT" spacing="8">
+                <HBox alignment="CENTER_LEFT" spacing="8" onMouseClicked="#onGo" style="-fx-cursor: hand;">
+                     <userData><String fx:value="settings"/></userData>
                     <StackPane minWidth="30" minHeight="30" prefWidth="30" prefHeight="30" maxWidth="30" maxHeight="30"
                                style="-fx-background-color: #E7DDF8; -fx-background-radius: 20px;">
                         <Label fx:id="userInitialsLabel" text="" styleClass="iwish-body" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C;"/>
@@ -98,8 +102,12 @@
                             </TextFlow>
                             <Label fx:id="greetingLabel" text="" styleClass="iwish-body"
                                    style="-fx-font-size: 12px; -fx-text-fill: #7E6F96;"/>
-                            <Button styleClass="iwish-button-text" text="Explore friends' wishes" contentDisplay="RIGHT" graphicTextGap="7"
+
+                            <!-- Explore button -> friends -->
+                            <Button styleClass="iwish-button-text" text="Explore friends' wishes"
+                                    onAction="#onGo" contentDisplay="RIGHT" graphicTextGap="7"
                                     style="-fx-background-color: #3C2F52; -fx-background-radius: 16px; -fx-text-fill: #F8F5FF; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 8 15 8 15; -fx-min-height: 34; -fx-cursor: hand;">
+                                <userData><String fx:value="friends"/></userData>
                                 <graphic>
                                     <Group>
                                         <SVGPath content="M9 18l6-6-6-6" scaleX="0.65" scaleY="0.65"
@@ -150,10 +158,12 @@
 
                         <!-- Stats cards -->
                         <HBox spacing="12">
-                            <!-- On your wishlist -->
-                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                            <!-- On your wishlist -> wishlist -->
+                            <VBox styleClass="iwish-card" onMouseClicked="#onGo"
+                                  prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
                                   minHeight="115" prefHeight="115" spacing="6"
-                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                  style="-fx-cursor: hand; -fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                <userData><String fx:value="wishlist"/></userData>
                                 <HBox spacing="9" alignment="CENTER_LEFT">
                                     <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
                                                style="-fx-background-color: #FFEEF0; -fx-background-radius: 16px;">
@@ -175,10 +185,12 @@
                                 <Label text="Your little list of lovely" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
                             </VBox>
 
-                            <!-- Your people -->
-                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                            <!-- Your people -> friends -->
+                            <VBox styleClass="iwish-card" onMouseClicked="#onGo"
+                                  prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
                                   minHeight="115" prefHeight="115" spacing="6"
-                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                  style="-fx-cursor: hand; -fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                <userData><String fx:value="friends"/></userData>
                                 <HBox spacing="9" alignment="CENTER_LEFT">
                                     <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
                                                style="-fx-background-color: #FFEEF0; -fx-background-radius: 16px;">
@@ -200,10 +212,12 @@
                                 <Label text="Good company, always" styleClass="iwish-body" style="-fx-font-size: 9px; -fx-text-fill: #A296B7;"/>
                             </VBox>
 
-                            <!-- You've given -->
-                            <VBox styleClass="iwish-card" prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                            <!-- You've given -> friends -->
+                            <VBox styleClass="iwish-card" onMouseClicked="#onGo"
+                                  prefWidth="100" HBox.hgrow="ALWAYS" maxWidth="Infinity"
                                   minHeight="115" prefHeight="115" spacing="6"
-                                  style="-fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+                                  style="-fx-cursor: hand; -fx-padding: 14.8 14.8 12.8 14.8; -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.08), 11, 0, 0, 7);">
+<!--                                <userData><String fx:value="friends"/></userData>-->
                                 <HBox spacing="9" alignment="CENTER_LEFT">
                                     <StackPane minWidth="32" minHeight="32" prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"
                                                style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px;">
@@ -232,16 +246,20 @@
                                     <Label text="Friends" styleClass="iwish-body" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                                 </VBox>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <Label text="See all" styleClass="iwish-body"
-                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                                <!-- See all -> friends -->
+                                <Label text="See all" styleClass="iwish-body" onMouseClicked="#onGo"
+                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;">
+                                    <userData><String fx:value="friends"/></userData>
+                                </Label>
                             </HBox>
 
                             <!-- الصفوف بتتبني من HomeData جوه الـ Controller -->
                             <VBox fx:id="friendsList"/>
 
-                            <!-- Find more friends -->
-                            <HBox spacing="6" alignment="CENTER_LEFT"
-                                  style="-fx-border-color: #F8F5FF transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 11 2 3 2;">
+                            <!-- Find more friends -> friends -->
+                            <HBox spacing="6" alignment="CENTER_LEFT" onMouseClicked="#onGo"
+                                  style="-fx-cursor: hand; -fx-border-color: #F8F5FF transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 11 2 3 2;">
+                                <userData><String fx:value="friends"/></userData>
                                 <Group>
                                     <SVGPath content="M5 12h14M12 5v14" scaleX="0.6" scaleY="0.6"
                                              style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2; -fx-stroke-line-cap: round;"/>
@@ -289,8 +307,11 @@
                                 <Text fx:id="birthdayIdeasText"
                                       style="-fx-font-family: 'Nunito Sans'; -fx-font-size: 10px; -fx-fill: #777E73;"/>
                             </TextFlow>
-                            <HBox spacing="3" alignment="CENTER_LEFT"
-                                  AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157">
+
+                            <!-- Take a peek -> friends -->
+                            <HBox spacing="3" alignment="CENTER_LEFT" onMouseClicked="#onGo"
+                                  AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157" style="-fx-cursor: hand;">
+                                <userData><String fx:value="friend_wishlists"/></userData>
                                 <Label text="Take a peek" styleClass="iwish-body"
                                        style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
                                 <Group>
@@ -316,7 +337,10 @@
                                        style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
                                 <Label text="Secret gift chats stay between the givers." styleClass="iwish-body"
                                        style="-fx-font-size: 9px; -fx-text-fill: #7E6F96;"/>
-                                <HBox alignment="CENTER_LEFT">
+
+                                <!-- See your chats -> messages -->
+                                <HBox alignment="CENTER_LEFT" onMouseClicked="#onGo" style="-fx-cursor: hand;">
+                                    <userData><String fx:value="messages"/></userData>
                                     <Label text="See your chats" styleClass="iwish-body"
                                            style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
                                     <Group>

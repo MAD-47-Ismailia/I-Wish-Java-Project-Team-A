@@ -1,12 +1,9 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.HomeController to edit this template
- */
 package dashboard;
 
-
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -51,6 +48,15 @@ public class HomeController {
         }
     }
 
+    // One handler for every clickable element: the key comes from its userData
+    @FXML
+    private void onGo(Event event) {
+        Object key = ((Node) event.getSource()).getUserData();
+        if (key != null) {
+            Navigator.go(key.toString());
+        }
+    }
+
     private HBox buildFriendRow(HomeData.Friend f) {
         StackPane avatar = new StackPane();
         avatar.setMinSize(27, 27);
@@ -81,7 +87,8 @@ public class HomeController {
 
         HBox row = new HBox(9, avatar, name, status);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.setStyle("-fx-padding: 7 0 7 0;");
+        row.setStyle("-fx-padding: 7 0 7 0; -fx-cursor: hand;");
+        row.setOnMouseClicked(e -> Navigator.go("friends"));
         return row;
     }
 }
