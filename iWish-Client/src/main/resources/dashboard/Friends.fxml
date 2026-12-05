@@ -8,9 +8,11 @@
 <?import javafx.scene.shape.*?>
 
 <!-- حطيه في resources/dashboard/friends.fxml -->
-<HBox xmlns:fx="http://javafx.com/fxml"
-      fx:controller="dashboard.FriendsController"
-      style="-fx-background-color: #FCF9F3;">
+<!-- resources/dashboard/Friends.fxml -->
+<StackPane xmlns:fx="http://javafx.com/fxml"
+           fx:controller="dashboard.FriendsController">
+
+<HBox style="-fx-background-color: #FCF9F3;">
 
     <!-- ===== SIDEBAR (غيّري source لو اسم ملف السايد بار مختلف) ===== -->
     <StackPane style="-fx-background-color: #FFFDFA;" minWidth="244" prefWidth="244" maxWidth="244">
@@ -121,3 +123,7 @@
         </VBox>
     </ScrollPane>
 </HBox>
+
+    <fx:include fx:id="addFriendDialog" source="AddFriendDialog.fxml"/>
+
+</StackPane>

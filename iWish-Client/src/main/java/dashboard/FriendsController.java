@@ -27,6 +27,9 @@ public class FriendsController {
     @FXML private Label circleCountLabel;
     @FXML private Label requestsCountLabel;
 
+    @FXML private StackPane addFriendDialog;
+    @FXML private AddFriendDialogController addFriendDialogController;
+
     @FXML
     private void initialize() {
         sidebarController.setActive("friends");
@@ -35,13 +38,14 @@ public class FriendsController {
         renderRequests();
         renderFriends("");
         searchField.textProperty().addListener((o, a, b) -> renderFriends(b));
+        addFriendDialogController.setOnSend(email -> System.out.println("Friend request to: " + email));
     }
 
     // ===================== Actions =====================
 
     @FXML private void onAddFriend(ActionEvent e) {
         // TODO: افتحي dialog الإضافة
-        System.out.println("Add a friend clicked");
+        addFriendDialogController.show();
     }
 
     private void onAccept(ActionEvent e) {
