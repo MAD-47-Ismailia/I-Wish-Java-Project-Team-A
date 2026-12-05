@@ -15,10 +15,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.SVGPath?>
 
-<AnchorPane fx:id="section" prefHeight="800.0" prefWidth="1040.0" styleClass="root"
-            stylesheets="@../../../../../css/style.css, @../../../../../css/chat.css"
-            xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1"
-fx:controller="com.mycompany.iwish.client.chat.ChatController"            >
+<AnchorPane fx:id="section" prefHeight="800.0" prefWidth="1040.0" styleClass="root" stylesheets="@../../../../../css/style.css, @../../../../../css/chat.css" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.chat.ChatController">
 
     <VBox layoutX="32.0" layoutY="0.0" prefWidth="976.0" spacing="0" styleClass="iwish-page">
 
@@ -27,7 +24,7 @@ fx:controller="com.mycompany.iwish.client.chat.ChatController"            >
             <Label styleClass="iwish-h1" text="Messages" />
         </VBox>
 
-        <HBox prefHeight="662.0" prefWidth="976.0" spacing="2">
+        <HBox prefHeight="662.0" prefWidth="976.0" spacing="0">
 
             <!-- Left Sidebar -->
             <VBox fx:id="aside" prefHeight="662.0" prefWidth="253.0" spacing="12" styleClass="iwish-aside">
@@ -40,17 +37,22 @@ fx:controller="com.mycompany.iwish.client.chat.ChatController"            >
                         <ToggleGroup fx:id="chatTabsGroup" />
                     </fx:define>
 
-                    <ToggleButton fx:id="friendsTab" selected="true" styleClass="iwish-tab"
-                                  text="Friends" toggleGroup="$chatTabsGroup" />
+                   <ToggleButton fx:id="friendsTab" selected="true" styleClass="iwish-tab" text="Friends" toggleGroup="$chatTabsGroup" />
 
                     <ToggleButton fx:id="secretGiftsTab" styleClass="iwish-tab" toggleGroup="$chatTabsGroup">
-                        <graphic>
-                            <HBox alignment="CENTER" spacing="6">
-                                <Label styleClass="iwish-lock-icon" text="♙" />
-                                <Label styleClass="iwish-tab-text" text="Secret gifts" />
-                            </HBox>
-                        </graphic>
-                    </ToggleButton>
+    <graphic>
+        <HBox alignment="CENTER" spacing="6">
+            
+            <Group>
+                <Group scaleX="0.7" scaleY="0.7">
+                    <SVGPath content="M5 11h14v10H5z" fill="transparent" stroke="#7E6F96" strokeLineJoin="ROUND" strokeWidth="2" />
+                    <SVGPath content="M8 11V7a4 4 0 0 1 8 0v4" fill="transparent" stroke="#7E6F96" strokeLineCap="ROUND" strokeWidth="2" />
+                </Group>
+            </Group>
+            <Label styleClass="iwish-tab-text" text="Secret gifts" />
+        </HBox>
+    </graphic>
+</ToggleButton>
                 </HBox>
 
                 <HBox alignment="CENTER_LEFT" spacing="8" styleClass="iwish-search-container">
@@ -101,38 +103,41 @@ fx:controller="com.mycompany.iwish.client.chat.ChatController"            >
                     </VBox>
                 </HBox>
 
-                <!-- Gift card (fixed under header, doesn't scroll) -->
-                <HBox fx:id="secretGiftCard" alignment="CENTER_LEFT" managed="false" minHeight="66.0" prefHeight="66.0"
-                      spacing="12" styleClass="iwish-gift-card" visible="false">
-                    <padding>
-                        <Insets left="20" right="20" />
-                    </padding>
+              
+                <!-- Gift card under the header -->
+<HBox fx:id="secretGiftCard" alignment="CENTER_LEFT" managed="false" maxHeight="-Infinity" minHeight="66.0" prefHeight="66.0" spacing="12" styleClass="iwish-gift-card" visible="false">
+    <VBox.margin>
+        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+    </VBox.margin>
+    <padding>
+        <Insets left="16" right="16" />
+    </padding>
 
-                    <StackPane styleClass="iwish-gift-thumb">
-                        <Label text="🎁" />
-                    </StackPane>
+    <StackPane styleClass="iwish-gift-thumb">
+        <Label text="🎁" />
+    </StackPane>
 
-                    <VBox alignment="CENTER_LEFT" spacing="0">
-                        <Label styleClass="iwish-body-small" text="THE SURPRISE" />
-                        <Label fx:id="giftNameLabel" styleClass="iwish-gift-title" text="Instax Mini 12 Camera" />
-                        <Label fx:id="giftProgressLabel" styleClass="iwish-body-small" text="52% funded · 3 friends in" />
-                    </VBox>
+    <VBox alignment="CENTER_LEFT" spacing="0">
+        <Label styleClass="iwish-body-small" text="THE SURPRISE" />
+        <Label fx:id="giftNameLabel" styleClass="iwish-gift-title" text="Instax Mini 12 Camera" />
+        <Label fx:id="giftProgressLabel" styleClass="iwish-body-small" text="52% funded · 3 friends in" />
+    </VBox>
 
-                    <Region HBox.hgrow="ALWAYS" />
+    <Region HBox.hgrow="ALWAYS" />
 
-                    <Label styleClass="iwish-link-small" text="View progress" />
-                </HBox>
+    <Label styleClass="iwish-link-small" text="View progress" />
+</HBox>
 
-                <!-- Messages (scrollable) -->
-                <ScrollPane fx:id="messagesScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll" VBox.vgrow="ALWAYS">
-                    <content>
-                        <VBox fx:id="messagesArea" spacing="16" styleClass="iwish-messages-area">
-                            <padding>
-                                <Insets bottom="20" left="20" right="20" top="20" />
-                            </padding>
-                        </VBox>
-                    </content>
-                </ScrollPane>
+<!-- Messages (scrollable) -->
+<ScrollPane fx:id="messagesScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll" VBox.vgrow="ALWAYS">
+    <content>
+        <VBox fx:id="messagesArea" spacing="16" styleClass="iwish-messages-area">
+            <padding>
+                <Insets bottom="20" left="20" right="20" top="20" />
+            </padding>
+        </VBox>
+    </content>
+</ScrollPane>
 
                 <HBox fx:id="messageInputArea" alignment="CENTER" prefHeight="76.0" spacing="10" styleClass="iwish-message-input-area">
                     <padding>
@@ -141,6 +146,34 @@ fx:controller="com.mycompany.iwish.client.chat.ChatController"            >
                     <TextField fx:id="messageField" promptText="Write a message..." styleClass="iwish-input" HBox.hgrow="ALWAYS" />
                     <Button fx:id="sendButton" styleClass="iwish-button-primary" text="Send" />
                 </HBox>
+                <!-- Empty state (no conversations) -->
+<VBox fx:id="emptyState" alignment="CENTER" managed="false" spacing="0" visible="false" VBox.vgrow="ALWAYS">
+    <Label styleClass="iwish-body-small" text="A LITTLE HELLO GOES A LONG WAY" />
+
+    <Label styleClass="iwish-h2" text="Make someone's day">
+        <VBox.margin>
+            <Insets top="12.0" />
+        </VBox.margin>
+    </Label>
+
+    <Label styleClass="iwish-empty-text" text="Send a note to a friend. This is where your everyday&#10;catch-ups and thoughtful plans begin." textAlignment="CENTER">
+        <VBox.margin>
+            <Insets top="16.0" />
+        </VBox.margin>
+    </Label>
+
+    <Button fx:id="findFriendButton" styleClass="iwish-find-friend-button" text="Find a friend to message">
+        <VBox.margin>
+            <Insets top="32.0" />
+        </VBox.margin>
+    </Button>
+
+    <Label styleClass="iwish-body-small" text="Only your friends can start a direct conversation with you.">
+        <VBox.margin>
+            <Insets top="24.0" />
+        </VBox.margin>
+    </Label>
+</VBox>
             </VBox>
         </HBox>
     </VBox>

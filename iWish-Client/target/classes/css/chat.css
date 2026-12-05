@@ -1,24 +1,15 @@
 
-/* =========================================
-   I-WISH CHAT PAGE
-   ========================================= */
-
-/* =========================================
-   SIDEBAR
-   ========================================= */
 
 .iwish-aside {
     -fx-background-color: -iwish-surface;
     -fx-border-color: -iwish-border;
     -fx-border-width: 1px;
-    -fx-border-radius: 16px;
-    -fx-background-radius: 16px;
+    -fx-border-radius: 16px 0px 0px 16px;
+    -fx-background-radius: 16px 0px 0px 16px;
     -fx-padding: 16px 12px;
 }
 
-/* =========================================
-   TABS
-   ========================================= */
+/*TABS */
 
 .iwish-tabs-container {
     -fx-background-color: transparent;
@@ -36,12 +27,12 @@
     -fx-background-insets: 0;
     -fx-background-radius: 0;
 
-    /* Fixed border color */
+    
     -fx-border-color: transparent transparent #E7DDF8 transparent;
     -fx-border-width: 0 0 2px 0;
     -fx-border-insets: 0;
 
-    /* Fixed text appearance */ 
+    
     -fx-text-fill: #7E6F96;
     -fx-font-family: "Nunito Sans";
     -fx-font-size: 14px;
@@ -51,7 +42,7 @@
     -fx-cursor: hand;
 }
 
-/* Prevent selected text color changes */
+
 .iwish-tab:selected .text,
 .iwish-tab:hover .text {
     -fx-fill: -iwish-accent;
@@ -70,9 +61,7 @@
     -fx-text-fill: #7E6F96;
 }
 
-/* =========================================
-   SEARCH
-   ========================================= */
+/* SEARCH */
 
 .iwish-search-container {
     -fx-border-color: -iwish-border;
@@ -106,9 +95,7 @@
     -fx-border-color: transparent;
 }
 
-/* =========================================
-   CHAT LIST
-   ========================================= */
+/* CHAT LIST */
 
 .iwish-chat-list {
     -fx-background-color: transparent;
@@ -133,9 +120,7 @@
     -fx-font-size: 24px;
 }
 
-/* =========================================
-   AVATAR CIRCLE
-   ========================================= */
+/* AVATAR CIRCLE*/
 
 .iwish-avatar-circle {
     -fx-min-width: 44px;
@@ -156,30 +141,24 @@
     -fx-text-fill: #7E6F96;
 }
 
-/* =========================================
-   CHAT CONTAINER
-   ========================================= */
+/* CHAT CONTAINER */
 
 .iwish-chat-container {
     -fx-background-color: -iwish-surface;
     -fx-border-color: -iwish-border;
-    -fx-border-width: 1px;
-    -fx-border-radius: 16px;
-    -fx-background-radius: 16px;
+    -fx-border-width: 1px 1px 1px 0px;
+    -fx-border-radius: 0px 16px 16px 0px;
+    -fx-background-radius: 0px 16px 16px 0px;
 }
 
-/* =========================================
-   CHAT HEADER
-   ========================================= */
+/* CHAT HEADER */
 
 .iwish-chat-header {
     -fx-border-color: transparent transparent -iwish-border transparent;
     -fx-border-width: 0 0 1px 0;
 }
 
-/* =========================================
-   MESSAGES AREA
-   ========================================= */
+/* MESSAGES AREA*/
 
 .iwish-messages-area {
  
@@ -211,9 +190,7 @@
     -fx-font-size: 14px;
 }
 
-/* =========================================
-   MESSAGE INPUT
-   ========================================= */
+/* MESSAGE INPUT */
 
 .iwish-message-input-area {
    
@@ -226,9 +203,7 @@
     -fx-border-radius: 16px;
 }
 
-/* =========================================
-   SEND BUTTON
-   ========================================= */
+/* SEND BUTTON */
 
 .iwish-message-input-area .iwish-button-primary {
     -fx-background-color: -iwish-primary;
@@ -241,17 +216,17 @@
 }
 
 
-/* ===== Selected chat item ===== */
+/* Selected chat item  */
 .iwish-chat-item-selected {
     -fx-background-color: -iwish-background-secondary;
 }
 
-/* ===== Selected tab (put after the "identical states" rule) ===== */
+/* Selected tab put after the identical states rule*/
 .iwish-tab:selected {
     -fx-border-color: transparent transparent -iwish-primary transparent;
 }
 
-/* ===== Scroll pane ===== */
+/* Scroll pane*/
 .iwish-scroll,
 .iwish-scroll > .viewport {
     -fx-background-color: transparent;
@@ -265,14 +240,14 @@
     -fx-background-color: transparent;
 }
 
-/* ===== Message time ===== */
+/* Message time  */
 .iwish-message-time {
     -fx-font-family: "Nunito Sans";
     -fx-font-size: 10px;
     -fx-text-fill: #7E6F96;
 }
 
-/* ===== Sender name (groups) ===== */
+/* Sender name groups */
 .iwish-sender-name {
     -fx-font-family: "Nunito Sans";
     -fx-font-size: 10px;
@@ -281,7 +256,7 @@
     -fx-padding: 0 0 0 4px;
 }
 
-/* ===== Small avatar (next to group bubbles) ===== */
+/* Small avatar next to group bubbles */
 .iwish-avatar-small {
     -fx-min-width: 32px;
     -fx-min-height: 32px;
@@ -296,11 +271,12 @@
 
 /* ===== Gift card ===== */
 .iwish-gift-card {
-    -fx-margin: 15px;
     -fx-background-color: white;
     -fx-border-color: -iwish-border;
     -fx-border-width: 1px;
-    fx-border-radius: 16px;
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
+   
 }
 .iwish-gift-thumb {
     -fx-min-width: 42px;
@@ -324,14 +300,60 @@
     -fx-cursor: hand;
 }
 
-/* ===== "Hidden from recipient" notice ===== */
+/* Hidden from recipient notice */
 .iwish-hidden-notice {
     -fx-background-color: #F8F5FF;
     -fx-background-radius: 50px;
     -fx-border-color: #E7DDF8;
     -fx-border-radius: 50px;
-    -fx-padding: 10px;
+    -fx-padding: 5px;
     -fx-font-family: "Nunito Sans";
+    -fx-font-weight: 400;
     -fx-font-size: 10px;
     -fx-text-fill: #A14E69;
+}
+
+/* Failed message */
+.iwish-message-error {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-text-fill: -iwish-error;
+}
+.iwish-retry-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -iwish-accent;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-underline: true;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+/*Sidebar empty state*/
+.iwish-side-empty {
+    -fx-padding: 40px 8px 0 8px;
+}
+
+/* Right empty state */
+.iwish-empty-text {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-text-alignment: center;
+}
+.iwish-find-friend-button {
+    -fx-min-width: 236px;
+    -fx-pref-width: 236px;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-background-color: -iwish-secondary;
+    -fx-background-radius: 50px;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-cursor: hand;
+}
+.iwish-find-friend-button:hover {
+    -fx-background-color: derive(-iwish-secondary, -8%);
 }

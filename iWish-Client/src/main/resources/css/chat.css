@@ -4,8 +4,8 @@
     -fx-background-color: -iwish-surface;
     -fx-border-color: -iwish-border;
     -fx-border-width: 1px;
-    -fx-border-radius: 16px;
-    -fx-background-radius: 16px;
+    -fx-border-radius: 16px 0px 0px 16px;
+    -fx-background-radius: 16px 0px 0px 16px;
     -fx-padding: 16px 12px;
 }
 
@@ -27,12 +27,12 @@
     -fx-background-insets: 0;
     -fx-background-radius: 0;
 
-    /* Fixed border color */
+    
     -fx-border-color: transparent transparent #E7DDF8 transparent;
     -fx-border-width: 0 0 2px 0;
     -fx-border-insets: 0;
 
-    /* Fixed text appearance */ 
+    
     -fx-text-fill: #7E6F96;
     -fx-font-family: "Nunito Sans";
     -fx-font-size: 14px;
@@ -42,7 +42,7 @@
     -fx-cursor: hand;
 }
 
-/* Prevent selected text color changes */
+
 .iwish-tab:selected .text,
 .iwish-tab:hover .text {
     -fx-fill: -iwish-accent;
@@ -146,9 +146,9 @@
 .iwish-chat-container {
     -fx-background-color: -iwish-surface;
     -fx-border-color: -iwish-border;
-    -fx-border-width: 1px;
-    -fx-border-radius: 16px;
-    -fx-background-radius: 16px;
+    -fx-border-width: 1px 1px 1px 0px;
+    -fx-border-radius: 0px 16px 16px 0px;
+    -fx-background-radius: 0px 16px 16px 0px;
 }
 
 /* CHAT HEADER */
@@ -271,11 +271,12 @@
 
 /* ===== Gift card ===== */
 .iwish-gift-card {
-    -fx-margin: 15px;
     -fx-background-color: white;
     -fx-border-color: -iwish-border;
     -fx-border-width: 1px;
-    fx-border-radius: 16px;
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
+   
 }
 .iwish-gift-thumb {
     -fx-min-width: 42px;
@@ -305,8 +306,54 @@
     -fx-background-radius: 50px;
     -fx-border-color: #E7DDF8;
     -fx-border-radius: 50px;
-    -fx-padding: 10px;
+    -fx-padding: 5px;
     -fx-font-family: "Nunito Sans";
+    -fx-font-weight: 400;
     -fx-font-size: 10px;
     -fx-text-fill: #A14E69;
+}
+
+/* Failed message */
+.iwish-message-error {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-text-fill: -iwish-error;
+}
+.iwish-retry-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -iwish-accent;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-underline: true;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+/*Sidebar empty state*/
+.iwish-side-empty {
+    -fx-padding: 40px 8px 0 8px;
+}
+
+/* Right empty state */
+.iwish-empty-text {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-text-alignment: center;
+}
+.iwish-find-friend-button {
+    -fx-min-width: 236px;
+    -fx-pref-width: 236px;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-background-color: -iwish-secondary;
+    -fx-background-radius: 50px;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 10px;
+    -fx-cursor: hand;
+}
+.iwish-find-friend-button:hover {
+    -fx-background-color: derive(-iwish-secondary, -8%);
 }

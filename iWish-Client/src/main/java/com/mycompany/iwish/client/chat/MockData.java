@@ -1,14 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.iwish.client.chat;
-
-/**
- *
- * @author ok
- */
-
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -22,7 +12,10 @@ import java.util.stream.Collectors;
 
 public final class MockData {
 
-    
+ 
+    public static boolean EMPTY = false;
+
+    // ---- classes = DB tables ----
     public static class User {
         private final int userId;
         private final String fullName;
@@ -34,6 +27,10 @@ public final class MockData {
 
         public int userId() { return userId; }
         public String fullName() { return fullName; }
+
+        public String firstName() {
+            return fullName.trim().split("\\s+")[0];
+        }
 
         public String initials() {
             String[] p = fullName.trim().split("\\s+");
@@ -124,15 +121,17 @@ public final class MockData {
         private final int conversationId;
         private final int senderId;
         private final String content;
-        private final LocalDateTime sentAt;
+        private LocalDateTime sentAt;
+        private boolean failed;
 
         public Message(int messageId, int conversationId, int senderId,
-                       String content, LocalDateTime sentAt) {
+                       String content, LocalDateTime sentAt, boolean failed) {
             this.messageId = messageId;
             this.conversationId = conversationId;
             this.senderId = senderId;
             this.content = content;
             this.sentAt = sentAt;
+            this.failed = failed;
         }
 
         public int messageId() { return messageId; }
@@ -140,6 +139,12 @@ public final class MockData {
         public int senderId() { return senderId; }
         public String content() { return content; }
         public LocalDateTime sentAt() { return sentAt; }
+        public boolean isFailed() { return failed; }
+
+        void markSent(LocalDateTime at) {
+            this.failed = false;
+            this.sentAt = at;
+        }
     }
 
     public static final int CURRENT_USER_ID = 1;
@@ -172,24 +177,28 @@ public final class MockData {
         conversations.add(new Conversation(3, 1, "GROUP", "Birthday Group", List.of(1, 2, 3, 5)));
 
         LocalDate d = LocalDate.now();
-        addMessage(1, 2, "Hey! How are you?", d.atTime(12, 25));
-        addMessage(1, 1, "I'm doing great! How about you?", d.atTime(12, 27));
-        addMessage(1, 2, "That sounds lovely, thank you!", d.atTime(12, 30));
+        addMessage(1, 2, "Hey! How are you?", d.atTime(12, 25), false);
+        addMessage(1, 1, "I'm doing great! How about you?", d.atTime(12, 27), false);
+        addMessage(1, 2, "That sounds lovely, thank you!", d.atTime(12, 30), false);
+        addMessage(1, 1, "Are we still meeting tomorrow?", d.atTime(12, 32), true); // failed
 
-        addMessage(2, 3, "Looking forward to catching up.", d.atTime(11, 45));
+        addMessage(2, 3, "Looking forward to catching up.", d.atTime(11, 45), false);
 
-        addMessage(3, 2, "I think a camera is a great idea!", d.atTime(9, 10));
-        addMessage(3, 3, "Agreed, she'll love it.", d.atTime(9, 14));
-        addMessage(3, 1, "I chipped in 15, who's next?", d.atTime(9, 20));
-        addMessage(3, 5, "Count me in tomorrow.", d.atTime(9, 31));
+        addMessage(3, 2, "I think a camera is a great idea!", d.atTime(9, 10), false);
+        addMessage(3, 3, "Agreed, she'll love it.", d.atTime(9, 14), false);
+        addMessage(3, 1, "I chipped in 15, who's next?", d.atTime(9, 20), false);
+        addMessage(3, 5, "Count me in tomorrow.", d.atTime(9, 31), false);
     }
 
     private MockData() {}
 
-   
+    // ---- queries ----
     public static User getUser(int id) { return users.get(id); }
 
     public static List<Conversation> conversations(boolean secret) {
+        if (EMPTY) {
+            return new ArrayList<>();
+        }
         return conversations.stream()
                 .filter(c -> c.isSecretGroup() == secret)
                 .collect(Collectors.toList());
@@ -207,7 +216,7 @@ public final class MockData {
         return l.isEmpty() ? Optional.empty() : Optional.of(l.get(l.size() - 1));
     }
 
-   
+    /** For a direct chat: the other participant. */
     public static User otherParticipant(Conversation c) {
         int otherId = c.participants().stream()
                 .filter(id -> id != CURRENT_USER_ID).findFirst().orElse(CURRENT_USER_ID);
@@ -233,10 +242,25 @@ public final class MockData {
                 .map(Contribution::contributorId).distinct().count();
     }
 
- 
-    public static Message addMessage(int convId, int senderId, String content, LocalDateTime at) {
-        Message m = new Message(nextMessageId++, convId, senderId, content, at);
+    // ---- commands ----
+    private static Message addMessage(int convId, int senderId, String content,
+                                      LocalDateTime at, boolean failed) {
+        Message m = new Message(nextMessageId++, convId, senderId, content, at, failed);
         messages.add(m);
         return m;
+    }
+
+    /**
+     * Simulates sending. For testing: a message starting with "/fail"
+     * is saved as failed so you can see the error + Retry UI.
+     */
+    public static Message send(int convId, int senderId, String content) {
+        boolean fail = content.startsWith("/fail");
+        return addMessage(convId, senderId, content, LocalDateTime.now(), fail);
+    }
+
+    /** Simulates a successful retry. */
+    public static void retry(Message m) {
+        m.markSent(LocalDateTime.now());
     }
 }
