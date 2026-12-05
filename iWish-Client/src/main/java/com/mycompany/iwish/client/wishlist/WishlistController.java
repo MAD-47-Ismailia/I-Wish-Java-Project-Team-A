@@ -302,11 +302,7 @@ public class WishlistController implements Initializable {
     }
 
     void openSecretGiftChat(WishlistItemModel item, FriendModel friend) {
-        Alert chatInfo = new Alert(Alert.AlertType.INFORMATION);
-        chatInfo.setTitle("Secret Gift Chat");
-        chatInfo.setHeaderText("A little surprise for " + friend.name);
-        chatInfo.setContentText("Gift planning for “" + item.title + "” stays private from " + friend.name + ".");
-        chatInfo.showAndWait();
+        com.mycompany.iwish.client.chat.ChatController.openSecretGiftsTab();
     }
 
     private Stage createModal(Parent root, double width, double height) {

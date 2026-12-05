@@ -4,6 +4,7 @@ import com.mycompany.iwish.client.chat.MockData.Conversation;
 import com.mycompany.iwish.client.chat.MockData.Message;
 import com.mycompany.iwish.client.chat.MockData.User;
 import com.mycompany.iwish.client.chat.MockData.Wish;
+import com.mycompany.iwish.client.App;
 import dashboard.SidebarController;
 
 import java.net.URL;
@@ -40,6 +41,7 @@ public class ChatController implements Initializable {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
+    private static boolean openSecretGiftsOnNextLoad;
 
     @FXML private ToggleGroup chatTabsGroup;
     @FXML private AnchorPane section;
@@ -70,10 +72,25 @@ public class ChatController implements Initializable {
 
     private Conversation current;
 
+    public static void openSecretGiftsTab() {
+        openSecretGiftsOnNextLoad = true;
+        try {
+            App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
+        } catch (java.io.IOException exception) {
+            openSecretGiftsOnNextLoad = false;
+            System.err.println("Could not open secret gift messages.");
+            exception.printStackTrace();
+        }
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         sidebarController.setActive("messages");
         sidebarController.setNotificationCount(2);
+        if (openSecretGiftsOnNextLoad) {
+            openSecretGiftsOnNextLoad = false;
+            secretGiftsTab.setSelected(true);
+        }
       
         chatTabsGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null) {
