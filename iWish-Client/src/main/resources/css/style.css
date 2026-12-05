@@ -369,5 +369,28 @@
 .iwish-card-action:hover { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 999px; }
 .iwish-friend-row { -fx-cursor: hand; -fx-padding: 12px 18px; }
 .iwish-friend-row:hover { -fx-border-color: -iwish-primary; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.12), 20, 0, 0, 5); }
+.iwish-friend-wish-card {
+    -fx-min-width: 0;
+    -fx-max-width: 315px;
+    -fx-background-color: -iwish-surface;
+    -fx-background-radius: 22px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 22px;
+    -fx-border-width: 1px;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5);
+}
+.iwish-friend-wish-content { -fx-background-color: transparent; }
+.iwish-friend-wish-price { -fx-font-size: 13px; -fx-text-fill: -iwish-accent; }
+.iwish-friend-action { -fx-padding: 10px 7px; -fx-font-size: 11px; }
+.iwish-friend-wish-card .button:focused { -fx-focus-color: -iwish-border; -fx-faint-focus-color: derive(-iwish-border, 70%); }
+.iwish-funding-status { -fx-background-color: derive(-iwish-background-secondary, 18%); -fx-background-radius: 999px; -fx-padding: 4px 8px; -fx-font-size: 10px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-funding-progress { -fx-accent: -iwish-primary; }
+.iwish-funding-progress > .track { -fx-background-color: -iwish-border; -fx-background-radius: 999px; }
+.iwish-video-drop { -fx-background-color: transparent; -fx-border-color: -iwish-border; -fx-border-style: dashed; -fx-border-radius: 22px; -fx-background-radius: 22px; -fx-padding: 16px; }
+.iwish-friends-page { -fx-background-color: -iwish-background; }
+.iwish-friend-wishlist-panel { -fx-background-color: -iwish-surface; -fx-background-radius: 24px; -fx-border-color: -iwish-border; -fx-border-radius: 24px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5); }
+.iwish-friend-avatar { -fx-min-width: 52px; -fx-min-height: 52px; -fx-pref-width: 52px; -fx-pref-height: 52px; -fx-alignment: center; -fx-background-color: derive(-iwish-border, 18%); -fx-background-radius: 999px; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 16px; }
+.iwish-friend-back-link { -fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-padding: 4px 0; -fx-cursor: hand; }
 .iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }
 .iwish-catalog-row { -fx-background-color: -iwish-surface; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 8px; }

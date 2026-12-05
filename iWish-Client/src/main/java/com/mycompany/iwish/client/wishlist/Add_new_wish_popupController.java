@@ -177,7 +177,6 @@ public class Add_new_wish_popupController implements Initializable {
             newWish.setImgPath(imagePath);
             newWish.link = link;
             
-            if (itemBeingEdited != null) newWish.markEdited();
             Stage stage = (Stage) closeBtn.getScene().getWindow();
             stage.close();
         }

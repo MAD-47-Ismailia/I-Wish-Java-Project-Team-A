@@ -3,6 +3,7 @@ package com.mycompany.iwish.client.wishlist;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import java.io.IOException;
+import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -27,6 +29,8 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 public class WishlistController implements Initializable {
+    @FXML private BorderPane rootPane;
+    @FXML private VBox mainContent;
     @FXML 
     private Button addWishBtn;
     @FXML 
@@ -128,8 +132,33 @@ public class WishlistController implements Initializable {
     }
 
     private void showFriendWishlist(FriendModel friend) {
-        selectedFriend = friend;
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml"));
+            Parent friendPage = loader.load();
+            FriendsWishlistController controller = loader.getController();
+            controller.setData(friend, this);
+            selectedFriend = friend;
+            isCurrentMyWishlist = false;
+            rootPane.setCenter(friendPage);
+        } catch (IOException ex) {
+            showError("Could not open this friend’s wishlist.", ex);
+        }
+    }
+
+    void showFriendsList() {
+        showMainWishlist(false);
+    }
+
+    void showMyWishlist() {
+        showMainWishlist(true);
+    }
+
+    private void showMainWishlist(boolean showMyWishes) {
+        rootPane.setCenter(mainContent);
+        selectedFriend = null;
+        isCurrentMyWishlist = showMyWishes;
         searchTextField.clear();
+        searchTextField.setPromptText(showMyWishes ? "Search your wishes..." : "Search friends by name...");
         refresh();
     }
 
@@ -211,7 +240,6 @@ public class WishlistController implements Initializable {
 
             ConfirmRemoveWishController controller = loader.getController();
             controller.setItem(item, () -> {
-                item.archive();
                 stage.close();
                 noticeLabel.setText(item.title + " was removed from your wishlist."); 
                 noticeLabel.setVisible(true); 
@@ -227,6 +255,65 @@ public class WishlistController implements Initializable {
         }
     }
     
+    void contributeToWish(WishlistItemModel item, FriendModel friend, Runnable onUpdated) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/contribute_wish.fxml"));
+            Parent root = loader.load();
+            Stage stage = createModal(root, 440, 512);
+            ContributeWishController controller = loader.getController();
+            controller.setData(item, friend, amount -> {
+                if (item.addContribution(amount)) {
+                    if (onUpdated != null) onUpdated.run();
+                    showNotice(String.format(java.util.Locale.US, "EGP %.2f was added to %s’s gift.", amount, friend.name));
+                }
+            });
+            stage.showAndWait();
+        } catch (IOException ex) {
+            showError("Could not open the contribution form.", ex);
+        }
+    }
+
+    void deliverWish(WishlistItemModel item, FriendModel friend) {
+        if (!item.isFullyFunded()) return;
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/deliver_gift.fxml"));
+            Parent root = loader.load();
+            Stage stage = createModal(root, 620, 586);
+            DeliverGiftController controller = loader.getController();
+            controller.setData(item, friend, (File video, String message) ->
+                    showNotice("Your gift video for " + friend.name + " is ready to send."));
+            stage.showAndWait();
+        } catch (IOException ex) {
+            showError("Could not open the gift delivery form.", ex);
+        }
+    }
+
+    void openSecretGiftChat(WishlistItemModel item, FriendModel friend) {
+        Alert chatInfo = new Alert(Alert.AlertType.INFORMATION);
+        chatInfo.setTitle("Secret Gift Chat");
+        chatInfo.setHeaderText("A little surprise for " + friend.name);
+        chatInfo.setContentText("Gift planning for “" + item.title + "” stays private from " + friend.name + ".");
+        chatInfo.showAndWait();
+    }
+
+    private Stage createModal(Parent root, double width, double height) {
+        Stage stage = new Stage();
+        stage.initOwner(rootPane.getScene().getWindow());
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.initStyle(StageStyle.UNDECORATED);
+        stage.setScene(new Scene(root, width, height));
+        stage.setResizable(false);
+        return stage;
+    }
+
+    private void showNotice(String message) {
+        noticeLabel.setText(message);
+        noticeLabel.setVisible(true);
+        noticeLabel.setManaged(true);
+        noticeLabel.getParent().setVisible(true);
+        noticeLabel.getParent().setManaged(true);
+    }
+
     private void refresh() {
         if (gridPane == null) 
             return;
@@ -238,11 +325,11 @@ public class WishlistController implements Initializable {
         if (selectedFriend != null) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
             for (WishlistItemModel item : selectedFriend.wishes)
-                if (!item.isArchived() && (item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) 
+                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) 
                     matches.add(item);
             
             shown = matches.size();
-            loadWishlistItems(matches.toArray(new WishlistItemModel[0]), false);
+            loadFriendWishItems(matches.toArray(new WishlistItemModel[0]));
             
             pageTitle.setText(selectedFriend.name + "’s Wishlist");
             pageSubtitle.setText("A few things " + selectedFriend.name + " would love.");
@@ -268,7 +355,7 @@ public class WishlistController implements Initializable {
         } else if (isCurrentMyWishlist) { 
             ArrayList<WishlistItemModel> matches = new ArrayList<>(); 
             for (WishlistItemModel item : wishlist) 
-                if (!item.isArchived() && (item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query)))
+                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query)))
                     matches.add(item); 
             
             shown = matches.size(); 
@@ -332,7 +419,7 @@ public class WishlistController implements Initializable {
         updateTabSelection();
         countLabel.setText(selectedFriend != null ? shown + (shown == 1 ? " wish" : " wishes") : isCurrentMyWishlist ? shown + (shown == 1 ? " wish" : " wishes") + " · Scroll to see all" : shown + " friends");
         
-        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && Arrays.stream(wishlist).noneMatch(item -> !item.isArchived());
+        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && Arrays.stream(wishlist).noneMatch(item -> true);
         searchTextField.setVisible(!firstWish); 
         searchTextField.setManaged(!firstWish); 
         countLabel.setVisible(!firstWish); 
@@ -382,6 +469,22 @@ public class WishlistController implements Initializable {
             } catch(IOException ex) { 
                 showError("Could not display a wishlist item.",ex); 
             } 
+    }
+
+    private void loadFriendWishItems(WishlistItemModel[] items) {
+        for (int i = 0; i < items.length; i++) {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friend_wish_card.fxml"));
+                VBox card = loader.load();
+                FriendWishCardController controller = loader.getController();
+                controller.setItem(items[i], selectedFriend, this);
+                GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
+                GridPane.setFillWidth(card, true);
+                gridPane.add(card, i % 3, i / 3);
+            } catch (IOException ex) {
+                showError("Could not display a friend’s wish.", ex);
+            }
+        }
     }
     
     private void loadMyFriendsWishlists(FriendModel[] items) { 

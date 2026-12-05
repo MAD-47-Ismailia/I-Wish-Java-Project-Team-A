@@ -15,13 +15,13 @@ import java.util.UUID;
  */
 public class WishlistItemModel {
     private final String id = UUID.randomUUID().toString();
-    private long version;
-    private boolean archived;
     public String title;
     public String description;
     public String link = "";
     private double price;
     private String imgPath;
+    private double contributedAmount;
+    private int contributorCount;
 
     public WishlistItemModel(String imgPath, String title, String description, double price){
         this.imgPath = imgPath;
@@ -33,17 +33,57 @@ public class WishlistItemModel {
     public void setPrice(double price){
         this.price = price;
     }
-    public String getId() { return id; }
-    public long getVersion() { return version; }
-    public void markEdited() { version++; }
-    public boolean isArchived() { return archived; }
-    public void archive() { archived = true; }
-    public String getImagePath() { return imgPath; }
+    
+    public String getId() { 
+        return id; 
+    }
+    
+    public String getImagePath() { 
+        return imgPath; 
+    }
     
     public String getPrice(){
         return "EGP " + NumberFormat.getNumberInstance(Locale.US).format(price);
     }
-    public double getNumericPrice() { return price; }
+    
+    public double getNumericPrice() { 
+        return price; 
+    }
+    
+    public double getContributedAmount() { 
+        return contributedAmount; 
+    }
+    
+    public double getRemainingAmount() { 
+        return Math.max(0, price - contributedAmount); 
+    }
+    
+    public int getContributorCount() { 
+        return contributorCount; 
+    }
+    
+    public double getFundingProgress() { 
+        return price <= 0 ? 1 : Math.min(1, contributedAmount / price); 
+    }
+    
+    public boolean isFullyFunded() { 
+        return getRemainingAmount() <= 0.005; 
+    }
+
+    public boolean addContribution(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0 || amount > getRemainingAmount()) 
+            return false;
+        
+        contributedAmount += amount;
+        contributorCount++;
+        return true;
+    }
+
+    public WishlistItemModel setContributionState(double amount, int contributors) {
+        contributedAmount = Math.max(0, Math.min(price, amount));
+        contributorCount = Math.max(0, contributors);
+        return this;
+    }
     
     public void setImgPath(String imgPath){
         this.imgPath = imgPath;
