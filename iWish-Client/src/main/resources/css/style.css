@@ -32,7 +32,7 @@
     -iwish-radius-card: 24px;
     -iwish-radius-pill: 999px;
 
-    -fx-font-family: "Nunito Sans";
+    -fx-font-family: "Arial";
     -fx-font-size: 12px;
     -fx-text-fill: -iwish-text-primary;
     -fx-background-color: -iwish-background;
@@ -40,13 +40,13 @@
 
 /* Figma styles */
 .iwish-h1 {
-    -fx-font-family: "Fraunces";
+    -fx-font-family: "Georgia";
     -fx-font-size: 32px;
     -fx-font-weight: 600;
     -fx-text-fill: -iwish-text-primary;
 }
 .iwish-h2 {
-    -fx-font-family: "Fraunces";
+    -fx-font-family: "Georgia";
     -fx-font-size: 24px;
     -fx-font-weight: 600;
     -fx-text-fill: -iwish-text-primary;
@@ -243,6 +243,28 @@
     -fx-text-fill: -iwish-text-primary;
     -fx-font-weight: 600;
 }
+.iwish-logo { -fx-font-family: "Fraunces"; -fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: -iwish-text-primary; -fx-padding: 0 0 20px 8px; }
+.iwish-nav-item, .iwish-nav-item-selected { -fx-background-radius: 24px; -fx-padding: 10px 14px; -fx-alignment: CENTER_LEFT; -fx-font-size: 12px; -fx-cursor: hand; }
+.iwish-nav-item { -fx-background-color: transparent; -fx-text-fill: -iwish-text-secondary; }
+.iwish-nav-item:hover { -fx-background-color: -iwish-background-secondary; }
+.iwish-nav-item-selected { -fx-background-color: -iwish-border; -fx-text-fill: -iwish-text-primary; }
+.iwish-brand-mark { -fx-text-fill: -iwish-primary; -fx-font-size: 16px; -fx-background-color: derive(-iwish-border, 20%); -fx-background-radius: 999px; -fx-padding: 4px 7px; }
+.iwish-sidebar-note { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 24px; -fx-padding: 16px 12px; -fx-spacing: 8px; }
+.iwish-tabs { -fx-border-color: transparent transparent -iwish-border transparent; -fx-border-width: 0 0 1px 0; }
+.iwish-tabs .button { -fx-background-radius: 24px; }
+.iwish-notice { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 12px 16px; }
+.iwish-notice-close { -fx-background-color: transparent; -fx-font-size: 20px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-empty-icon { -fx-font-size: 28px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-empty-panel { -fx-background-color: -iwish-surface; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-background-radius: 16px; -fx-border-width: 1px; }
+.iwish-empty-panel .iwish-h2 { -fx-font-size: 28px; }
+.iwish-edit-form { -fx-background-color: -iwish-surface; -fx-padding: 18px; -fx-min-width: 430px; }
+.iwish-edit-form .text-field, .iwish-edit-form .text-area { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 14px; -fx-background-radius: 14px; -fx-padding: 12px; }
+.iwish-wishlist-item { -fx-padding: 0; -fx-background-radius: 24px; -fx-border-radius: 24px; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5); }
+.iwish-edit-field { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 14px; -fx-background-radius: 14px; -fx-padding: 12px; }
+.iwish-remove-product { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-background-radius: 16px; -fx-padding: 8px; }
+.iwish-remove-note { -fx-background-color: -iwish-background; -fx-background-radius: 16px; -fx-padding: 12px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-modal-close { -fx-background-color: transparent; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 16px; -fx-padding: 0 4px; }
+.iwish-button-primary, .iwish-button-secondary, .iwish-button-outline { -fx-background-radius: 999px; -fx-border-radius: 999px; }
 
 /* FEEDBACK / STATUS */
 .iwish-success { -fx-text-fill: -iwish-success; }
@@ -264,3 +286,88 @@
     -fx-padding: 24px;
     -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.16), 64, 0, 0, 24);
 }
+
+/* WISHLIST SCROLL AREA */
+
+
+/* WISHLIST SCROLL AREA */
+
+.iwish-scroll-pane {
+    -fx-background: #F8F5FF;
+    -fx-background-color: #F8F5FF;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.iwish-scroll-pane > .viewport {
+    -fx-background-color: #F8F5FF;
+}
+
+.iwish-scroll-content {
+    -fx-background-color: #F8F5FF;
+    -fx-background: #F8F5FF;
+    -fx-border-color: transparent;
+}
+
+.iwish-scroll-content > .grid-pane {
+    -fx-background-color: #F8F5FF;
+}
+
+.iwish-scroll-pane .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8px;
+}
+
+.iwish-scroll-pane .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+}
+
+.iwish-scroll-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #D8CDE8;
+    -fx-background-radius: 10px;
+}
+
+/* Wishlist cards follow the compact product-card geometry in Figma. */
+.iwish-wishlist-item {
+    -fx-min-width: 232px;
+    -fx-pref-width: 232px;
+    -fx-max-width: 232px;
+    -fx-min-height: 273px;
+    -fx-pref-height: 273px;
+    -fx-max-height: 273px;
+    -fx-padding: 0;
+    -fx-background-color: -iwish-surface;
+    -fx-background-radius: 24px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 24px;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5);
+}
+.iwish-card-image {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 23px 23px 0 0;
+}
+.iwish-card-badge {
+    -fx-background-color: rgba(255, 249, 244, 0.94);
+    -fx-background-radius: 999px;
+    -fx-padding: 5px 9px;
+    -fx-font-family: "Arial";
+    -fx-font-size: 10px;
+    -fx-text-fill: -iwish-accent;
+}
+.iwish-card-content { -fx-background-color: transparent; }
+.iwish-card-title { -fx-font-size: 15px; }
+.iwish-card-price { -fx-font-size: 10px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-card-description { -fx-font-size: 10px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-card-action {
+    -fx-background-color: transparent;
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-font-size: 17px;
+    -fx-padding: 3px 5px;
+    -fx-cursor: hand;
+}
+.iwish-card-action:hover { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 999px; }
+.iwish-friend-row { -fx-cursor: hand; -fx-padding: 12px 18px; }
+.iwish-friend-row:hover { -fx-border-color: -iwish-primary; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.12), 20, 0, 0, 5); }
+.iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }
+.iwish-catalog-row { -fx-background-color: -iwish-surface; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 8px; }
