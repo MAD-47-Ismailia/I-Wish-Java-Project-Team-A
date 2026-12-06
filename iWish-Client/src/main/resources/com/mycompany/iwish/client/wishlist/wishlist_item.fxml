@@ -29,9 +29,9 @@
             <Label fx:id="wishlistItemPrice" styleClass="iwish-label" text="EGP 89.95" />
             <Label fx:id="wishlistItemDesc" maxHeight="30.0" maxWidth="Infinity" styleClass="iwish-body-small" text="For capturing all the little moments." textOverrun="ELLIPSIS" wrapText="true" />
             <Line endX="200.0" stroke="#e7ddf8" />
-            <HBox alignment="CENTER_LEFT" prefHeight="25.0" prefWidth="201.0" spacing="5.0" VBox.vgrow="ALWAYS">
+            <HBox fx:id="actionsRow" alignment="CENTER_LEFT" prefHeight="25.0" prefWidth="201.0" spacing="5.0" VBox.vgrow="ALWAYS">
                <children>
-                  <Label maxWidth="Infinity" prefHeight="15.0" prefWidth="141.0" styleClass="iwish-body-small" text="♧  Shared with friends" HBox.hgrow="NEVER" />
+                  <Label fx:id="sharedWithFriendsLabel" maxWidth="Infinity" prefHeight="15.0" prefWidth="141.0" styleClass="iwish-body-small" text="♧  Shared with friends" HBox.hgrow="NEVER" />
                   <Button fx:id="wishlistItemEditBtn" alignment="CENTER_RIGHT" mnemonicParsing="false" onAction="#onWishlistItemEditBtn" styleClass="iwish-card-action" text="✎" />
                   <Button fx:id="wishlistItemDeleteBtn" mnemonicParsing="false" onAction="#onWishlistItemDeleteBtn" styleClass="iwish-card-action" text="🗑" />
                   <Button fx:id="seeGiftVideoBtn" managed="false" mnemonicParsing="false" onAction="#onSeeGiftVideoBtn" styleClass="iwish-button-primary" text="♡  Send a gift" visible="false" HBox.hgrow="ALWAYS" />

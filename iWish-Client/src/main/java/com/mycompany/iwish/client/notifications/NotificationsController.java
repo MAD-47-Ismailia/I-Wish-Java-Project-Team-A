@@ -1,6 +1,7 @@
 package com.mycompany.iwish.client.notifications;
 
 import com.mycompany.iwish.client.App;
+import com.mycompany.iwish.client.wishlist.WishlistController;
 import dashboard.SidebarController;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,8 @@ public class NotificationsController {
 
     private static final List<String> SECTIONS = List.of("TODAY", "YESTERDAY", "EARLIER");
 
+    private static final String FRIENDS_FXML = "/dashboard/Friends.fxml";
+
     @FXML private Label unreadPill;
     @FXML private Button markAllButton;
     @FXML private Button clearButton;
@@ -36,12 +39,13 @@ public class NotificationsController {
     /** One notification. Later this will be built from the server's JSON. */
     private static class NotificationItem {
         final String section, title, message, time, actionText;
-        final String type;     // GIFT_REVEAL, GIFT_FUNDED, FRIEND_REQUEST
-        final int wishId;      // 0 when the notification has no wish
+        final String type;       // GIFT_REVEAL, GIFT_FUNDED, FRIEND_REQUEST
+        final int wishId;        // 0 when the notification has no wish
+        final String friendRef;  // friend's id or full name (null if none)
         boolean read;
 
         NotificationItem(String section, String title, String message, String time,
-                         boolean read, String actionText, String type, int wishId) {
+                         boolean read, String actionText, String type, int wishId, String friendRef) {
             this.section = section;
             this.title = title;
             this.message = message;
@@ -50,6 +54,7 @@ public class NotificationsController {
             this.actionText = actionText;
             this.type = type;
             this.wishId = wishId;
+            this.friendRef = friendRef;
         }
     }
 
@@ -63,13 +68,13 @@ public class NotificationsController {
     private void loadDummyData() {
         items.add(new NotificationItem("TODAY", "A surprise is waiting for you!",
                 "Sophie and Ava have a little something to share.", "12 minutes ago", false,
-                "Open gift reveal", "GIFT_REVEAL", 1));
+                "Open gift reveal", "GIFT_REVEAL", 1, null));
         items.add(new NotificationItem("YESTERDAY", "A gift for Sophie is fully funded",
                 "The Instax Mini 12 is ready for its next chapter.", "Yesterday, 4:32 PM", false,
-                "See gift", "GIFT_FUNDED", 2));
+                "See gift", "GIFT_FUNDED", 2, "Sophie Chen"));
         items.add(new NotificationItem("EARLIER", "Olivia Martin would like to be friends",
                 "You have a friend request.", "Monday, 9:18 AM", true,
-                "View request", "FRIEND_REQUEST", 0));
+                "View request", "FRIEND_REQUEST", 0, null));
     }
 
     // Rebuilds the whole screen from the `items` list
@@ -85,7 +90,6 @@ public class NotificationsController {
         setShown(scroll, !empty);
         setShown(noteLabel, !empty);
         setShown(emptyCard, empty);
-        // TODO with the sidebar: sidebarController.setNotificationCount((int) unread);
 
         listBox.getChildren().clear();
         for (String section : SECTIONS) {
@@ -152,11 +156,23 @@ public class NotificationsController {
         // TODO (server): send MARK_NOTIFICATION_READ here
         n.read = true;
 
-        if ("GIFT_REVEAL".equals(n.type)) {
-            GiftRevealController.open(n.wishId, "/com/mycompany/iwish/client/notifications/Notifications.fxml");
-        } else {
-            // TODO: GIFT_FUNDED -> gift details, FRIEND_REQUEST -> friend requests screen
-            System.out.println("Open: " + n.title);
+        try {
+            if ("GIFT_REVEAL".equals(n.type)) {
+                GiftRevealController.open(n.wishId,
+                        "/com/mycompany/iwish/client/notifications/Notifications.fxml");
+            } else if ("GIFT_FUNDED".equals(n.type)) {
+                // Opens the Wishlist screen directly on this friend's page.
+                // TODO later: also open the exact wish using n.wishId
+                WishlistController.openFriend(n.friendRef);
+            } else if ("FRIEND_REQUEST".equals(n.type)) {
+                App.setRootResource(FRIENDS_FXML);
+            } else {
+                System.out.println("Unknown notification type: " + n.type);
+                refresh();
+            }
+        } catch (Exception e) {
+            System.err.println("Could not open screen for: " + n.title);
+            e.printStackTrace();
             refresh();
         }
     }

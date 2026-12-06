@@ -8,10 +8,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
 /** View controller for a wish shown on a friend's wishlist. */
 public class FriendWishCardController {
+    @FXML private VBox cardRoot;
     @FXML 
     private ImageView itemImage;
     @FXML 
@@ -47,11 +49,13 @@ public class FriendWishCardController {
 
     @FXML 
     private void initialize() {
-        itemImage.fitWidthProperty().bind(cardImage.widthProperty());
+        itemImage.fitWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        cardImage.prefWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        cardImage.maxWidthProperty().bind(cardRoot.widthProperty().subtract(2));
         imageClip = new SVGPath();
         cardImage.setClip(imageClip);
-        cardImage.widthProperty().addListener((observable, oldWidth, newWidth) -> updateImageClip(newWidth.doubleValue()));
-        updateImageClip(cardImage.getPrefWidth());
+        cardRoot.widthProperty().addListener((observable, oldWidth, newWidth) -> updateImageClip(newWidth.doubleValue() - 2));
+        updateImageClip(cardRoot.getPrefWidth() - 2);
         setButtonClasses(contributeButton, "iwish-button-primary");
         setButtonClasses(secretChatButton, "iwish-button-outline");
         setButtonClasses(deliverButton, "iwish-button-primary");

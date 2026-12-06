@@ -68,6 +68,13 @@ public class WishlistController implements Initializable {
     private WishlistItemModel[] wishlist = WishlistMockData.MY_WISHES.toArray(new WishlistItemModel[0]);
     private boolean isCurrentMyWishlist = true;
     private FriendModel selectedFriend;
+    private static String pendingFriendName;
+
+    public static void openFriend(String friendName) {
+        if (friendName == null || friendName.isBlank()) return;
+        pendingFriendName = friendName.trim();
+        dashboard.Navigator.go("wishlist");
+    }
 
     @Override public void initialize(URL url, ResourceBundle rb) { 
         sidebarController.setActive("wishlist");
@@ -76,6 +83,15 @@ public class WishlistController implements Initializable {
             noticeLabel.getParent().setVisible(false); 
             noticeLabel.getParent().setManaged(false); 
             refresh(); 
+            String requestedFriend = pendingFriendName;
+            pendingFriendName = null;
+            if (requestedFriend != null) {
+                Arrays.stream(friends)
+                        .filter(friend -> friend.getId().equalsIgnoreCase(requestedFriend)
+                                || friend.name.equalsIgnoreCase(requestedFriend))
+                        .findFirst()
+                        .ifPresent(this::showFriendWishlist);
+            }
         }); 
     }
 
@@ -366,6 +382,9 @@ public class WishlistController implements Initializable {
             for (WishlistItemModel item : wishlist) 
                 if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query)))
                     matches.add(item); 
+
+            // Keep delivered gifts at the front while preserving the order of all other wishes.
+            matches.sort((first, second) -> Boolean.compare(second.isDelivered(), first.isDelivered()));
             
             shown = matches.size(); 
             loadMyWishlistItems(matches.toArray(new WishlistItemModel[0])); 
