@@ -44,7 +44,7 @@ public class FriendsController {
     // ===================== Actions =====================
 
     @FXML private void onAddFriend(ActionEvent e) {
-        // TODO: افتحي dialog الإضافة
+       
         addFriendDialogController.show();
     }
 

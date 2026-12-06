@@ -7,14 +7,13 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
 
-<!-- حطيه في resources/dashboard/friends.fxml -->
-<!-- resources/dashboard/Friends.fxml -->
+
 <StackPane xmlns:fx="http://javafx.com/fxml"
            fx:controller="dashboard.FriendsController">
 
 <HBox style="-fx-background-color: #FCF9F3;">
 
-    <!-- ===== SIDEBAR (غيّري source لو اسم ملف السايد بار مختلف) ===== -->
+  
     <StackPane style="-fx-background-color: #FFFDFA;" minWidth="244" prefWidth="244" maxWidth="244">
         <fx:include fx:id="sidebar" source="sidebar.fxml"/>
     </StackPane>
@@ -94,7 +93,7 @@
                     <Label text="Your call, always." style="-fx-font-size: 8px; -fx-text-fill: #A296B7;"/>
                 </HBox>
 
-                <!-- الصفوف بتتبني من FriendsData جوه الكنترولر -->
+               
                 <VBox fx:id="requestsList" spacing="0"/>
             </VBox>
 
@@ -112,7 +111,7 @@
                         style="-fx-background-color: #F6F1FF; -fx-background-radius: 999px; -fx-border-color: #E4DAF7; -fx-border-radius: 999px; -fx-text-fill: #7E6F96; -fx-font-size: 9px; -fx-padding: 8 16 8 16; -fx-cursor: hand;"/>
             </HBox>
 
-            <!-- الكروت بتتبني من الكنترولر -->
+            
             <GridPane fx:id="friendsGrid" hgap="16" vgap="16">
                 <columnConstraints>
                     <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>

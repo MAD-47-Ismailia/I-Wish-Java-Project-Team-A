@@ -107,7 +107,8 @@
                             <Button styleClass="iwish-button-text" text="Explore friends' wishes"
                                     onAction="#onGo" contentDisplay="RIGHT" graphicTextGap="7"
                                     style="-fx-background-color: #3C2F52; -fx-background-radius: 16px; -fx-text-fill: #F8F5FF; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 8 15 8 15; -fx-min-height: 34; -fx-cursor: hand;">
-                                <userData><String fx:value="friends"/></userData>
+                                <userData><String fx:value="friend_wishlists"/></userData>
+    ...
                                 <graphic>
                                     <Group>
                                         <SVGPath content="M9 18l6-6-6-6" scaleX="0.65" scaleY="0.65"
@@ -310,15 +311,15 @@
 
                             <!-- Take a peek -> friends -->
                             <HBox spacing="3" alignment="CENTER_LEFT" onMouseClicked="#onGo"
-                                  AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157" style="-fx-cursor: hand;">
-                                <userData><String fx:value="friend_wishlists"/></userData>
-                                <Label text="Take a peek" styleClass="iwish-body"
-                                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
-                                <Group>
-                                    <SVGPath content="M9 18l6-6-6-6" scaleX="0.55" scaleY="0.55"
-                                             style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
-                                </Group>
-                            </HBox>
+                                        AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157" style="-fx-cursor: hand;">
+                                      <userData><String fx:value="friend_wishlist"/></userData>
+                                      <Label text="Take a peek" styleClass="iwish-body"
+                                             style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FF8F9C; -fx-cursor: hand;"/>
+                                      <Group>
+                                          <SVGPath content="M9 18l6-6-6-6" scaleX="0.55" scaleY="0.55"
+                                                   style="-fx-fill: transparent; -fx-stroke: #FF8F9C; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                      </Group>
+                                  </HBox>
                         </AnchorPane>
 
                         <!-- Planning a surprise -->
