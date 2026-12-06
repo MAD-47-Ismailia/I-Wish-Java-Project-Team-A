@@ -12,11 +12,11 @@ public final class WishlistMockData {
 
     public static final List<WishlistItemModel> MY_WISHES = new ArrayList<>(List.of(
         wish("Instax Mini 12 Camera", "For capturing all the little moments.", 89.95, CAMERA),
-        wish("Sony WH-1000XM5", "A little quiet for my daily commute.", 348.00, CAMERA),
+        wish("Sony WH-1000XM5", "A little quiet for my daily commute.", 348.00, CAMERA).setContributionState(120.00, 2),
         wish("The Everyday Tote", "A beautiful bag for my next chapter.", 128.00, CAMERA),
         wish("My morning mug", "For slow mornings, warm tea and a little everyday joy.", 24.00, CAMERA),
         wish("A weekend in Alexandria", "A sunny weekend by the sea with my favorite people.", 220.00, CAMERA),
-        wish("The Little Book of Calm", "A thoughtful read for quieter evenings.", 18.50, CAMERA),
+        wish("The Little Book of Calm", "A thoughtful read for quieter evenings.", 18.50, CAMERA).setDelivered(true),
         wish("Wireless Desk Lamp", "Soft warm light for my reading corner.", 56.00, CAMERA),
         wish("Ceramic Plant Pot", "A new home for the little olive tree.", 32.00, CAMERA),
         wish("Travel Journal", "Somewhere lovely to keep the next collection of memories.", 15.00, CAMERA)
