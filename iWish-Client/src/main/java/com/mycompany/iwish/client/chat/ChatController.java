@@ -5,7 +5,9 @@ import com.mycompany.iwish.client.chat.MockData.Message;
 import com.mycompany.iwish.client.chat.MockData.User;
 import com.mycompany.iwish.client.chat.MockData.Wish;
 import com.mycompany.iwish.client.App;
+import com.mycompany.iwish.client.wishlist.WishlistController;
 import dashboard.SidebarController;
+import java.io.IOException;
 
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
@@ -69,6 +71,7 @@ public class ChatController implements Initializable {
     @FXML private Button sendButton;
     @FXML private VBox emptyState;
     @FXML private Button findFriendButton;
+    @FXML private Label viewProgressLink;
 
     private Conversation current;
 
@@ -106,10 +109,22 @@ public class ChatController implements Initializable {
         messageField.setOnAction(e -> sendMessage());
 
         findFriendButton.setOnAction(e -> {
-            
+             try {
+        App.setRoot("friends");
+    } catch (IOException ex) {
+        ex.printStackTrace();
+    }
         });
 
-      
+      viewProgressLink.setOnMouseClicked(e -> {
+            if (current == null || !current.isSecretGroup()) return;
+
+            Wish wish = MockData.wishOf(current);
+            if (wish == null) return;
+
+            User owner = MockData.getUser(wish.userId());
+            if (owner != null) WishlistController.openFriend(owner.fullName());
+        });
         messagesArea.heightProperty().addListener((o, a, b) -> messagesScroll.setVvalue(1.0));
         switchTab();
     }
@@ -403,6 +418,6 @@ public class ChatController implements Initializable {
 
         messagesArea.getChildren().add(buildMessage(m, current.isSecretGroup()));
         messageField.clear();
-        refreshLists(); // update last message + time in the sidebar
+        refreshLists();
     }
 }

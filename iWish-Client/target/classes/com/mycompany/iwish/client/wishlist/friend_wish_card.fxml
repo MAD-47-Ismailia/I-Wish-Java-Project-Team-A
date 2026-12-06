@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="cardRoot" maxWidth="Infinity" prefHeight="352.0" prefWidth="315.0" styleClass="iwish-friend-wish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.FriendWishCardController">
+    <children>
+        <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxHeight="112.0" maxWidth="Infinity" minHeight="112.0" minWidth="0.0" prefHeight="112.0" prefWidth="315.0" styleClass="iwish-card-image">
+            <children>
+                <ImageView fx:id="itemImage" fitHeight="112.0" fitWidth="312.0" preserveRatio="false" />
+            </children>
+        </StackPane>
+        <VBox spacing="8.0" styleClass="iwish-friend-wish-content" VBox.vgrow="ALWAYS">
+            <padding><Insets bottom="12.0" left="12.0" right="12.0" top="10.0" /></padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <children>
+                        <Label fx:id="itemName" maxWidth="Infinity" styleClass="iwish-body-large" text="Fujifilm Instax Mini 12" textOverrun="ELLIPSIS" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="itemPrice" styleClass="iwish-friend-wish-price" text="EGP 89.95" />
+                    </children>
+                </HBox>
+                <Label fx:id="itemDescription" styleClass="iwish-body-small" text="For capturing all our little adventures." textOverrun="ELLIPSIS" wrapText="true" />
+                <Label fx:id="fundingStatus" styleClass="iwish-funding-status" text="◉  Partially Funded" />
+                <ProgressBar fx:id="fundingProgress" maxWidth="Infinity" prefHeight="8.0" progress="0.52" styleClass="iwish-funding-progress" />
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <children>
+                        <Label fx:id="raisedAmount" maxWidth="Infinity" styleClass="iwish-body-small" text="EGP 47.00 raised" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="fundingPercent" styleClass="iwish-body-small" text="52%" />
+                    </children>
+                </HBox>
+                <Label fx:id="contributorCount" styleClass="iwish-body-small" text="2 friends pitching in" />
+                <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="8.0" VBox.vgrow="ALWAYS">
+                    <children>
+                        <Button fx:id="contributeButton" maxWidth="Infinity" minWidth="0.0" mnemonicParsing="false" onAction="#onContribute" text="♡  Contribute" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="secretChatButton" maxWidth="Infinity" minWidth="0.0" mnemonicParsing="false" onAction="#onSecretChat" text="♙  Secret chat" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="deliverButton" managed="false" maxWidth="Infinity" minWidth="0.0" mnemonicParsing="false" onAction="#onDeliver" text="♧  Deliver gift" visible="false" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </children>
+</VBox>
