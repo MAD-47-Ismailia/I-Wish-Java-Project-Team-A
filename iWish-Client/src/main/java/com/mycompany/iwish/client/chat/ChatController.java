@@ -5,6 +5,7 @@ import com.mycompany.iwish.client.chat.MockData.Message;
 import com.mycompany.iwish.client.chat.MockData.User;
 import com.mycompany.iwish.client.chat.MockData.Wish;
 import com.mycompany.iwish.client.App;
+import com.mycompany.iwish.client.wishlist.WishlistController;
 import dashboard.SidebarController;
 import java.io.IOException;
 
@@ -116,17 +117,14 @@ public class ChatController implements Initializable {
         });
 
       viewProgressLink.setOnMouseClicked(e -> {
-            try {
-                if (current == null || !current.isSecretGroup()) {
-                    return;
-                    
-                }
-                 App.setRootResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml");
-            } catch (IOException ex) {
-                System.getLogger(ChatController.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            }
-        
-});
+            if (current == null || !current.isSecretGroup()) return;
+
+            Wish wish = MockData.wishOf(current);
+            if (wish == null) return;
+
+            User owner = MockData.getUser(wish.userId());
+            if (owner != null) WishlistController.openFriend(owner.fullName());
+        });
         messagesArea.heightProperty().addListener((o, a, b) -> messagesScroll.setVvalue(1.0));
         switchTab();
     }
