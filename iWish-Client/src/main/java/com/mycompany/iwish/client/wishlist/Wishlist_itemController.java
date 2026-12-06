@@ -5,6 +5,7 @@
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import com.mycompany.iwish.client.notifications.GiftRevealController;
 import java.net.URL;
 import java.util.ResourceBundle;
 import javafx.event.ActionEvent;
@@ -17,6 +18,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.shape.SVGPath;
 /**
  * FXML Controller class
@@ -42,6 +44,10 @@ public class Wishlist_itemController implements Initializable {
     private Button wishlistItemDeleteBtn;
     @FXML
     private Button seeGiftVideoBtn;
+    @FXML
+    private Label sharedWithFriendsLabel;
+    @FXML
+    private HBox actionsRow;
     
     WishlistItemModel wishlistItemModel;
     private WishlistController parent;
@@ -68,6 +74,12 @@ public class Wishlist_itemController implements Initializable {
 
     @FXML
     private void onSeeGiftVideoBtn(ActionEvent event) {
+        if (wishlistItemModel.isDelivered()) {
+            // The reveal screen currently uses mock content and does not resolve UUID wish IDs yet.
+            // Open it with its demo wish ID and return to the wishlist when closed.
+            GiftRevealController.open(1, "/com/mycompany/iwish/client/wishlist/wishlist.fxml");
+            return;
+        }
         boolean planned = WishlistMockData.GIFT_INTENTS.add(wishlistItemModel.getId());
         Alert preview = new Alert(Alert.AlertType.INFORMATION);
         preview.setTitle("Send a little joy");
@@ -96,9 +108,18 @@ public class Wishlist_itemController implements Initializable {
 
     public void setEditable(boolean editable) {
         this.editable = editable;
-        wishlistItemEditBtn.setVisible(editable); wishlistItemEditBtn.setManaged(editable);
-        wishlistItemDeleteBtn.setVisible(editable); wishlistItemDeleteBtn.setManaged(editable);
-        seeGiftVideoBtn.setVisible(!editable); seeGiftVideoBtn.setManaged(!editable);
+        boolean canEdit = editable && !wishlistItemModel.isDelivered() && !wishlistItemModel.hasContributions();
+        boolean showVideoGift = editable && wishlistItemModel.isDelivered();
+        boolean showSharedLabel = !showVideoGift;
+        sharedWithFriendsLabel.setVisible(showSharedLabel);
+        sharedWithFriendsLabel.setManaged(showSharedLabel);
+        actionsRow.setAlignment(showVideoGift ? javafx.geometry.Pos.CENTER : javafx.geometry.Pos.CENTER_LEFT);
+        wishlistItemEditBtn.setVisible(canEdit); wishlistItemEditBtn.setManaged(canEdit);
+        wishlistItemDeleteBtn.setVisible(canEdit); wishlistItemDeleteBtn.setManaged(canEdit);
+        seeGiftVideoBtn.setText(showVideoGift ? "♡  See video gift" : "♡  Send a gift");
+        seeGiftVideoBtn.setVisible(!editable || showVideoGift);
+        seeGiftVideoBtn.setManaged(!editable || showVideoGift);
+        HBox.setHgrow(seeGiftVideoBtn, showVideoGift ? javafx.scene.layout.Priority.NEVER : javafx.scene.layout.Priority.ALWAYS);
     }
 
 }

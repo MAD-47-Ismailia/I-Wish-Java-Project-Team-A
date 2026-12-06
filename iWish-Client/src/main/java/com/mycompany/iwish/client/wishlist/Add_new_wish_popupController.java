@@ -157,29 +157,37 @@ public class Add_new_wish_popupController implements Initializable {
         if (name.isEmpty() || priceText.isEmpty() || description.isEmpty()) {
             errorMsg.setText("Please enter a name, price, and description.");
             errorMsg.setVisible(true);
-        }else{
-            double price = Double.parseDouble(priceText.replace(",", "").replace("EGP", "").trim());
-                
-             if (price < 0){               
-                errorMsg.setText("Please enter a valid non-negative price.");
-                errorMsg.setVisible(true);   
-                return;
-            }         
-             
-            errorMsg.setVisible(false);
-            String imagePath = selectedImageFile != null ? selectedImageFile.toURI().toString()
-                    : selectedImagePath != null ? selectedImagePath
-                    : itemBeingEdited != null ? itemBeingEdited.getImagePath() : "/imgs/Instax Mini 12 Camera.png";
-            newWish = itemBeingEdited == null ? new WishlistItemModel(imagePath, name, description, price) : itemBeingEdited;
-            newWish.title = name;
-            newWish.description = description;
-            newWish.setPrice(price);
-            newWish.setImgPath(imagePath);
-            newWish.link = link;
-            
-            Stage stage = (Stage) closeBtn.getScene().getWindow();
-            stage.close();
+            return;
         }
+
+        final double price;
+        try {
+            price = Double.parseDouble(priceText.replace(",", "").replace("EGP", "").trim());
+        } catch (NumberFormatException ex) {
+            errorMsg.setText("Please enter a valid price, using numbers only.");
+            errorMsg.setVisible(true);
+            return;
+        }
+
+        if (!Double.isFinite(price) || price < 0) {
+            errorMsg.setText("Please enter a valid non-negative price.");
+            errorMsg.setVisible(true);
+            return;
+        }
+
+        errorMsg.setVisible(false);
+        String imagePath = selectedImageFile != null ? selectedImageFile.toURI().toString()
+                : selectedImagePath != null ? selectedImagePath
+                : itemBeingEdited != null ? itemBeingEdited.getImagePath() : "/imgs/Instax Mini 12 Camera.png";
+        newWish = itemBeingEdited == null ? new WishlistItemModel(imagePath, name, description, price) : itemBeingEdited;
+        newWish.title = name;
+        newWish.description = description;
+        newWish.setPrice(price);
+        newWish.setImgPath(imagePath);
+        newWish.link = link;
+
+        Stage stage = (Stage) closeBtn.getScene().getWindow();
+        stage.close();
     }
     
     public WishlistItemModel getNewWish() {
