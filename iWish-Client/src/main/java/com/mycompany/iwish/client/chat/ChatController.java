@@ -116,10 +116,15 @@ public class ChatController implements Initializable {
         });
 
       viewProgressLink.setOnMouseClicked(e -> {
-    if (current == null || !current.isSecretGroup()) {
-        return;
-    }
-    
+            try {
+                if (current == null || !current.isSecretGroup()) {
+                    return;
+                    
+                }
+                 App.setRootResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml");
+            } catch (IOException ex) {
+                System.getLogger(ChatController.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
         
 });
         messagesArea.heightProperty().addListener((o, a, b) -> messagesScroll.setVvalue(1.0));
