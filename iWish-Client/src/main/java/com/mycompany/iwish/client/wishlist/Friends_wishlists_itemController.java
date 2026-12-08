@@ -1,0 +1,57 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
+ */
+package com.mycompany.iwish.client.wishlist;
+
+import com.mycompany.iwish.client.wishlist.models.FriendModel;
+import java.net.URL;
+import java.util.ResourceBundle;
+import javafx.fxml.FXML;
+import javafx.fxml.Initializable;
+
+import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
+import java.util.function.Consumer;
+import javafx.scene.input.MouseEvent;
+/**
+ * FXML Controller class
+ *
+ * @author engmg
+ */
+public class Friends_wishlists_itemController implements Initializable {
+
+
+    @FXML
+    private ImageView friendImg;
+    @FXML
+    private Label friendName;
+    @FXML
+    private Label friendWhishesNumber;
+    private FriendModel friend;
+    private Consumer<FriendModel> onOpen;
+    /**
+     * Initializes the controller class.
+     */
+    @Override
+    public void initialize(URL url, ResourceBundle rb) {
+        // TODO
+    }    
+    
+    public void setItem(FriendModel friend){
+        this.friend = friend;
+        friendImg.setImage(friend.getImage());
+        friendName.setText(friend.name);
+        friendWhishesNumber.setText(String.valueOf(friend.wishes.size()));
+    }
+
+    public void setOnOpen(Consumer<FriendModel> onOpen) { 
+        this.onOpen = onOpen; 
+    }
+
+    @FXML 
+    private void openFriend(MouseEvent event) { 
+        if (onOpen != null && friend != null) 
+            onOpen.accept(friend); 
+    }
+}

@@ -1,0 +1,120 @@
+package com.mycompany.iwish.client.wishlist;
+
+import com.mycompany.iwish.client.wishlist.models.FriendModel;
+import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
+
+/** View controller for a wish shown on a friend's wishlist. */
+public class FriendWishCardController {
+    @FXML private VBox cardRoot;
+    @FXML 
+    private ImageView itemImage;
+    @FXML 
+    private StackPane cardImage;
+    @FXML 
+    private Label itemName;
+    @FXML 
+    private Label itemPrice;
+    @FXML 
+    private Label itemDescription;
+    @FXML 
+    private Label fundingStatus;
+    @FXML 
+    private ProgressBar fundingProgress;
+    @FXML 
+    private Label raisedAmount;
+    @FXML 
+    private Label fundingPercent;
+    @FXML 
+    private Label contributorCount;
+    @FXML 
+    private Button contributeButton;
+    @FXML 
+    private Button secretChatButton;
+    @FXML 
+    private Button deliverButton;
+
+    private SVGPath imageClip;
+
+    private WishlistItemModel item;
+    private FriendModel friend;
+    private WishlistController parent;
+
+    @FXML 
+    private void initialize() {
+        itemImage.fitWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        cardImage.prefWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        cardImage.maxWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        imageClip = new SVGPath();
+        cardImage.setClip(imageClip);
+        cardRoot.widthProperty().addListener((observable, oldWidth, newWidth) -> updateImageClip(newWidth.doubleValue() - 2));
+        updateImageClip(cardRoot.getPrefWidth() - 2);
+        setButtonClasses(contributeButton, "iwish-button-primary");
+        setButtonClasses(secretChatButton, "iwish-button-outline");
+        setButtonClasses(deliverButton, "iwish-button-primary");
+    }
+
+    private void updateImageClip(double width) {
+        if (width <= 0) return;
+        double radius = 22;
+        double height = 112;
+        imageClip.setContent(String.format(java.util.Locale.US,
+                "M 0 %.1f Q 0 0 %.1f 0 L %.1f 0 Q %.1f 0 %.1f %.1f L %.1f %.1f L 0 %.1f Z",
+                radius, radius, width - radius, width, width, radius, width, height, height));
+    }
+
+    private void setButtonClasses(Button button, String variant) {
+        button.getStyleClass().setAll("button", variant, "iwish-friend-action");
+    }
+
+    public void setItem(WishlistItemModel item, FriendModel friend, WishlistController parent) {
+        this.item = item;
+        this.friend = friend;
+        this.parent = parent;
+        
+        itemImage.setImage(item.getImage());
+        itemName.setText(item.title);
+        itemPrice.setText(item.getPrice());
+        itemDescription.setText(item.description);
+        
+        updateFundingState();
+    }
+
+    private void updateFundingState() {
+        boolean funded = item.isFullyFunded();
+        fundingStatus.setText(funded ? "✓  Fully Funded" : item.getContributedAmount() > 0 ? "◉  Partially Funded" : "◯  Waiting for contributions");
+        fundingProgress.setProgress(item.getFundingProgress());
+        raisedAmount.setText(String.format(java.util.Locale.US, "EGP %.2f\nraised", item.getContributedAmount()));
+        fundingPercent.setText(Math.round(item.getFundingProgress() * 100) + "%");
+        contributorCount.setText(item.getContributorCount() + (item.getContributorCount() == 1 ? " friend pitching in" : " friends pitching in"));
+        contributeButton.setVisible(!funded);
+        contributeButton.setManaged(!funded);
+        deliverButton.setVisible(funded);
+        deliverButton.setManaged(funded);
+    }
+
+    @FXML 
+    private void onContribute() {
+        if (parent != null) 
+            parent.contributeToWish(item, friend, this::updateFundingState);
+    }
+
+    @FXML 
+    private void onDeliver() {
+        if (parent != null) 
+            parent.deliverWish(item, friend);
+    }
+
+    @FXML 
+    private void onSecretChat() {
+        if (parent != null) 
+            parent.openSecretGiftChat(item, friend);
+    }
+}

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Path: src/main/resources/dashboard/AddFriendDialog.fxml -->
+<!-- Overlay (dim background + dialog). Hidden until AddFriendDialogController.show() is called. -->
+<StackPane xmlns:fx="http://javafx.com/fxml"
+           fx:id="root"
+           fx:controller="dashboard.AddFriendDialogController"
+           visible="false" managed="false"
+           style="-fx-background-color: rgba(60, 47, 82, 0.35);">
+
+    <VBox styleClass="iwish-dialog" spacing="10.0" maxWidth="460.0" maxHeight="-Infinity">
+
+        <HBox alignment="TOP_LEFT">
+            <VBox spacing="4.0">
+                <Label text="MORE PEOPLE, MORE JOY" styleClass="iwish-label" />
+                <Label text="Add a friend" styleClass="iwish-h2" />
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button text="✕" onAction="#onCancel"
+                    style="-fx-background-color: transparent; -fx-cursor: hand;" />
+        </HBox>
+
+        <Label text="Invite someone to share the happy things." styleClass="iwish-body"
+               style="-fx-text-fill: -iwish-text-secondary;" />
+
+        <Label text="Their email address" styleClass="iwish-body-small" />
+        <TextField fx:id="emailField" promptText="friend@example.com"
+                   styleClass="iwish-input" onAction="#onSendRequest" />
+        <Label fx:id="errorLabel" visible="false" managed="false" styleClass="iwish-body-small"
+               style="-fx-text-fill: -iwish-accent;" />
+
+        <Label text="We'll let them know. They'll need to accept before you can see each other's wishes."
+               styleClass="iwish-body-small" wrapText="true" />
+
+        <HBox spacing="12.0" alignment="CENTER_RIGHT">
+            <VBox.margin>
+                <Insets top="12.0" />
+            </VBox.margin>
+            <Button text="Cancel" styleClass="iwish-button-secondary" onAction="#onCancel" />
+            <Button text="Send request" styleClass="iwish-button-primary" onAction="#onSendRequest" />
+        </HBox>
+    </VBox>
+</StackPane>

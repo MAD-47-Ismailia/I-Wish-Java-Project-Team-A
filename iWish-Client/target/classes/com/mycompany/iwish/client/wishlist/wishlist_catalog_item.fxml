@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox fx:id="row" alignment="CENTER_LEFT" onMouseClicked="#onRowClicked" spacing="12.0" styleClass="iwish-catalog-row" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.WishlistCatalogItemController">
+    <children>
+        <ImageView fx:id="imageView" fitHeight="64.0" fitWidth="64.0" preserveRatio="false" />
+        <VBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" spacing="6.0" HBox.hgrow="ALWAYS">
+            <children>
+                <Label fx:id="nameLabel" styleClass="iwish-body-large" />
+                <Label fx:id="priceLabel" styleClass="iwish-body-small" />
+            </children>
+        </VBox>
+        <Button fx:id="chooseButton" mnemonicParsing="false" onAction="#onChoose" styleClass="iwish-button-secondary" text="Choose" />
+    </children>
+</HBox>
