@@ -2,22 +2,22 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package com.mycompany.iwish.wishlist.services;
+package com.mycompany.iwish.database.wishlist;
 
-import com.mycompany.iwish.wishlist.dao.WishlistDAO;
-import com.mycompany.iwish.wishlist.interfaces.WishlistService;
+import com.mycompany.iwish.database.wishlist.WishlistDAO;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
+import com.mycompany.iwish.database.wishlist.WishlistHandler;
 
 /**
  *
  * @author engmg
  */
-public class WishlistServiceImpl implements WishlistService {
+public class WishlistHandlerImpl implements WishlistHandler {
 
     private final WishlistDAO wishlistDAO;
 
-    public WishlistServiceImpl() {
+    public WishlistHandlerImpl() {
         this.wishlistDAO = new WishlistDAO();
     }
 
