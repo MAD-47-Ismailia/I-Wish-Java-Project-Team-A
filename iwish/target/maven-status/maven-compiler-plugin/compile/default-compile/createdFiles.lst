@@ -12,6 +12,7 @@ module-info.class
 com/mycompany/iwish/ServerController.class
 com/mycompany/iwish/wishlist/dao/WishlistDAO.class
 com/mycompany/iwish/database/notifications/Notification.class
+com/mycompany/iwish/database/auth/AuthHandler.class
 com/mycompany/iwish/item/Item.class
 com/mycompany/iwish/database/auth/UserDAO.class
 com/mycompany/iwish/ServerController$1.class

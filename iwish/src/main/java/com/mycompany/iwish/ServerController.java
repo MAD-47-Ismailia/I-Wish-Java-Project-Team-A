@@ -34,18 +34,9 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
 
-/**
- * Controller for ServerView.fxml.
- *
- * Items tab   : the admin adds / edits / deletes the items users can put in their wish list.
- *               Uses ItemDAO (written by the other team).
- * Clients tab : live socket connections, filled by the socket server through
- *               addClient / removeClient.
- * Log tab     : one line per event, filled through log / requestHandled.
- */
 public class ServerController {
 
-    // ===== Top bar =====
+    // Top bar
     @FXML private Label statusLabel;
     @FXML private TextField portField;
     @FXML private Button startButton;
@@ -54,7 +45,7 @@ public class ServerController {
     @FXML private Label clientsCountLabel;
     @FXML private Label requestsCountLabel;
 
-    // ===== Items tab: form =====
+    //  Items tab: form 
     @FXML private Label itemFormTitle;
     @FXML private TextField itemNameField;
     @FXML private TextField itemPriceField;
@@ -65,14 +56,14 @@ public class ServerController {
     @FXML private Button updateItemButton;
     @FXML private Button deleteItemButton;
 
-    // ===== Items tab: table =====
+    // Items tab: table 
     @FXML private TableView<Item> itemsTable;
     @FXML private TableColumn<Item, String> itemIdCol;
     @FXML private TableColumn<Item, String> itemNameCol;
     @FXML private TableColumn<Item, Double> itemPriceCol;
     @FXML private TableColumn<Item, String> itemDescriptionCol;
 
-    // ===== Clients tab =====
+    // Clients tab
     @FXML private TableView<ClientInfo> clientsTable;
     @FXML private TableColumn<ClientInfo, String> clientIdCol;
     @FXML private TableColumn<ClientInfo, String> clientUserCol;
@@ -81,14 +72,14 @@ public class ServerController {
     @FXML private TableColumn<ClientInfo, String> clientStatusCol;
     @FXML private Button disconnectClientButton;
 
-    // ===== Log tab =====
+    // Log tab 
     @FXML private CheckBox autoScrollCheck;
     @FXML private TextArea logArea;
 
-    // ===== Status bar =====
+    // Status bar
     @FXML private Label messageLabel;
 
-    // ===== Data =====
+    // Data 
     private final ItemDAO itemDAO = new ItemDAO();
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
@@ -99,7 +90,7 @@ public class ServerController {
 
     private static final String FORM_TITLE_ADD = "Add new item";
 
-    /** Database calls run on this background thread so the window never freezes. */
+    // Database calls run on this background thread so the window never freezes. 
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "db-worker");
         t.setDaemon(true);
@@ -376,7 +367,7 @@ public class ServerController {
         });
     }
 
-    // ================= Log =================
+    // Log 
 
     @FXML
     private void onClearLog() {
@@ -390,7 +381,7 @@ public class ServerController {
         messageLabel.setText(text);
     }
 
-    // ================= Helpers =================
+    // Helpers 
 
     private <T> void runAsync(Callable<T> work, Consumer<T> onSuccess, Consumer<Throwable> onError) {
         Task<T> task = new Task<>() {

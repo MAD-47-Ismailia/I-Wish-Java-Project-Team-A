@@ -6,6 +6,7 @@
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/auth/UserDAO.java
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/item/Item.java
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/DatabaseConnection.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/auth/AuthHandler.java
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/App.java
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/wishlist/services/WishlistServiceImpl.java
 /Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/wishlist/interfaces/WishlistService.java
