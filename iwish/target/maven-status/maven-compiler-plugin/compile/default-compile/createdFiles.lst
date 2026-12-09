@@ -1,1 +1,12 @@
+com\mycompany\iwish\database\auth\User.class
+com\mycompany\iwish\database\DatabaseConnection.class
+com\mycompany\iwish\App.class
+com\mycompany\iwish\database\Friendship\FriendshipDAO.class
+com\mycompany\iwish\database\auth\UserDAO.class
+com\mycompany\iwish\database\notifications\Notification.class
+com\mycompany\iwish\database\notifications\NotificationDAO.class
+com\mycompany\iwish\SecondaryController.class
+com\mycompany\iwish\PrimaryController.class
 module-info.class
+com\mycompany\iwish\database\Friendship\FriendshipDAOTest.class
+com\mycompany\iwish\database\Friendship\Friendship.class
