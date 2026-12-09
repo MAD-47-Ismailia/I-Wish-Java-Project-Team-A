@@ -4,7 +4,7 @@
  */
 package com.mycompany.iwish.database.catalog;
 
-import com.mycompany.iwish.item.Item;
+import com.mycompany.iwish.database.item.Item;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
 import java.util.Collections;

@@ -5,7 +5,7 @@
 package com.mycompany.iwish.database.catalog;
 
 import com.mycompany.iwish.database.DatabaseConnection;
-import com.mycompany.iwish.item.Item;
+import com.mycompany.iwish.database.item.Item;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
