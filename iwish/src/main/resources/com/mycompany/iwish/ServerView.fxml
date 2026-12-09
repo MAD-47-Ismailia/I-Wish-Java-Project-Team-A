@@ -2,18 +2,16 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
-<?import javafx.scene.control.cell.PropertyValueFactory?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="640.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.ServerController">
+<BorderPane prefHeight="700.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.ServerController">
 
    <!-- TOP: Start / Stop -->
    <top>
       <VBox spacing="8.0">
          <padding><Insets bottom="10.0" left="16.0" right="16.0" top="12.0" /></padding>
          <HBox alignment="CENTER_LEFT" spacing="12.0">
-            <Label style="-fx-font-size: 22px; -fx-font-weight: bold;" text="Wish List Server" />
+            <Label style="-fx-font-size: 22px; -fx-font-weight: bold;" text="i-Wish Server" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="statusLabel" style="-fx-text-fill: #c0392b; -fx-font-weight: bold;" text="● Stopped" />
             <Label text="Port:" />
@@ -35,15 +33,61 @@
       <TabPane tabClosingPolicy="UNAVAILABLE">
          <BorderPane.margin><Insets bottom="8.0" left="16.0" right="16.0" /></BorderPane.margin>
 
-         <!-- Tab 1: Items (admin adds items users can wish for) -->
+         <!-- Tab 1: Items (admin adds the items users can wish for) -->
          <Tab text="Items">
-            <VBox spacing="8.0">
+            <VBox spacing="10.0">
                <padding><Insets bottom="12.0" left="16.0" right="16.0" top="12.0" /></padding>
+
                <HBox alignment="CENTER_LEFT" spacing="8.0">
                   <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Items" />
                   <Region HBox.hgrow="ALWAYS" />
                   <Button mnemonicParsing="false" onAction="#onRefreshItems" text="Refresh" />
                </HBox>
+
+               <!-- Add / Edit form -->
+               <VBox spacing="8.0" style="-fx-border-color: #cfcfcf; -fx-border-radius: 4; -fx-background-color: #fafafa; -fx-background-radius: 4;">
+                  <padding><Insets bottom="10.0" left="12.0" right="12.0" top="10.0" /></padding>
+
+                  <Label fx:id="itemFormTitle" style="-fx-font-weight: bold;" text="Add new item" />
+
+                  <GridPane hgap="10.0" vgap="8.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="85.0" prefWidth="85.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                        <ColumnConstraints minWidth="85.0" prefWidth="85.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                     </columnConstraints>
+
+                     <!-- Row 0: name + price -->
+                     <Label text="Name *" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                     <TextField fx:id="itemNameField" promptText="e.g. Wireless headphones" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                     <Label text="Price *" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                     <TextField fx:id="itemPriceField" promptText="0.00" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+
+                     <!-- Row 1: image + product link -->
+                     <Label text="Image" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                     <HBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <TextField fx:id="itemImageField" promptText="Image path" HBox.hgrow="ALWAYS" />
+                        <Button mnemonicParsing="false" onAction="#onBrowseImage" text="Browse..." />
+                     </HBox>
+                     <Label text="Product URL" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                     <TextField fx:id="itemUrlField" promptText="https://..." GridPane.columnIndex="3" GridPane.rowIndex="1" />
+
+                     <!-- Row 2: description -->
+                     <Label text="Description" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.valignment="TOP" />
+                     <TextArea fx:id="itemDescriptionArea" prefRowCount="2" wrapText="true" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="2" />
+                  </GridPane>
+
+                  <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                     <Button mnemonicParsing="false" onAction="#onClearItemForm" prefWidth="90.0" text="Clear" />
+                     <Button fx:id="deleteItemButton" mnemonicParsing="false" onAction="#onDeleteItem" prefWidth="90.0" style="-fx-text-fill: #c0392b;" text="Delete" />
+                     <Button fx:id="updateItemButton" mnemonicParsing="false" onAction="#onUpdateItem" prefWidth="90.0" text="Update" />
+                     <Button fx:id="addItemButton" mnemonicParsing="false" onAction="#onAddItem" prefWidth="90.0" text="Add" />
+                  </HBox>
+               </VBox>
+
+               <Label style="-fx-text-fill: #777777;" text="Select a row to edit or delete an item." />
+
                <TableView fx:id="itemsTable" VBox.vgrow="ALWAYS">
                   <columns>
                      <TableColumn fx:id="itemIdCol" prefWidth="60.0" text="ID" />
@@ -78,7 +122,7 @@
             </VBox>
          </Tab>
 
-         <!-- Tab 4: Request log -->
+         <!-- Tab 3: Request log -->
          <Tab text="Requests Log">
             <VBox spacing="8.0">
                <padding><Insets bottom="12.0" left="16.0" right="16.0" top="12.0" /></padding>

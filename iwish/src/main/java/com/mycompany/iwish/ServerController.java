@@ -4,6 +4,7 @@ import com.mycompany.iwish.database.DatabaseConnection;
 import com.mycompany.iwish.item.Item;
 import com.mycompany.iwish.item.ItemDAO;
 import com.mycompany.iwish.server.ClientInfo;
+import java.io.File;
 import java.sql.Connection;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -26,15 +27,18 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.stage.FileChooser;
 
 /**
  * Controller for ServerView.fxml.
  *
- * Items tab   : read-only list of items, loaded with ItemDAO (written by the other team).
+ * Items tab   : the admin adds / edits / deletes the items users can put in their wish list.
+ *               Uses ItemDAO (written by the other team).
  * Clients tab : live socket connections, filled by the socket server through
  *               addClient / removeClient.
  * Log tab     : one line per event, filled through log / requestHandled.
@@ -50,11 +54,22 @@ public class ServerController {
     @FXML private Label clientsCountLabel;
     @FXML private Label requestsCountLabel;
 
-    // ===== Items tab =====
+    // ===== Items tab: form =====
+    @FXML private Label itemFormTitle;
+    @FXML private TextField itemNameField;
+    @FXML private TextField itemPriceField;
+    @FXML private TextField itemImageField;
+    @FXML private TextField itemUrlField;
+    @FXML private TextArea itemDescriptionArea;
+    @FXML private Button addItemButton;
+    @FXML private Button updateItemButton;
+    @FXML private Button deleteItemButton;
+
+    // ===== Items tab: table =====
     @FXML private TableView<Item> itemsTable;
     @FXML private TableColumn<Item, String> itemIdCol;
     @FXML private TableColumn<Item, String> itemNameCol;
-    @FXML private TableColumn<Item, String> itemPriceCol;
+    @FXML private TableColumn<Item, Double> itemPriceCol;
     @FXML private TableColumn<Item, String> itemDescriptionCol;
 
     // ===== Clients tab =====
@@ -82,6 +97,8 @@ public class ServerController {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final String FORM_TITLE_ADD = "Add new item";
+
     /** Database calls run on this background thread so the window never freezes. */
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "db-worker");
@@ -91,12 +108,33 @@ public class ServerController {
 
     @FXML
     private void initialize() {
-        // Items table (Item and ItemDAO are written by the other team)
+        // Items table
         itemIdCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.valueOf(c.getValue().getItemId())));
         itemNameCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(nullToEmpty(c.getValue().getName())));
-        itemPriceCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.format(Locale.ROOT, "%.2f", c.getValue().getPrice())));
+        // Price is kept as a number so sorting is numeric (20 before 100), only the display is formatted.
+        itemPriceCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPrice()));
+        itemPriceCol.setCellFactory(col -> new TableCell<Item, Double>() {
+            @Override
+            protected void updateItem(Double price, boolean empty) {
+                super.updateItem(price, empty);
+                setText(empty || price == null ? null : String.format(Locale.ROOT, "%.2f", price));
+            }
+        });
         itemDescriptionCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(nullToEmpty(c.getValue().getDescription())));
         itemsTable.setItems(items);
+
+        // Selecting a row loads it into the form (for Update / Delete)
+        itemsTable.getSelectionModel().selectedItemProperty().addListener((obs, oldItem, selected) -> {
+            if (selected != null) {
+                fillItemForm(selected);
+            } else {
+                itemFormTitle.setText(FORM_TITLE_ADD);
+            }
+        });
+        updateItemButton.disableProperty()
+                .bind(itemsTable.getSelectionModel().selectedItemProperty().isNull());
+        deleteItemButton.disableProperty()
+                .bind(itemsTable.getSelectionModel().selectedItemProperty().isNull());
 
         // Clients table
         clientIdCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.valueOf(c.getValue().getId())));
@@ -113,7 +151,7 @@ public class ServerController {
         refreshItems();
     }
 
-    // ================= Start / Stop =================
+    //  Start / Stop 
 
     @FXML
     private void onStart() {
@@ -167,10 +205,10 @@ public class ServerController {
         portField.setDisable(running);
     }
 
-    // ================= Items (read-only) =================
+    // Items (admin: add / edit / delete) 
 
     private void refreshItems() {
-                runAsync(itemDAO::getAllItems, list -> {
+        runAsync(itemDAO::getAllItems, list -> {
             items.setAll(list);
             setDbStatus(true);
         }, this::onDbError);
@@ -179,6 +217,127 @@ public class ServerController {
     @FXML
     private void onRefreshItems() {
         refreshItems();
+    }
+
+    @FXML
+    private void onAddItem() {
+        Item item = readItemForm();
+        if (item == null) return;
+
+        // createdBy stays null: the item is added by the admin, not by a user.
+        runAsync(() -> itemDAO.addItem(item), newId -> {
+            log("Item added: " + item.getName() + " (#" + newId + ")");
+            onClearItemForm();
+            refreshItems();
+        }, this::onDbError);
+    }
+
+    @FXML
+    private void onUpdateItem() {
+        Item selected = itemsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        Item item = readItemForm();
+        if (item == null) return;
+        item.setItemId(selected.getItemId());
+
+        runAsync(() -> itemDAO.updateItem(item), updated -> {
+            if (updated) {
+                log("Item updated: " + item.getName() + " (#" + item.getItemId() + ")");
+                onClearItemForm();
+                refreshItems();
+            } else {
+                showWarning("Item #" + item.getItemId() + " no longer exists.");
+                refreshItems();
+            }
+        }, this::onDbError);
+    }
+
+    @FXML
+    private void onDeleteItem() {
+        Item selected = itemsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete \"" + selected.getName() + "\"?", ButtonType.OK, ButtonType.CANCEL);
+        confirm.setHeaderText(null);
+        confirm.initOwner(itemsTable.getScene().getWindow());
+        if (confirm.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) return;
+
+        int id = selected.getItemId();
+        String name = selected.getName();
+        runAsync(() -> itemDAO.deleteItem(id), deleted -> {
+            if (deleted) {
+                log("Item deleted: " + name + " (#" + id + ")");
+                onClearItemForm();
+            } else {
+                // ItemDAO refuses to delete an item that is already in somebody's wish list
+                showWarning("Can't delete \"" + name + "\": it is used in a user's wish list.");
+            }
+            refreshItems();
+        }, this::onDbError);
+    }
+
+    @FXML
+    private void onClearItemForm() {
+        itemsTable.getSelectionModel().clearSelection();
+        itemNameField.clear();
+        itemPriceField.clear();
+        itemImageField.clear();
+        itemUrlField.clear();
+        itemDescriptionArea.clear();
+        itemFormTitle.setText(FORM_TITLE_ADD);
+    }
+
+    @FXML
+    private void onBrowseImage() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose item image");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+        File file = chooser.showOpenDialog(itemsTable.getScene().getWindow());
+        if (file != null) {
+            itemImageField.setText(file.getAbsolutePath());
+        }
+    }
+
+    private void fillItemForm(Item item) {
+        itemFormTitle.setText("Editing item #" + item.getItemId());
+        itemNameField.setText(nullToEmpty(item.getName()));
+        itemPriceField.setText(String.format(Locale.ROOT, "%.2f", item.getPrice()));
+        itemImageField.setText(nullToEmpty(item.getImagePath()));
+        itemUrlField.setText(nullToEmpty(item.getProductUrl()));
+        itemDescriptionArea.setText(nullToEmpty(item.getDescription()));
+    }
+
+    /** Reads and validates the form. Returns null (after showing a warning) if something is wrong. */
+    private Item readItemForm() {
+        String name = itemNameField.getText().trim();
+        if (name.isEmpty()) {
+            showWarning("Item name is required.");
+            itemNameField.requestFocus();
+            return null;
+        }
+
+        double price;
+        try {
+            price = Double.parseDouble(itemPriceField.getText().trim().replace(',', '.'));
+            if (Double.isNaN(price) || Double.isInfinite(price) || price < 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException e) {
+            showWarning("Enter a valid price (0 or more).");
+            itemPriceField.requestFocus();
+            return null;
+        }
+
+        Item item = new Item();
+        item.setName(name);
+        item.setPrice(price);
+        item.setDescription(itemDescriptionArea.getText().trim());
+        item.setImagePath(itemImageField.getText().trim());
+        item.setProductUrl(itemUrlField.getText().trim());
+        return item;
     }
 
     // ================= Clients (live connections) =================
@@ -262,6 +421,7 @@ public class ServerController {
     private void showWarning(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING, message, ButtonType.OK);
         alert.setHeaderText(null);
+        alert.initOwner(itemsTable.getScene().getWindow());
         alert.showAndWait();
     }
 }
