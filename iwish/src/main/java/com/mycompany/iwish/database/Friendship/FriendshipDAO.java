@@ -23,8 +23,10 @@ public class FriendshipDAO {
     
 
     /** Inserts a new friendship row  */
+    /** Inserts a new friendship row */
     public boolean insert(Friendship f) throws SQLException {
-        String sql = "UPDATE Friendships SET status = ? WHERE requester_id = ? AND receiver_id = ? AND status = 'PENDING'";
+        String sql = "INSERT INTO Friendships (requester_id, receiver_id, status, created_at) "
+                   + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
         try (Connection c = DatabaseConnection.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, f.getRequesterId());
@@ -33,7 +35,23 @@ public class FriendshipDAO {
             return ps.executeUpdate() > 0;
         }
     }
-
+    
+    public boolean areFriends(int userA, int userB) throws SQLException {
+        String sql = "SELECT 1 FROM Friendships "
+                   + "WHERE ((requester_id = ? AND receiver_id = ?) "
+                   + "OR (requester_id = ? AND receiver_id = ?)) "
+                   + "AND status = 'ACCEPTED'";
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, userA);
+            ps.setInt(2, userB);
+            ps.setInt(3, userB);
+            ps.setInt(4, userA);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
     
 
     
