@@ -6,7 +6,7 @@ package com.mycompany.iwish.wishlist.services;
 
 import com.mycompany.iwish.wishlist.dao.WishlistDAO;
 import com.mycompany.iwish.wishlist.interfaces.WishlistService;
-import com.mycompany.iwish.wishlist.utils.JsonResponse;
+import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
 
 /**
@@ -24,13 +24,13 @@ public class WishlistServiceImpl implements WishlistService {
     @Override
     public String getMyWishlist(int userId) {
         try {
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Wishlist retrieved successfully",
                     wishlistDAO.getMyWishlist(userId)
             );
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error("Failed to retrieve wishlist");
+            return JsonResponseHandler.error("Failed to retrieve wishlist");
         }
     }
 
@@ -38,7 +38,7 @@ public class WishlistServiceImpl implements WishlistService {
     public String getFriendWishlist(int userId, int friendId) {
         try {
             if (userId == friendId) {
-                return JsonResponse.error("Invalid friend ID");
+                return JsonResponseHandler.error("Invalid friend ID");
             }
 
           /*  if (!friendshipDAO.areFriends(userId, friendId)) {
@@ -47,14 +47,14 @@ public class WishlistServiceImpl implements WishlistService {
                 );
             }*/
 
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Friend wishlist retrieved successfully",
                     wishlistDAO.getFriendWishlist(userId, friendId)
             );
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error(
+            return JsonResponseHandler.error(
                     "Failed to retrieve friend's wishlist"
             );
         }
@@ -71,11 +71,11 @@ public class WishlistServiceImpl implements WishlistService {
     ) {
         try {
             if (name == null || name.trim().isEmpty()) {
-                return JsonResponse.error("Product name is required");
+                return JsonResponseHandler.error("Product name is required");
             }
 
             if (price < 0) {
-                return JsonResponse.error("Invalid product price");
+                return JsonResponseHandler.error("Invalid product price");
             }
 
             int wishId = wishlistDAO.addWish(
@@ -87,14 +87,14 @@ public class WishlistServiceImpl implements WishlistService {
                     productUrl
             );
 
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Wish added successfully",
                     java.util.Collections.singletonMap("wishId", wishId)
             );
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error("Failed to add wish");
+            return JsonResponseHandler.error("Failed to add wish");
         }
     }
 
@@ -110,11 +110,11 @@ public class WishlistServiceImpl implements WishlistService {
     ) {
         try {
             if (name == null || name.trim().isEmpty()) {
-                return JsonResponse.error("Product name is required");
+                return JsonResponseHandler.error("Product name is required");
             }
 
             if (price < 0) {
-                return JsonResponse.error("Invalid product price");
+                return JsonResponseHandler.error("Invalid product price");
             }
 
             boolean updated = wishlistDAO.updateWish(
@@ -128,19 +128,19 @@ public class WishlistServiceImpl implements WishlistService {
             );
 
             if (!updated) {
-                return JsonResponse.error(
+                return JsonResponseHandler.error(
                         "Wish not found or you are not its owner"
                 );
             }
 
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Wish updated successfully",
                     java.util.Collections.singletonMap("wishId", wishId)
             );
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error("Failed to update wish");
+            return JsonResponseHandler.error("Failed to update wish");
         }
     }
 
@@ -150,19 +150,19 @@ public class WishlistServiceImpl implements WishlistService {
             boolean deleted = wishlistDAO.deleteWish(userId, wishId);
 
             if (!deleted) {
-                return JsonResponse.error(
+                return JsonResponseHandler.error(
                         "Wish not found or you are not its owner"
                 );
             }
 
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Wish deleted successfully",
                     java.util.Collections.singletonMap("wishId", wishId)
             );
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error("Failed to delete wish");
+            return JsonResponseHandler.error("Failed to delete wish");
         }
     }
 
@@ -173,14 +173,14 @@ public class WishlistServiceImpl implements WishlistService {
                 keyword = "";
             }
 
-            return JsonResponse.success(
+            return JsonResponseHandler.success(
                     "Search completed successfully",
                     wishlistDAO.searchMyWishlist(userId, keyword.trim())
             );
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return JsonResponse.error("Failed to search wishlist");
+            return JsonResponseHandler.error("Failed to search wishlist");
         }
     }
 }
