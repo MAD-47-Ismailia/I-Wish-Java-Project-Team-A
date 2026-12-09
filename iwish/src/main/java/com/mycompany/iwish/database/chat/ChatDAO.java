@@ -1,10 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.iwish.database.chat;
-
-
 
 import com.mycompany.iwish.database.DatabaseConnection;
 import java.sql.Connection;
@@ -13,17 +7,16 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
- * @author ok
+ * All SQL the chat screen needs to show and send messages.
+ * This class only talks to the database: the rules (who may read, who may
+ * send) are checked by the caller (the chat handler).
  */
 public class ChatDAO {
-    
-    
+
     public static final String DIRECT = "DIRECT";
     public static final String GROUP = "GROUP";
 
@@ -178,7 +171,7 @@ public class ChatDAO {
         }
     }
 
-    // ------------------------------------------------------------ checks (used by ChatActions)
+    // ------------------------------------------------------------ checks (used by the handler)
 
     public boolean isParticipant(int conversationId, int userId) throws SQLException {
         return exists("SELECT 1 FROM Conversation_Participants WHERE conversation_id = ? AND user_id = ?",
@@ -189,22 +182,6 @@ public class ChatDAO {
     public boolean isGiftOwner(int conversationId, int userId) throws SQLException {
         return exists("SELECT 1 FROM Conversations c JOIN Wishes w ON w.wish_id = c.wish_id "
                 + "WHERE c.conversation_id = ? AND w.user_id = ?", conversationId, userId);
-    }
-
-    /* Accepted friendship in either direction. */
-    public boolean areFriends(int userA, int userB) throws SQLException {
-        String sql = "SELECT 1 FROM Friendships WHERE status = 'ACCEPTED' AND "
-                + "((requester_id = ? AND receiver_id = ?) OR (requester_id = ? AND receiver_id = ?))";
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, userA);
-            ps.setInt(2, userB);
-            ps.setInt(3, userB);
-            ps.setInt(4, userA);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        }
     }
 
     /* User ids of everyone in the conversation (to push a new message to them). */
@@ -223,119 +200,7 @@ public class ChatDAO {
         return ids;
     }
 
-    // ------------------------------------------------------------ create conversations
-
-    /* The direct conversation between two users, or null if there is none. */
-    public Integer findDirectConversation(int userA, int userB) throws SQLException {
-        String sql = "SELECT c.conversation_id FROM Conversations c "
-                + "JOIN Conversation_Participants p1 ON p1.conversation_id = c.conversation_id AND p1.user_id = ? "
-                + "JOIN Conversation_Participants p2 ON p2.conversation_id = c.conversation_id AND p2.user_id = ? "
-                + "WHERE c.type = 'DIRECT' LIMIT 1";
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, userA);
-            ps.setInt(2, userB);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : null;
-            }
-        }
-    }
-
-    /* Creates a direct conversation with both users (one transaction). Returns its id. */
-    public int createDirectConversation(int userA, int userB) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                int convId = insertConversation(con, null, DIRECT, null);
-                addParticipant(con, convId, userA);
-                addParticipant(con, convId, userB);
-                con.commit();
-                return convId;
-            } catch (SQLException e) {
-                con.rollback();
-                throw e;
-            }
-        }
-    }
-
-    /* The gift group of a wish, or null if nobody has contributed yet. */
-    public Integer findGiftGroup(int wishId) throws SQLException {
-        String sql = "SELECT conversation_id FROM Conversations WHERE wish_id = ? AND type = 'GROUP'";
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, wishId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : null;
-            }
-        }
-    }
-
-    /* Owner of a wish, or null if the wish doesn't exist. */
-    public Integer findWishOwner(int wishId) throws SQLException {
-        String sql = "SELECT user_id FROM Wishes WHERE wish_id = ?";
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, wishId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : null;
-            }
-        }
-    }
-
-    /* Creates the gift group with its first participant (one transaction). Returns its id. */
-    public int createGiftGroup(int wishId, String title, int firstParticipantId) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                int convId = insertConversation(con, wishId, GROUP, title);
-                addParticipant(con, convId, firstParticipantId);
-                con.commit();
-                return convId;
-            } catch (SQLException e) {
-                con.rollback();
-                throw e;
-            }
-        }
-    }
-
-    /* Adds a user to a conversation. Does nothing if he is already in. */
-    public void addParticipant(int conversationId, int userId) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-            addParticipant(con, conversationId, userId);
-        }
-    }
-
     // ------------------------------------------------------------ helpers
-
-    private int insertConversation(Connection con, Integer wishId, String type, String title)
-            throws SQLException {
-        String sql = "INSERT INTO Conversations (wish_id, type, title) VALUES (?, ?, ?)";
-        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            if (wishId == null) {
-                ps.setNull(1, Types.INTEGER);
-            } else {
-                ps.setInt(1, wishId);
-            }
-            ps.setString(2, type);
-            ps.setString(3, title);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
-                }
-            }
-            throw new SQLException("Conversation was inserted but no conversation_id was returned.");
-        }
-    }
-
-    private void addParticipant(Connection con, int conversationId, int userId) throws SQLException {
-        String sql = "INSERT IGNORE INTO Conversation_Participants (conversation_id, user_id) VALUES (?, ?)";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, conversationId);
-            ps.setInt(2, userId);
-            ps.executeUpdate();
-        }
-    }
 
     private boolean exists(String sql, int a, int b) throws SQLException {
         try (Connection con = DatabaseConnection.getConnection();

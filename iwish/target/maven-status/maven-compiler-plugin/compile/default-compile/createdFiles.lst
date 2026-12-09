@@ -1,1 +1,11 @@
+com/mycompany/iwish/database/notifications/NotificationDAO.class
+com/mycompany/iwish/database/DatabaseConnection.class
+com/mycompany/iwish/database/auth/User.class
+com/mycompany/iwish/database/chat/ConversationSummary.class
+com/mycompany/iwish/database/chat/ChatMessage.class
 module-info.class
+com/mycompany/iwish/database/chat/ChatDAO.class
+com/mycompany/iwish/database/chat/ChatDAOTest.class
+com/mycompany/iwish/database/notifications/Notification.class
+com/mycompany/iwish/database/chat/GiftInfo.class
+com/mycompany/iwish/database/auth/UserDAO.class
