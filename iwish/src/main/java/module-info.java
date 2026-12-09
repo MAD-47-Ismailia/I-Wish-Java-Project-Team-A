@@ -6,4 +6,5 @@ module com.mycompany.iwish {
     opens com.mycompany.iwish to javafx.fxml;
     exports com.mycompany.iwish;
     requires com.google.gson;
+    
 }

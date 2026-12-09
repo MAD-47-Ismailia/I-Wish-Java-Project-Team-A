@@ -1,5 +1,10 @@
-/Users/ok/Software Develpmemt/ITI/Java/Project/I-Wish-Java-Project-Team-A/iwish/src/main/java/com/mycompany/iwish/SecondaryController.java
-/Users/ok/Software Develpmemt/ITI/Java/Project/I-Wish-Java-Project-Team-A/iwish/src/main/java/com/mycompany/iwish/DatabaseConnection.java
-/Users/ok/Software Develpmemt/ITI/Java/Project/I-Wish-Java-Project-Team-A/iwish/src/main/java/com/mycompany/iwish/App.java
-/Users/ok/Software Develpmemt/ITI/Java/Project/I-Wish-Java-Project-Team-A/iwish/src/main/java/module-info.java
-/Users/ok/Software Develpmemt/ITI/Java/Project/I-Wish-Java-Project-Team-A/iwish/src/main/java/com/mycompany/iwish/PrimaryController.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/auth/UserDAO.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/PrimaryController.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/notifications/Notification.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/DatabaseConnection.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/notifications/NotificationDAO.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/SecondaryController.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/App.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/ServerController.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/com/mycompany/iwish/database/auth/User.java
+/Users/ghadaabdelrahman/Desktop/i-wish-clone/iwish/src/main/java/module-info.java
