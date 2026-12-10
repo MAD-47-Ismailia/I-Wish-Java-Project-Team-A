@@ -36,7 +36,6 @@ public class WishlistDAO {
         List<WishlistItem> items = new ArrayList<>();
 
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
-
             stmt.setInt(1, userId);
 
             try (ResultSet rs = stmt.executeQuery()) {
