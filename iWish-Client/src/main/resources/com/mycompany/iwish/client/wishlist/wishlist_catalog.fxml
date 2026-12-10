@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.StackPane?>
@@ -15,7 +16,7 @@
       <Label styleClass="iwish-label" text="A LITTLE INSPIRATION" />
       <Label styleClass="iwish-h2" text="Find your next little wish" />
       <Label styleClass="iwish-body-small" text="Thoughtful finds, ready to make your own." />
-      <TextField fx:id="searchField" onKeyPressed="#onSearchFieldKeyPressed" promptText="Search the catalog..." styleClass="iwish-text-area" />
+      <TextField fx:id="searchField" onKeyReleased="#onSearchFieldKeyReleased" promptText="Search the catalog..." styleClass="iwish-text-area" />
       <StackPane fx:id="resultsArea" VBox.vgrow="ALWAYS">
          <children>
             <ScrollPane fx:id="resultsScrollPane" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll-pane" vbarPolicy="AS_NEEDED">
@@ -28,6 +29,8 @@
                   <Button mnemonicParsing="false" onAction="#onClearSearch" styleClass="iwish-button-secondary" text="Clear search" />
                </children>
             </VBox>
+            <ProgressIndicator fx:id="loadingIndicator" managed="false" maxHeight="34.0" maxWidth="34.0" visible="false" />
+            <Label fx:id="errorLabel" managed="false" styleClass="iwish-error" text="" visible="false" wrapText="true" />
          </children>
       </StackPane>
    </children>

@@ -5,6 +5,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.Friendship.FriendHandler;
 import com.mycompany.iwish.database.auth.AuthHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandlerImpl;
 import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.logging.Level;
 
 /**
  * One RequestRouter instance belongs to one client connection (ClientHandler
@@ -44,6 +47,7 @@ public class RequestRouter {
 
     // Wishlist
     private final WishlistHandler wishlistHandler = new WishlistHandlerImpl();
+    private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
@@ -106,6 +110,21 @@ public class RequestRouter {
             case "GET_MY_WISHLIST":
                 return wishlistHandler.getMyWishlist(requireLogin());
 
+            case "GET_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.getAllCatalogItems();
+
+            case "GET_CATALOG_ITEM":
+                requireLogin();
+                return catalogHandler.getCatalogItemById(request.getInt("itemId"));
+
+            case "SEARCH_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.searchCatalog(request.getString("keyword"));
+
+            case "ADD_CATALOG_WISH":
+                return wishlistHandler.addCatalogWish(requireLogin(), request.getInt("itemId"));
+
             case "GET_FRIENDS":
                 return friendHandler.getFriendsPage(requireLogin());
 
@@ -144,6 +163,10 @@ public class RequestRouter {
 
             case "GET_CONTRIBUTIONS_BY_WISH":
                 return getContributionsByWish(request);
+
+            case "GET_TOTAL_CONTRIBUTIONS":
+                return JsonResponseHandler.success("Contribution total loaded.",
+                        contributionHandler.getTotalContributions(requireLogin(), request.getInt("wishId")));
 
             case "GET_MY_CONTRIBUTIONS":
                 return JsonResponseHandler.success(

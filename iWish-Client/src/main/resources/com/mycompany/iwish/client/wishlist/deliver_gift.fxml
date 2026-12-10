@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
@@ -11,7 +12,7 @@
 <VBox alignment="TOP_LEFT" prefHeight="586.0" prefWidth="620.0" spacing="12.0" styleClass="iwish-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.DeliverGiftController">
     <padding><Insets bottom="24.0" left="24.0" right="24.0" top="24.0" /></padding>
     <children>
-        <HBox alignment="CENTER_RIGHT"><children><Button mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" /></children></HBox>
+        <HBox alignment="CENTER_RIGHT"><children><Button fx:id="closeButton" mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" /></children></HBox>
         <Label styleClass="iwish-label" text="A SURPRISE, FROM YOUR PEOPLE" />
         <Label styleClass="iwish-h2" text="Deliver this gift" />
         <Label fx:id="recipientLine" styleClass="iwish-body-large" text="Send a little video and a personal note." />
@@ -34,7 +35,7 @@
                 <Label styleClass="iwish-body-large" text="Choose a short video to make their reveal special." wrapText="true" />
                 <HBox alignment="CENTER" spacing="8.0">
                     <children>
-                        <Button mnemonicParsing="false" onAction="#onBrowseVideo" styleClass="iwish-button-secondary" text="Browse videos" />
+                        <Button fx:id="browseButton" mnemonicParsing="false" onAction="#onBrowseVideo" styleClass="iwish-button-secondary" text="Browse videos" />
                         <Label fx:id="videoName" styleClass="iwish-body-small" text="No video selected" />
                     </children>
                 </HBox>
@@ -45,8 +46,9 @@
         <Label fx:id="validationMessage" managed="false" styleClass="iwish-error" text="" visible="false" />
         <HBox alignment="CENTER_RIGHT" spacing="8.0" VBox.vgrow="ALWAYS">
             <children>
-                <Button mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Cancel" />
-                <Button mnemonicParsing="false" onAction="#onSendGift" styleClass="iwish-button-primary" text="♧  Send Gift" />
+                <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Cancel" />
+                <ProgressIndicator fx:id="progressIndicator" maxHeight="18.0" maxWidth="18.0" managed="false" visible="false" />
+                <Button fx:id="sendButton" mnemonicParsing="false" onAction="#onSendGift" styleClass="iwish-button-primary" text="♧  Send Gift" />
             </children>
         </HBox>
     </children>

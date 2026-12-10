@@ -15,6 +15,10 @@ public final class WishlistApiException extends IOException {
     }
 
     public String getUserMessage() {
+        return getUserMessage("wishlist");
+    }
+
+    public String getUserMessage(String feature) {
         String message = serverMessage == null ? "" : serverMessage.trim();
         String lower = message.toLowerCase(java.util.Locale.ROOT);
         if (message.isEmpty() || lower.contains("invalid request format")
@@ -22,7 +26,7 @@ public final class WishlistApiException extends IOException {
                 || lower.contains("something went wrong") || lower.contains("sql")
                 || lower.startsWith("unknown action") || lower.startsWith("missing field")
                 || lower.startsWith("request data must") || lower.endsWith("must be a number.")) {
-            return "The server could not complete the wishlist request. Please try again.";
+            return "The server could not complete the " + feature + " request. Please try again.";
         }
         return message;
     }

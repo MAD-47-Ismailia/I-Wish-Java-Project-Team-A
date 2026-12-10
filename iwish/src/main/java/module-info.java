@@ -9,5 +9,7 @@ module com.mycompany.iwish {
 
     opens com.mycompany.iwish to javafx.fxml;
     opens com.mycompany.iwish.database.wishlist to com.google.gson;
+    opens com.mycompany.iwish.database.contributions to com.google.gson;
+    opens com.mycompany.iwish.database.item to com.google.gson;
     exports com.mycompany.iwish;
 }

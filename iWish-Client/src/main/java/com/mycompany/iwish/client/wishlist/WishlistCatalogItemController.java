@@ -13,15 +13,19 @@ import javafx.scene.shape.Rectangle;
 
 public class WishlistCatalogItemController {
 
-    @FXML 
+    @FXML
     private HBox row;
-    @FXML 
+    @FXML
     private ImageView imageView;
-    @FXML 
+    @FXML
     private Label nameLabel;
-    @FXML 
+    @FXML
     private Label priceLabel;
-    @FXML 
+    @FXML
+    private Label descriptionLabel;
+    @FXML
+    private Label productUrlLabel;
+    @FXML
     private Button chooseButton;
 
     private WishlistItemModel item;
@@ -41,6 +45,8 @@ public class WishlistCatalogItemController {
         imageView.setImage(item.getImage());
         nameLabel.setText(item.title == null ? "" : item.title);
         priceLabel.setText(item.getPrice());
+        descriptionLabel.setText(item.description == null ? "" : item.description);
+        productUrlLabel.setText(item.link == null || item.link.isBlank() ? "" : item.link);
     }
 
     @FXML
@@ -51,15 +57,18 @@ public class WishlistCatalogItemController {
     @FXML
     private void onRowClicked(MouseEvent event) {
         Node target = event.getTarget() instanceof Node ? (Node) event.getTarget() : null;
-        
+
         for (Node node = target; node != null && node != row; node = node.getParent()) {
-            if (node == chooseButton) return;
+            if (node == chooseButton) {
+                return;
+            }
         }
         selectItem();
     }
 
     private void selectItem() {
-        if (item != null && onSelect != null) 
+        if (item != null && onSelect != null) {
             onSelect.accept(item);
+        }
     }
 }

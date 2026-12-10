@@ -100,8 +100,9 @@ public class FriendWishCardController {
         contributorCount.setManaged(false);
         contributeButton.setVisible(!funded);
         contributeButton.setManaged(!funded);
-        deliverButton.setVisible(funded);
-        deliverButton.setManaged(funded);
+        boolean canDeliver = funded && !item.isDelivered();
+        deliverButton.setVisible(canDeliver);
+        deliverButton.setManaged(canDeliver);
     }
 
     @FXML
@@ -114,7 +115,7 @@ public class FriendWishCardController {
     @FXML
     private void onDeliver() {
         if (parent != null) {
-            parent.deliverWish(item, friend);
+            parent.deliverWish(item, friend, this::updateFundingState);
         }
     }
 

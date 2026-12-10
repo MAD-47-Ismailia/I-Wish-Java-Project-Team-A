@@ -356,21 +356,32 @@ public class WishlistController implements Initializable {
             Parent root = loader.load();
             Stage stage = createModal(root, 440, 512);
             ContributeWishController controller = loader.getController();
-            controller.setData(item, friend, amount -> {
-                if (item.addContribution(amount)) {
-                    if (onUpdated != null) {
-                        onUpdated.run();
-                    }
-                    showNotice(String.format(java.util.Locale.US, "EGP %.2f was added to %s’s gift.", amount, friend.name));
-                }
-            });
+            controller.setData(item, friend, amount
+                    -> ContributionApi.add(item.getBackendWishId(), amount).thenApply(result -> {
+                        Platform.runLater(() -> {
+                            if (result.total != null) {
+                                item.setTotalContributions(result.total.doubleValue());
+                            }
+                            item.setHasContributions(true);
+                            if (onUpdated != null) {
+                                onUpdated.run();
+                            }
+                            if (result.refreshError == null) {
+                                showNotice(String.format(java.util.Locale.US,
+                                        "EGP %s was added to %s’s gift.", amount.toPlainString(), friend.name));
+                            } else {
+                                showNotice("Your contribution was saved. Refresh the wishlist to see the updated total.");
+                            }
+                        });
+                        return result;
+                    }));
             stage.showAndWait();
         } catch (IOException ex) {
             showError("Could not open the contribution form.", ex);
         }
     }
 
-    void deliverWish(WishlistItemModel item, FriendModel friend) {
+    void deliverWish(WishlistItemModel item, FriendModel friend, Runnable onDelivered) {
         if (!item.isFullyFunded()) {
             return;
         }
@@ -379,8 +390,17 @@ public class WishlistController implements Initializable {
             Parent root = loader.load();
             Stage stage = createModal(root, 620, 586);
             DeliverGiftController controller = loader.getController();
-            controller.setData(item, friend, (File video, String message)
-                    -> showNotice("Your gift video for " + friend.name + " is ready to send."));
+            controller.setData(item, friend, (String message, String videoPath)
+                    -> GiftApi.deliver(item.getBackendWishId(), message, videoPath).thenApply(deliveryId -> {
+                        Platform.runLater(() -> {
+                            item.setDeliveryId(deliveryId > 0 ? deliveryId : null).setDelivered(true);
+                            if (onDelivered != null) {
+                                onDelivered.run();
+                            }
+                            showNotice("Your gift for " + friend.name + " was delivered.");
+                        });
+                        return deliveryId;
+                    }));
             stage.showAndWait();
         } catch (IOException ex) {
             showError("Could not open the gift delivery form.", ex);

@@ -94,6 +94,22 @@ public class WishlistHandlerImpl implements WishlistHandler {
     }
 
     @Override
+    public String addCatalogWish(int userId, int itemId) {
+        try {
+            if (itemId <= 0) return JsonResponseHandler.error("Catalog item not found.");
+            int wishId = wishlistDAO.addCatalogWish(userId, itemId);
+            if (wishId <= 0) {
+                return JsonResponseHandler.error("Catalog item is unavailable or already in your wishlist.");
+            }
+            return JsonResponseHandler.success("Catalog item added to your wishlist.",
+                    java.util.Collections.singletonMap("wishId", wishId));
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return JsonResponseHandler.error("Failed to add catalog item to wishlist.");
+        }
+    }
+
+    @Override
     public String updateWish(
             int userId,
             int wishId,
@@ -104,6 +120,15 @@ public class WishlistHandlerImpl implements WishlistHandler {
             String productUrl
     ) {
         try {
+            if (!wishlistDAO.ownsWish(userId, wishId)) {
+                return JsonResponseHandler.error("Wish not found or you are not its owner");
+            }
+            if (wishlistDAO.isCatalogWish(userId, wishId)) {
+                return JsonResponseHandler.error("Catalog wishes cannot be edited.");
+            }
+            if (wishlistDAO.hasContributions(wishId)) {
+                return JsonResponseHandler.error("A wish with contributions cannot be edited.");
+            }
             if (name == null || name.trim().isEmpty()) {
                 return JsonResponseHandler.error("Product name is required");
             }
@@ -124,7 +149,7 @@ public class WishlistHandlerImpl implements WishlistHandler {
 
             if (!updated) {
                 return JsonResponseHandler.error(
-                        "Wish not found or you are not its owner"
+                        "This wish can no longer be edited because its state changed."
                 );
             }
 
@@ -142,11 +167,17 @@ public class WishlistHandlerImpl implements WishlistHandler {
     @Override
     public String deleteWish(int userId, int wishId) {
         try {
+            if (!wishlistDAO.ownsWish(userId, wishId)) {
+                return JsonResponseHandler.error("Wish not found or you are not its owner");
+            }
+            if (wishlistDAO.hasContributions(wishId)) {
+                return JsonResponseHandler.error("A wish with contributions cannot be deleted.");
+            }
             boolean deleted = wishlistDAO.deleteWish(userId, wishId);
 
             if (!deleted) {
                 return JsonResponseHandler.error(
-                        "Wish not found or you are not its owner"
+                        "This wish can no longer be deleted because it has contributions."
                 );
             }
 

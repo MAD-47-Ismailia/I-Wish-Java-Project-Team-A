@@ -4,6 +4,8 @@
  */
 package com.mycompany.iwish.database.wishlist;
 
+import java.math.BigDecimal;
+
 /**
  *
  * @author engmg
@@ -18,9 +20,14 @@ public class WishlistItem {
     private String imagePath;
     private String productUrl;
     private String status;
+    private boolean catalogItem;
+    private boolean hasContributions;
+    private boolean hasGiftDelivery;
+    private Integer deliveryId;
+    private String videoPath;
 
     // Will be populated only when retrieving a friend's wishlist.
-    private Double totalContributions;
+    private BigDecimal totalContributions;
 
     public WishlistItem() {
     }
@@ -89,11 +96,51 @@ public class WishlistItem {
         this.status = status;
     }
 
-    public double getTotalContributions() {
-        return totalContributions == null ? 0.0 : totalContributions;
+    public boolean isCatalogItem() {
+        return catalogItem;
     }
 
-    public void setTotalContributions(double totalContributions) {
+    public void setCatalogItem(boolean catalogItem) {
+        this.catalogItem = catalogItem;
+    }
+
+    public boolean hasContributions() {
+        return hasContributions;
+    }
+
+    public void setHasContributions(boolean hasContributions) {
+        this.hasContributions = hasContributions;
+    }
+
+    public boolean isHasGiftDelivery() {
+        return hasGiftDelivery;
+    }
+
+    public void setHasGiftDelivery(boolean hasGiftDelivery) {
+        this.hasGiftDelivery = hasGiftDelivery;
+    }
+
+    public Integer getDeliveryId() {
+        return deliveryId;
+    }
+
+    public void setDeliveryId(Integer deliveryId) {
+        this.deliveryId = deliveryId;
+    }
+
+    public String getVideoPath() {
+        return videoPath;
+    }
+
+    public void setVideoPath(String videoPath) {
+        this.videoPath = videoPath;
+    }
+
+    public BigDecimal getTotalContributions() {
+        return totalContributions == null ? BigDecimal.ZERO : totalContributions;
+    }
+
+    public void setTotalContributions(BigDecimal totalContributions) {
         this.totalContributions = totalContributions;
     }
 }

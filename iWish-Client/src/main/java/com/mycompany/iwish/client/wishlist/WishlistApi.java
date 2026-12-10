@@ -30,7 +30,7 @@ public final class WishlistApi {
     }
 
     public static CompletableFuture<List<WishlistItemModel>> getMyWishlist() {
-        return async(() -> readWishes(request("GET_MY_WISHLIST", null), false));
+        return async(() -> readWishes(request("GET_MY_WISHLIST", null), false, true));
     }
 
     public static CompletableFuture<List<FriendModel>> getFriends() {
@@ -51,11 +51,28 @@ public final class WishlistApi {
         });
     }
 
+    public static CompletableFuture<List<WishlistItemModel>> getCatalogItems() {
+        return async(() -> readCatalogItems(request("GET_CATALOG_ITEMS", null)));
+    }
+
+    public static CompletableFuture<WishlistItemModel> getCatalogItem(int itemId) {
+        return async(() -> readCatalogItem(request("GET_CATALOG_ITEM",
+                java.util.Collections.singletonMap("itemId", itemId))));
+    }
+
+    public static CompletableFuture<List<WishlistItemModel>> searchCatalog(String keyword) {
+        return async(() -> {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("keyword", keyword == null ? "" : keyword);
+            return readCatalogItems(request("SEARCH_CATALOG_ITEMS", data));
+        });
+    }
+
     public static CompletableFuture<List<WishlistItemModel>> getFriendWishlist(FriendModel friend) {
         return async(() -> {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("friendId", friend.getUserId());
-            return readWishes(request("GET_FRIEND_WISHLIST", data), true);
+            return readWishes(request("GET_FRIEND_WISHLIST", data), true, false);
         });
     }
 
@@ -63,12 +80,17 @@ public final class WishlistApi {
         return async(() -> {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("keyword", keyword == null ? "" : keyword);
-            return readWishes(request("SEARCH_MY_WISHLIST", data), false);
+            return readWishes(request("SEARCH_MY_WISHLIST", data), false, true);
         });
     }
 
     public static CompletableFuture<Void> addWish(WishlistItemModel item) {
         return async(() -> {
+            if (item.getCatalogItemId() > 0) {
+                request("ADD_CATALOG_WISH",
+                        java.util.Collections.singletonMap("itemId", item.getCatalogItemId()));
+                return null;
+            }
             request("ADD_WISH", wishData(item, false));
             return null;
         });
@@ -116,7 +138,8 @@ public final class WishlistApi {
         return root;
     }
 
-    private static List<WishlistItemModel> readWishes(JsonObject root, boolean includeTotals) {
+    private static List<WishlistItemModel> readWishes(
+            JsonObject root, boolean includeTotals, boolean includeGiftVideo) {
         JsonElement data = root.get("data");
         List<WishlistItemModel> items = new ArrayList<>();
         if (data == null || data.isJsonNull() || !data.isJsonArray()) {
@@ -134,7 +157,11 @@ public final class WishlistApi {
                     string(wish, "description", ""),
                     decimal(wish, "price", 0))
                     .setBackendWishId(integer(wish, "wishId", 0))
-                    .setDelivered("DELIVERED".equalsIgnoreCase(string(wish, "status", "")));
+                    .setCatalogItem(bool(wish, "catalogItem", false))
+                    .setHasContributions(bool(wish, "hasContributions", false))
+                    .setDeliveryId(nullableInteger(wish, "deliveryId"))
+                    .setGiftVideoPath(includeGiftVideo ? string(wish, "videoPath", null) : null)
+                    .setDelivered(bool(wish, "hasGiftDelivery", false));
             item.link = string(wish, "productUrl", "");
             if (includeTotals && wish.has("totalContributions")
                     && !wish.get("totalContributions").isJsonNull()) {
@@ -143,6 +170,34 @@ public final class WishlistApi {
             items.add(item);
         }
         return items;
+    }
+
+    private static List<WishlistItemModel> readCatalogItems(JsonObject root) {
+        JsonElement data = root.get("data");
+        List<WishlistItemModel> items = new ArrayList<>();
+        if (data == null || !data.isJsonArray()) {
+            return items;
+        }
+        for (JsonElement element : data.getAsJsonArray()) {
+            if (element.isJsonObject()) {
+                items.add(mapCatalogItem(element.getAsJsonObject()));
+            }
+        }
+        return items;
+    }
+
+    private static WishlistItemModel readCatalogItem(JsonObject root) {
+        JsonElement data = root.get("data");
+        return data == null || !data.isJsonObject() ? null : mapCatalogItem(data.getAsJsonObject());
+    }
+
+    private static WishlistItemModel mapCatalogItem(JsonObject item) {
+        WishlistItemModel model = new WishlistItemModel(
+                string(item, "imagePath", null), string(item, "name", ""),
+                string(item, "description", ""), decimal(item, "price", 0))
+                .setCatalogItemId(integer(item, "itemId", 0));
+        model.link = string(item, "productUrl", "");
+        return model;
     }
 
     private static String string(JsonObject object, String key, String fallback) {
@@ -154,6 +209,22 @@ public final class WishlistApi {
         try {
             return !object.has(key) || object.get(key).isJsonNull()
                     ? fallback : object.get(key).getAsInt();
+        } catch (RuntimeException ex) {
+            return fallback;
+        }
+    }
+
+    private static Integer nullableInteger(JsonObject object, String key) {
+        try {
+            return !object.has(key) || object.get(key).isJsonNull() ? null : object.get(key).getAsInt();
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private static boolean bool(JsonObject object, String key, boolean fallback) {
+        try {
+            return !object.has(key) || object.get(key).isJsonNull() ? fallback : object.get(key).getAsBoolean();
         } catch (RuntimeException ex) {
             return fallback;
         }

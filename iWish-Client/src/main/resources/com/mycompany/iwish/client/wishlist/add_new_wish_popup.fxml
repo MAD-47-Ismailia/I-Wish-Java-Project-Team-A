@@ -37,6 +37,7 @@
          </VBox.margin>
       </Label>
       <Button mnemonicParsing="false" onAction="#onBrowseCatalog" styleClass="iwish-button-outline" text="Browse thoughtful finds" />
+      <Button fx:id="clearCatalogSelectionBtn" managed="false" mnemonicParsing="false" onAction="#onUseCustomItem" styleClass="iwish-button-outline" text="Use these details as a custom wish" visible="false" />
       <StackPane fx:id="productImgArea" onMouseClicked="#onProductImgAreaMouseClicked" prefHeight="124.0" prefWidth="449.0" styleClass="iwish-text-area">
          <VBox.margin>
             <Insets top="12.0" />

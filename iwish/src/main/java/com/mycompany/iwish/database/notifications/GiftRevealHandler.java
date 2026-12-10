@@ -8,9 +8,6 @@ package com.mycompany.iwish.database.notifications;
  *
  * @author ghadaabdelrahman
  */
-
-import com.mycompany.iwish.database.notifications.NotificationService;
-import com.mycompany.iwish.database.notifications.NotificationType;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 
 import java.math.BigDecimal;
@@ -52,6 +49,12 @@ public class GiftRevealHandler {
             }
             if (wish.ownerId == userId) {
                 return JsonResponseHandler.error("You cannot send a gift for your own wish.");
+            }
+            if (!giftRevealDAO.areAcceptedFriends(userId, wish.ownerId)) {
+                return JsonResponseHandler.error("You can deliver a gift only for an accepted friend's wish.");
+            }
+            if (giftRevealDAO.hasDelivery(wishId)) {
+                return JsonResponseHandler.error("A gift has already been delivered for this wish.");
             }
             if (!giftRevealDAO.hasContributed(userId, wishId)) {
                 return JsonResponseHandler.error("Only a contributor can press Gift This.");

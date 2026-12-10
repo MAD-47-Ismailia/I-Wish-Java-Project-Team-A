@@ -19,6 +19,9 @@ public class WishlistItemModel {
     private boolean archived;
     private boolean delivered;
     private boolean hasContributions;
+    private boolean catalogItem;
+    private Integer deliveryId;
+    private String giftVideoPath;
     public String title;
     public String description;
     public String link = "";
@@ -27,6 +30,7 @@ public class WishlistItemModel {
     private double contributedAmount;
     private int contributorCount;
     private int backendWishId;
+    private int catalogItemId;
 
     public WishlistItemModel(String imgPath, String title, String description, double price) {
         this.imgPath = imgPath;
@@ -52,13 +56,53 @@ public class WishlistItemModel {
         return this;
     }
 
+    public int getCatalogItemId() {
+        return catalogItemId;
+    }
+
+    public WishlistItemModel setCatalogItemId(int catalogItemId) {
+        this.catalogItemId = catalogItemId;
+        this.catalogItem = catalogItemId > 0;
+        return this;
+    }
+
     /**
      * Stores the backend total without capping it to the wish price.
      */
     public WishlistItemModel setTotalContributions(double amount) {
         contributedAmount = Math.max(0, amount);
-        hasContributions = contributedAmount > 0;
         return this;
+    }
+
+    public boolean isCatalogItem() {
+        return catalogItem;
+    }
+
+    public WishlistItemModel setCatalogItem(boolean catalogItem) {
+        this.catalogItem = catalogItem;
+        return this;
+    }
+
+    public Integer getDeliveryId() {
+        return deliveryId;
+    }
+
+    public WishlistItemModel setDeliveryId(Integer deliveryId) {
+        this.deliveryId = deliveryId;
+        return this;
+    }
+
+    public String getGiftVideoPath() {
+        return giftVideoPath;
+    }
+
+    public WishlistItemModel setGiftVideoPath(String path) {
+        this.giftVideoPath = path;
+        return this;
+    }
+
+    public boolean hasGiftVideo() {
+        return giftVideoPath != null && !giftVideoPath.trim().isEmpty();
     }
 
     public boolean isArchived() {
