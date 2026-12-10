@@ -14,13 +14,13 @@ import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import java.util.function.Consumer;
 import javafx.scene.input.MouseEvent;
+
 /**
  * FXML Controller class
  *
  * @author engmg
  */
 public class Friends_wishlists_itemController implements Initializable {
-
 
     @FXML
     private ImageView friendImg;
@@ -30,28 +30,30 @@ public class Friends_wishlists_itemController implements Initializable {
     private Label friendWhishesNumber;
     private FriendModel friend;
     private Consumer<FriendModel> onOpen;
+
     /**
      * Initializes the controller class.
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         // TODO
-    }    
-    
-    public void setItem(FriendModel friend){
+    }
+
+    public void setItem(FriendModel friend) {
         this.friend = friend;
         friendImg.setImage(friend.getImage());
         friendName.setText(friend.name);
-        friendWhishesNumber.setText(String.valueOf(friend.wishes.size()));
+        friendWhishesNumber.setText(String.valueOf(friend.noWishes));
     }
 
-    public void setOnOpen(Consumer<FriendModel> onOpen) { 
-        this.onOpen = onOpen; 
+    public void setOnOpen(Consumer<FriendModel> onOpen) {
+        this.onOpen = onOpen;
     }
 
-    @FXML 
-    private void openFriend(MouseEvent event) { 
-        if (onOpen != null && friend != null) 
-            onOpen.accept(friend); 
+    @FXML
+    private void openFriend(MouseEvent event) {
+        if (onOpen != null && friend != null) {
+            onOpen.accept(friend);
+        }
     }
 }

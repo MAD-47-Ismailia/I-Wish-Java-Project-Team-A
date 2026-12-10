@@ -278,14 +278,17 @@
 
 /* DIALOGS */
 .iwish-dialog {
-    -fx-background-color: -iwish-surface;
+    -fx-background-color: #FFFFFF;
     -fx-background-radius: 24px;
     -fx-border-radius: 24px;
-    -fx-border-color: -iwish-border;
+    -fx-border-color: #E7DDF8;
     -fx-border-width: 1px;
     -fx-padding: 24px;
     -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.16), 64, 0, 0, 24);
 }
+.iwish-dialog .label { -fx-text-fill: #3C2F52; -fx-font-family: "Arial"; -fx-font-size: 13px; }
+.iwish-dialog .button { -fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52; -fx-background-radius: 999px; -fx-padding: 8px 20px; }
+.iwish-loading .indicator { -fx-progress-color: -iwish-accent; }
 
 /* WISHLIST SCROLL AREA */
 

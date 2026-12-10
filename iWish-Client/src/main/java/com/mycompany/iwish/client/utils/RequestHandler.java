@@ -27,8 +27,8 @@ import java.util.Map;
  *
  * @author engmg
  */
-public class RequestHandler implements AutoCloseable{
-    
+public class RequestHandler implements AutoCloseable {
+
     private final Socket socket;
     private final BufferedReader reader;
     private final PrintWriter writer;
@@ -55,34 +55,34 @@ public class RequestHandler implements AutoCloseable{
                         LocalDateTime.class,
                         new TypeAdapter<LocalDateTime>() {
 
-                            @Override
-                            public void write(
-                                    JsonWriter out,
-                                    LocalDateTime value
-                            ) throws IOException {
+                    @Override
+                    public void write(
+                            JsonWriter out,
+                            LocalDateTime value
+                    ) throws IOException {
 
-                                if (value == null) {
-                                    out.nullValue();
-                                } else {
-                                    out.value(value.toString());
-                                }
-                            }
-
-                            @Override
-                            public LocalDateTime read(
-                                    JsonReader in
-                            ) throws IOException {
-
-                                if (in.peek() == JsonToken.NULL) {
-                                    in.nextNull();
-                                    return null;
-                                }
-
-                                return LocalDateTime.parse(
-                                        in.nextString()
-                                );
-                            }
+                        if (value == null) {
+                            out.nullValue();
+                        } else {
+                            out.value(value.toString());
                         }
+                    }
+
+                    @Override
+                    public LocalDateTime read(
+                            JsonReader in
+                    ) throws IOException {
+
+                        if (in.peek() == JsonToken.NULL) {
+                            in.nextNull();
+                            return null;
+                        }
+
+                        return LocalDateTime.parse(
+                                in.nextString()
+                        );
+                    }
+                }
                 )
                 .create();
     }
@@ -100,7 +100,9 @@ public class RequestHandler implements AutoCloseable{
         Map<String, Object> request = new LinkedHashMap<>();
 
         request.put("action", action);
-        request.put("data", data);
+        // Gson omits null Map values by default. Always send the protocol's
+        // data object, using {} for actions that do not need request fields.
+        request.put("data", data == null ? new LinkedHashMap<String, Object>() : data);
 
         String jsonRequest = gson.toJson(request);
 

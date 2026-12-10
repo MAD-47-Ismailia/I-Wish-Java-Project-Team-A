@@ -2,6 +2,7 @@ module com.mycompany.iwish.client {
     requires javafx.controls;
     requires javafx.fxml;
     requires java.base;
+    requires java.logging;
     requires com.google.gson;
 
     opens com.mycompany.iwish.client to javafx.fxml;

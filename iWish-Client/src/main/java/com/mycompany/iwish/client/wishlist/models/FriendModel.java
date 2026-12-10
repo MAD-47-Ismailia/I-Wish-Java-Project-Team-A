@@ -32,6 +32,10 @@ public class FriendModel {
     }
 
     public String getId() { return id; }
+
+    public int getUserId() {
+        return Integer.parseInt(id);
+    }
     
     public void setImgPath(String imgPath){
         this.imgPath = imgPath;

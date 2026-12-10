@@ -32,9 +32,14 @@ public class Request {
             throw new IllegalArgumentException("Missing action.");
         }
 
-        JsonObject data = (root.has("data") && root.get("data").isJsonObject())
-                ? root.getAsJsonObject("data")
-                : new JsonObject();
+        JsonObject data;
+        if (!root.has("data") || root.get("data").isJsonNull()) {
+            data = new JsonObject();
+        } else if (root.get("data").isJsonObject()) {
+            data = root.getAsJsonObject("data");
+        } else {
+            throw new IllegalArgumentException("Request data must be a JSON object.");
+        }
 
         return new Request(action, data);
     }
@@ -48,6 +53,19 @@ public class Request {
         requireField(key);
         try {
             return data.get(key).getAsInt();
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(key + " must be a number.");
+        }
+    }
+
+    public double getDouble(String key) {
+        requireField(key);
+        try {
+            double value = data.get(key).getAsDouble();
+            if (!Double.isFinite(value)) {
+                throw new NumberFormatException();
+            }
+            return value;
         } catch (RuntimeException e) {
             throw new IllegalArgumentException(key + " must be a number.");
         }

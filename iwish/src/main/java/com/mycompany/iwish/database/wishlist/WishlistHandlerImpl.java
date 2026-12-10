@@ -4,10 +4,10 @@
  */
 package com.mycompany.iwish.database.wishlist;
 
-import com.mycompany.iwish.database.wishlist.WishlistDAO;
 import com.mycompany.iwish.utils.JsonResponseHandler;
+import com.mycompany.iwish.database.Friendship.FriendshipDAO;
 import java.sql.SQLException;
-import com.mycompany.iwish.database.wishlist.WishlistHandler;
+import java.util.List;
 
 /**
  *
@@ -16,6 +16,7 @@ import com.mycompany.iwish.database.wishlist.WishlistHandler;
 public class WishlistHandlerImpl implements WishlistHandler {
 
     private final WishlistDAO wishlistDAO;
+    private final FriendshipDAO friendshipDAO = new FriendshipDAO();
 
     public WishlistHandlerImpl() {
         this.wishlistDAO = new WishlistDAO();
@@ -24,12 +25,12 @@ public class WishlistHandlerImpl implements WishlistHandler {
     @Override
     public String getMyWishlist(int userId) {
         try {
-            return JsonResponseHandler.success(
-                    "Wishlist retrieved successfully",
-                    wishlistDAO.getMyWishlist(userId)
-            );
+            List<WishlistItem> wishes = wishlistDAO.getMyWishlist(userId);
+            String response = JsonResponseHandler.success("Wishlist retrieved successfully", wishes);
+            return response;
         } catch (SQLException e) {
-            e.printStackTrace();
+            return JsonResponseHandler.error("Failed to retrieve wishlist");
+        } catch (RuntimeException e) {
             return JsonResponseHandler.error("Failed to retrieve wishlist");
         }
     }
@@ -37,15 +38,9 @@ public class WishlistHandlerImpl implements WishlistHandler {
     @Override
     public String getFriendWishlist(int userId, int friendId) {
         try {
-            if (userId == friendId) {
-                return JsonResponseHandler.error("Invalid friend ID");
+            if (friendId <= 0 || userId == friendId || !friendshipDAO.areFriends(userId, friendId)) {
+                return JsonResponseHandler.error("You are not allowed to view this wishlist.");
             }
-
-          /*  if (!friendshipDAO.areFriends(userId, friendId)) {
-                return JsonResponse.error(
-                        "You are not allowed to view this wishlist"
-                );
-            }*/
 
             return JsonResponseHandler.success(
                     "Friend wishlist retrieved successfully",

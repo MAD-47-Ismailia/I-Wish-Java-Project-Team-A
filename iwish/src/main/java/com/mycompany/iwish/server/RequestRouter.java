@@ -9,6 +9,8 @@ import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
 import com.mycompany.iwish.database.notifications.NotificationHandler;
+import com.mycompany.iwish.database.wishlist.WishlistHandler;
+import com.mycompany.iwish.database.wishlist.WishlistHandlerImpl;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 
 import java.math.BigDecimal;
@@ -20,8 +22,8 @@ import java.util.Map;
 
 /**
  * One RequestRouter instance belongs to one client connection (ClientHandler
- * creates its own). sessionUserId holds the logged-in user for that
- * connection, set by LOGIN/REGISTER and never taken from the request JSON.
+ * creates its own). sessionUserId holds the logged-in user for that connection,
+ * set by LOGIN/REGISTER and never taken from the request JSON.
  */
 public class RequestRouter {
 
@@ -40,6 +42,9 @@ public class RequestRouter {
     // Gift This and Gift Reveal
     private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
 
+    // Wishlist
+    private final WishlistHandler wishlistHandler = new WishlistHandlerImpl();
+
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
 
@@ -48,15 +53,13 @@ public class RequestRouter {
         try {
             Request request = Request.parse(line);
             return dispatch(request);
-
         } catch (JsonParseException e) {
             return JsonResponseHandler.error("Invalid request format.");
-
         } catch (IllegalArgumentException | IllegalStateException e) {
             return JsonResponseHandler.error(e.getMessage());
-
         } catch (SQLException e) {
-            e.printStackTrace();
+            return JsonResponseHandler.error("Something went wrong. Please try again.");
+        } catch (RuntimeException e) {
             return JsonResponseHandler.error("Something went wrong. Please try again.");
         }
     }
@@ -99,6 +102,36 @@ public class RequestRouter {
                         requireLogin(),
                         request.getString("email"));
 
+            // ---------- Wishlist ----------
+            case "GET_MY_WISHLIST":
+                return wishlistHandler.getMyWishlist(requireLogin());
+
+            case "GET_FRIENDS":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "GET_FRIEND_WISHLIST":
+                return wishlistHandler.getFriendWishlist(
+                        requireLogin(), request.getInt("friendId"));
+
+            case "SEARCH_MY_WISHLIST":
+                return wishlistHandler.searchMyWishlist(
+                        requireLogin(), request.getString("keyword"));
+
+            case "ADD_WISH":
+                return wishlistHandler.addWish(requireLogin(),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "UPDATE_WISH":
+                return wishlistHandler.updateWish(requireLogin(), request.getInt("wishId"),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "DELETE_WISH":
+                return wishlistHandler.deleteWish(requireLogin(), request.getInt("wishId"));
+
             // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":
                 return addContribution(request);
@@ -136,7 +169,6 @@ public class RequestRouter {
     }
 
     // ---------- Auth helpers ----------
-
     private String register(Request request) {
         String fullName = request.getString("fullName");
         String email = request.getString("email");
@@ -191,7 +223,6 @@ public class RequestRouter {
     }
 
     // ---------- Contribution helpers ----------
-
     private String addContribution(Request request) throws SQLException {
         int contributionId = contributionHandler.addContribution(
                 requireLogin(),

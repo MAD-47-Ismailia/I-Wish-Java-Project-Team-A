@@ -20,7 +20,7 @@ public class WishlistItem {
     private String status;
 
     // Will be populated only when retrieving a friend's wishlist.
-    private double totalContributions;
+    private Double totalContributions;
 
     public WishlistItem() {
     }
@@ -90,7 +90,7 @@ public class WishlistItem {
     }
 
     public double getTotalContributions() {
-        return totalContributions;
+        return totalContributions == null ? 0.0 : totalContributions;
     }
 
     public void setTotalContributions(double totalContributions) {

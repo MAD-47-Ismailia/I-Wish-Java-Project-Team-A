@@ -13,7 +13,6 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Vector;
 
-
 public class ClientHandler extends Thread {
 
     // every connected client (will be used later to push messages to other users)
@@ -46,29 +45,33 @@ public class ClientHandler extends Thread {
         try {
             String line;
             while ((line = reader.readLine()) != null) {
-                send(handle(line));
+                String response = handle(line);
+                send(response);
             }
         } catch (IOException ex) {
-            System.out.println("Client lost: " + ex.getMessage());
         } finally {
             clients.remove(this);
             System.out.println("Client disconnected: " + socket.getRemoteSocketAddress());
             try {
                 socket.close();
-            } catch (IOException ignored) { }
+            } catch (IOException ignored) {
+            }
         }
     }
 
     /**
-     * Takes one request line (JSON) and returns one response line (JSON).
-     * The RequestRouter decides which feature handler runs.
+     * Takes one request line (JSON) and returns one response line (JSON). The
+     * RequestRouter decides which feature handler runs.
      */
     String handle(String line) {
         return router.route(line);
     }
 
     /* Synchronized so two threads never write into the same line. */
-    synchronized void send(String message) {
+    synchronized void send(String message) throws IOException {
         writer.println(message);
+        if (writer.checkError()) {
+            throw new IOException("Could not send the TCP response");
+        }
     }
 }
