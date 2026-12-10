@@ -10,6 +10,13 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.Session;
+import com.mycompany.iwish.client.utils.SocketManager;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class SignUpController {
 
@@ -34,24 +41,55 @@ public class SignUpController {
     }
 
     @FXML
-    private void onCreateAccount() {
-        String error = validate();
-        if (error != null) {
-            showError(error);
+private void onCreateAccount() {
+    String error = validate();
+    if (error != null) {
+        showError(error);
+        return;
+    }
+    hideError();
+
+    String fullName = fullNameField.getText().trim();
+    String email = emailField.getText().trim();
+    String password = passwordField.getText();
+    LocalDate birthday = birthdayPicker.getValue();
+
+    createAccountButton.setDisable(true);
+
+    try {
+        SocketManager.getInstance().connect();
+        RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("fullName", fullName);
+        data.put("email", email);
+        data.put("password", password);
+        data.put("birthdate", birthday.toString()); // yyyy-MM-dd, matches RequestRouter
+
+        String responseJson = requestHandler.sendRequest("REGISTER", data);
+        JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+        boolean success = response.get("success").getAsBoolean();
+        if (!success) {
+            showError(response.get("message").getAsString());
             return;
         }
-        hideError();
 
-        // TODO (next week): send REGISTER request to the server.
-        System.out.println("Sign up OK: " + fullNameField.getText().trim()
-                + " / " + emailField.getText().trim());
-        try {
-            App.setRoot("home");
-        } catch (IOException e) {
-            showError("Could not open the dashboard.");
-            e.printStackTrace();
-        }
+        JsonObject userData = response.getAsJsonObject("data");
+        Session.set(
+                userData.get("userId").getAsInt(),
+                userData.get("fullName").getAsString(),
+                userData.get("email").getAsString());
+
+        App.setRoot("home");
+
+    } catch (Exception e) {
+        showError("Could not connect to the server. Please try again.");
+        e.printStackTrace();
+    } finally {
+        createAccountButton.setDisable(false);
     }
+}
 
     @FXML
     private void onGoToLogin() {

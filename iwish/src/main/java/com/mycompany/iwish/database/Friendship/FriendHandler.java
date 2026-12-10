@@ -9,8 +9,6 @@ package com.mycompany.iwish.database.Friendship;
  * @author COMPUMARTS
  */
 
-
-
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -18,10 +16,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.mycompany.iwish.database.notifications.NotificationService;
+import com.mycompany.iwish.database.notifications.NotificationType;
 
 public class FriendHandler {
 
     private final FriendshipDAO friendshipDAO;
+
+    // Creates notifications (friend request, etc.)
+    private final NotificationService notificationService = new NotificationService();
 
     public FriendHandler() {
         this(new FriendshipDAO());
@@ -74,6 +77,16 @@ public class FriendHandler {
             if (!friendshipDAO.insert(new Friendship(myId, friendId, "PENDING", null))) {
                 return serverError();
             }
+
+            // Notify the receiver about the new request.
+            // The request is already saved, so a notification failure does not cancel it.
+            String senderName = friendshipDAO.getUserName(myId);
+            notificationService.create(
+                    friendId,
+                    null,
+                    NotificationType.FRIEND_REQUEST,
+                    senderName + " sent you a friend request.");
+
             return JsonResponseHandler.success("Request sent.", null);
         } catch (SQLIntegrityConstraintViolationException e) {
             return alreadyExists();

@@ -13,14 +13,14 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Vector;
 
-/**
- *
- * @author ok
- */
+
 public class ClientHandler extends Thread {
 
     // every connected client (will be used later to push messages to other users)
     static Vector<ClientHandler> clients = new Vector<ClientHandler>();
+
+    // routes each request line to the right feature handler
+    private final RequestRouter router = new RequestRouter();
 
     Socket socket;
     BufferedReader reader;
@@ -60,12 +60,11 @@ public class ClientHandler extends Thread {
     }
 
     /**
-     * THE ONLY METHOD TO CHANGE: takes one request line, returns one response line.
-     * For now it sends the same line back.
-     * Example later:  return chatHandler.process(line);
+     * Takes one request line (JSON) and returns one response line (JSON).
+     * The RequestRouter decides which feature handler runs.
      */
     String handle(String line) {
-        return line;
+        return router.route(line);
     }
 
     /* Synchronized so two threads never write into the same line. */

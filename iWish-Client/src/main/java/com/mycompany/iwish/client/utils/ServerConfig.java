@@ -10,7 +10,7 @@ package com.mycompany.iwish.client.utils;
  */
 public class ServerConfig {
     // IP address of the PC running the server
-    public static final String SERVER_HOST = "10.178.240.53";
+    public static final String SERVER_HOST = "127.0.0.1";
 
     // Must match Server.PORT
     public static final int SERVER_PORT = 5005;

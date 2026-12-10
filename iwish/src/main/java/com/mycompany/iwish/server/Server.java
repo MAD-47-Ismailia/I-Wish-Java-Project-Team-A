@@ -16,7 +16,6 @@ public class Server {
     private ServerSocket serverSocket;
     private final Set<Socket> sockets = new HashSet<>();
 
-    // Opens the server and accepts clients in the background.
     public synchronized void start(Consumer<String> logger)
             throws IOException {
 
@@ -31,7 +30,7 @@ public class Server {
         if (serverSocket != null && !serverSocket.isClosed()) {
             throw new IllegalStateException("Server is already running");
         }
-
+        
         ServerSocket listening = new ServerSocket(port);
         serverSocket = listening;
 

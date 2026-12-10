@@ -1,6 +1,11 @@
 package com.mycompany.iwish.client.settings;
 
 import com.mycompany.iwish.client.App;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.Session;
+import com.mycompany.iwish.client.utils.SocketManager;
 import dashboard.SidebarController;
 import java.io.File;
 import javafx.fxml.FXML;
@@ -48,18 +53,27 @@ public class SettingsController {
 
     @FXML private SidebarController sidebarController;
 
-    // Dummy data. TODO: replace with the logged-in user from the server
-    private String fullName = "Jamie Rivera";
-    private String bio = "Collector of little moments and very good books.";
-    private String email = "jamie.rivera@example.com";
-    private String currentPassword = "password1";   // TODO: the server checks this, not the client
+    // fullName and email come from Session, set after login. bio is not sent by
+    // LOGIN/REGISTER yet, so it stays blank until a real profile endpoint exists.
+    private String fullName;
+    private String bio = "";
+    private String email;
+    private String currentPassword;   // only used locally by the dialog below; the server checks the real one
     private File savedPhoto;                        // TODO: later this comes from the database
     private File chosenPhoto;                       // picked inside the dialog, not saved yet
 
     @FXML
     private void initialize() {
         sidebarController.setActive("settings");
-        sidebarController.setNotificationCount(2);
+
+        fullName = Session.getFullName();
+        email = Session.getEmail();
+
+        nameField.setText(fullName);
+        bioField.setText(bio);
+        emailLabel.setText(email);
+        updateAvatar();
+
         // Don't let a tab be un-selected by clicking it twice
         menuGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null && old != null) {
@@ -67,15 +81,42 @@ public class SettingsController {
             }
         });
 
-        nameField.setText(fullName);
-        bioField.setText(bio);
-        emailLabel.setText(email);
-        updateAvatar();
+        loadUnreadCount();
+    }
+
+    // Fetches the real unread notifications count from the server
+    private void loadUnreadCount() {
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            String responseJson = requestHandler.sendRequest("GET_UNREAD_COUNT", null);
+            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+            if (response.get("success").getAsBoolean()) {
+                int count = response.getAsJsonObject("data").get("unreadCount").getAsInt();
+                sidebarController.setNotificationCount(count);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            // Keep the sidebar as it was rather than show a wrong number
+        }
     }
 
     @FXML
     private void onSignOut() {
-        // TODO: clear the session, then go to the login screen
+        // Tell the server to forget this connection's session
+        try {
+            if (SocketManager.getInstance().isConnected()) {
+                SocketManager.getInstance().getRequestHandler().sendRequest("LOGOUT", null);
+            }
+        } catch (Exception e) {
+            // Even if this fails, we still close the connection below and go to the login screen
+            e.printStackTrace();
+        }
+
+        // Close the connection and clear local session data
+        SocketManager.getInstance().disconnect();
+        Session.clear();
+
         try {
             App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
         } catch (Exception e) {
