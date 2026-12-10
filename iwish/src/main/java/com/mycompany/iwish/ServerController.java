@@ -4,7 +4,9 @@ import com.mycompany.iwish.database.DatabaseConnection;
 import com.mycompany.iwish.database.item.Item;
 import com.mycompany.iwish.database.item.ItemDAO;
 import com.mycompany.iwish.server.ClientInfo;
+import com.mycompany.iwish.server.Server;
 import java.io.File;
+import java.io.IOException;
 import java.sql.Connection;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -81,6 +83,7 @@ public class ServerController {
 
     // Data
     private final ItemDAO itemDAO = new ItemDAO();
+    private final Server server = new Server();
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
 
@@ -139,6 +142,8 @@ public class ServerController {
         disconnectClientButton.disableProperty()
                 .bind(clientsTable.getSelectionModel().selectedItemProperty().isNull());
 
+        portField.setText(String.valueOf(Server.PORT));
+
         refreshItems();
     }
 
@@ -164,10 +169,19 @@ public class ServerController {
                 },
                 ok -> {
                     setDbStatus(true);
+                    try {
+                        server.start(serverPort, msg -> Platform.runLater(() -> log(msg)));
+                    } catch (IOException e) {
+                        startButton.setDisable(false);
+                        log("Could not start server: " + e.getMessage());
+                        showWarning("Could not start server on port " + serverPort + ": " + e.getMessage());
+                        return;
+                    }
+                    // Close the server when the window is closed
+                    startButton.getScene().getWindow().setOnHidden(e -> server.stop());
                     setRunning(true);
                     log("Server started on port " + serverPort);
                     refreshItems();
-                    // TODO: open ServerSocket(serverPort) and accept clients in a background thread
                 },
                 t -> {
                     startButton.setDisable(false);
@@ -177,13 +191,13 @@ public class ServerController {
 
     @FXML
     private void onStop() {
+        server.stop();
         for (ClientInfo c : new ArrayList<>(clients)) {
             c.disconnect();
         }
         clients.clear();
         setRunning(false);
         log("Server stopped");
-        // TODO: close the ServerSocket
     }
 
     private void setRunning(boolean running) {
