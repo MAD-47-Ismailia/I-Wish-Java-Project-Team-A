@@ -12,7 +12,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 
 /**
- * All SQL for the Users table 
+ * All SQL for the Users table
  * This class only talks to the database: hashing passwords (BCrypt) and
  * validating input is done by the caller (the auth handler).
  */
