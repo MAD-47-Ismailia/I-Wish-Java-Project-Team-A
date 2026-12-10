@@ -19,7 +19,7 @@ public final class Navigator {
            
             Map.entry("dashboard",          "home"),
             Map.entry("wishlist",           "wishlist"),
-            Map.entry("friends",            "friends"),
+            Map.entry("friends",            "Friends"),
             Map.entry("messages",           "messages"),
             Map.entry("notifications",      "notifications"),
             Map.entry("settings",           "settings_profile"),
@@ -70,6 +70,16 @@ public final class Navigator {
             }
             return;
         }
+        if ("friend_wishlists".equals(key)) {
+            try {
+                App.setRootResource("/com/mycompany/iwish/client/wishlist/wishlist.fxml");
+            } catch (Exception e) {
+                System.err.println("Navigator: failed to open friend wishlists");
+                e.printStackTrace();
+            }
+            return;
+        }
+
         if ("messages".equals(key)) {
             try {
                 App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
@@ -96,5 +106,8 @@ public final class Navigator {
             System.err.println("Navigator: failed to open '" + target + "'");
             e.printStackTrace();
         }
+
+    
+        
     }
 }

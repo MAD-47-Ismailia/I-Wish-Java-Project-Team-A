@@ -69,11 +69,16 @@ public class WishlistController implements Initializable {
     private boolean isCurrentMyWishlist = true;
     private FriendModel selectedFriend;
     private static String pendingFriendName;
+    private static boolean pendingFriendsTab;
 
     public static void openFriend(String friendName) {
         if (friendName == null || friendName.isBlank()) return;
         pendingFriendName = friendName.trim();
         dashboard.Navigator.go("wishlist");
+    }
+    public static void openFriendsTab() {
+    pendingFriendsTab = true;
+    dashboard.Navigator.go("wishlist");
     }
 
     @Override public void initialize(URL url, ResourceBundle rb) { 
@@ -83,6 +88,11 @@ public class WishlistController implements Initializable {
             noticeLabel.getParent().setVisible(false); 
             noticeLabel.getParent().setManaged(false); 
             refresh(); 
+            if (pendingFriendsTab) {
+               pendingFriendsTab = false;
+               onFriendsWishlists(null);
+        }
+            
             String requestedFriend = pendingFriendName;
             pendingFriendName = null;
             if (requestedFriend != null) {
@@ -276,6 +286,9 @@ public class WishlistController implements Initializable {
                 noticeLabel.getParent().setVisible(true); 
                 noticeLabel.getParent().setManaged(true); 
                 refresh(); 
+                
+                
+                
             });
             controller.setStage(stage);
             stage.showAndWait();
