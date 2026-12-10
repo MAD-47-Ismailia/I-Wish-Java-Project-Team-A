@@ -38,7 +38,7 @@ public class DashboardService {
         d.userName = nameOf(myId);
         d.wishesCount = friendships.countWishes(myId);
 
-        
+
         d.totalContributed = 0;
         d.unreadNotifications = 0;
 

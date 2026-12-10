@@ -17,7 +17,7 @@ public class Friendship {
 
     private int requesterId;
     private int receiverId;
-    private String status;           
+    private String status;
     private LocalDateTime createdAt;
 
     public Friendship() {}
@@ -41,7 +41,7 @@ public class Friendship {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-   
+
     public int getOtherUserId(int myId) {
         return requesterId == myId ? receiverId : requesterId;
     }

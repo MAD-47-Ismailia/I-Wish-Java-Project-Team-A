@@ -1,8 +1,8 @@
 package com.mycompany.iwish;
 
 import com.mycompany.iwish.database.DatabaseConnection;
-import com.mycompany.iwish.item.Item;
-import com.mycompany.iwish.item.ItemDAO;
+import com.mycompany.iwish.database.item.Item;
+import com.mycompany.iwish.database.item.ItemDAO;
 import com.mycompany.iwish.server.ClientInfo;
 import java.io.File;
 import java.sql.Connection;
@@ -45,7 +45,7 @@ public class ServerController {
     @FXML private Label clientsCountLabel;
     @FXML private Label requestsCountLabel;
 
-    //  Items tab: form 
+    //  Items tab: form
     @FXML private Label itemFormTitle;
     @FXML private TextField itemNameField;
     @FXML private TextField itemPriceField;
@@ -56,7 +56,7 @@ public class ServerController {
     @FXML private Button updateItemButton;
     @FXML private Button deleteItemButton;
 
-    // Items tab: table 
+    // Items tab: table
     @FXML private TableView<Item> itemsTable;
     @FXML private TableColumn<Item, String> itemIdCol;
     @FXML private TableColumn<Item, String> itemNameCol;
@@ -72,14 +72,14 @@ public class ServerController {
     @FXML private TableColumn<ClientInfo, String> clientStatusCol;
     @FXML private Button disconnectClientButton;
 
-    // Log tab 
+    // Log tab
     @FXML private CheckBox autoScrollCheck;
     @FXML private TextArea logArea;
 
     // Status bar
     @FXML private Label messageLabel;
 
-    // Data 
+    // Data
     private final ItemDAO itemDAO = new ItemDAO();
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
@@ -90,7 +90,7 @@ public class ServerController {
 
     private static final String FORM_TITLE_ADD = "Add new item";
 
-    // Database calls run on this background thread so the window never freezes. 
+    // Database calls run on this background thread so the window never freezes.
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "db-worker");
         t.setDaemon(true);
@@ -142,7 +142,7 @@ public class ServerController {
         refreshItems();
     }
 
-    //  Start / Stop 
+    //  Start / Stop
 
     @FXML
     private void onStart() {
@@ -196,7 +196,7 @@ public class ServerController {
         portField.setDisable(running);
     }
 
-    // Items (admin: add / edit / delete) 
+    // Items (admin: add / edit / delete)
 
     private void refreshItems() {
         runAsync(itemDAO::getAllItems, list -> {
@@ -367,7 +367,7 @@ public class ServerController {
         });
     }
 
-    // Log 
+    // Log
 
     @FXML
     private void onClearLog() {
@@ -381,7 +381,7 @@ public class ServerController {
         messageLabel.setText(text);
     }
 
-    // Helpers 
+    // Helpers
 
     private <T> void runAsync(Callable<T> work, Consumer<T> onSuccess, Consumer<Throwable> onError) {
         Task<T> task = new Task<>() {

@@ -20,7 +20,7 @@ public class FriendshipDAO {
 
     private static final String COLUMNS = "requester_id, receiver_id, status, created_at";
 
-    
+
 
     /** Inserts a new friendship row  */
     /** Inserts a new friendship row */
@@ -35,7 +35,7 @@ public class FriendshipDAO {
             return ps.executeUpdate() > 0;
         }
     }
-    
+
     public boolean areFriends(int userA, int userB) throws SQLException {
         String sql = "SELECT 1 FROM Friendships "
                    + "WHERE ((requester_id = ? AND receiver_id = ?) "
@@ -52,9 +52,8 @@ public class FriendshipDAO {
             }
         }
     }
-    
 
-    
+
     public List<Friendship> findAcceptedByUser(int userId) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM Friendships "
                    + "WHERE (requester_id = ? OR receiver_id = ?) AND status = 'ACCEPTED' "
@@ -62,7 +61,7 @@ public class FriendshipDAO {
         return queryList(sql, userId, userId);
     }
 
-    
+
     public List<Friendship> findPendingForReceiver(int receiverId) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM Friendships "
                    + "WHERE receiver_id = ? AND status = 'PENDING' "
@@ -70,7 +69,7 @@ public class FriendshipDAO {
         return queryList(sql, receiverId);
     }
 
-    
+
     public boolean existsBetween(int userA, int userB) throws SQLException {
         String sql = "SELECT 1 FROM Friendships "
                    + "WHERE (requester_id = ? AND receiver_id = ?) OR (requester_id = ? AND receiver_id = ?)";
@@ -83,9 +82,7 @@ public class FriendshipDAO {
         }
     }
 
-   
 
-    
     public boolean updateStatus(int requesterId, int receiverId, String newStatus) throws SQLException {
         String sql = "UPDATE Friendships SET status = ? WHERE requester_id = ? AND receiver_id = ?";
         try (Connection c = DatabaseConnection.getConnection();
@@ -97,9 +94,7 @@ public class FriendshipDAO {
         }
     }
 
-    
 
-   
     public boolean delete(int requesterId, int receiverId) throws SQLException {
         String sql = "DELETE FROM Friendships WHERE requester_id = ? AND receiver_id = ?";
         try (Connection c = DatabaseConnection.getConnection();
@@ -143,7 +138,6 @@ public class FriendshipDAO {
         }
     }
 
-   
 
     private List<Friendship> queryList(String sql, int... params) throws SQLException {
         List<Friendship> out = new ArrayList<>();
@@ -161,7 +155,7 @@ public class FriendshipDAO {
         return out;
     }
 
-    
+
     private Friendship map(ResultSet rs) throws SQLException {
         Friendship f = new Friendship();
         f.setRequesterId(rs.getInt("requester_id"));
