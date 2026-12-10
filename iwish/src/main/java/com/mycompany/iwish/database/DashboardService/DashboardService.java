@@ -12,9 +12,9 @@ package com.mycompany.iwish.database.DashboardService;
 
 import com.mycompany.iwish.database.Friendship.Friendship;
 import com.mycompany.iwish.database.Friendship.FriendshipDAO;
-import com.mycompany.iwish.database.Notification.NotificationDAO;
-import com.mycompany.iwish.database.User.UserDAO;
-import com.mycompany.iwish.database.Wish.WishDAO;
+import com.mycompany.iwish.database.auth.User;
+import com.mycompany.iwish.database.auth.UserDAO;
+
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,10 +23,7 @@ public class DashboardService {
 
     private final UserDAO users = new UserDAO();
     private final FriendshipDAO friendships = new FriendshipDAO();
-    private final WishDAO wishes = new WishDAO();
-    private final NotificationDAO notifications = new NotificationDAO();
 
-    
     public static class DashboardData {
         public String userName;
         public int friendsCount;
@@ -38,16 +35,23 @@ public class DashboardService {
 
     public DashboardData load(int myId) throws SQLException {
         DashboardData d = new DashboardData();
-        d.userName = users.getUserName(myId);
-        d.wishesCount = wishes.countByUser(myId);
-        d.totalContributed = wishes.totalContributed(myId);
-        d.unreadNotifications = notifications.countUnread(myId);
+        d.userName = nameOf(myId);
+        d.wishesCount = friendships.countWishes(myId);
+
+        
+        d.totalContributed = 0;
+        d.unreadNotifications = 0;
 
         List<Friendship> friends = friendships.findAcceptedByUser(myId);
         d.friendsCount = friends.size();
         for (Friendship f : friends.subList(0, Math.min(4, friends.size()))) {
-            d.friendNames.add(users.getUserName(f.getOtherUserId(myId)));
+            d.friendNames.add(nameOf(f.getOtherUserId(myId)));
         }
         return d;
+    }
+
+    private String nameOf(int userId) throws SQLException {
+        User user = users.findById(userId);
+        return user == null ? "Unknown" : user.getFullName();
     }
 }

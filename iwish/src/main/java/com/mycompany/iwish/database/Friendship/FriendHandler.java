@@ -9,71 +9,130 @@ package com.mycompany.iwish.database.Friendship;
  * @author COMPUMARTS
  */
 
-import com.mycompany.iwish.database.Friendship.Friendship;
-import com.mycompany.iwish.database.Friendship.FriendshipDAO;
-import com.mycompany.iwish.database.User.UserDAO;
-import com.mycompany.iwish.database.Wish.WishDAO;
+
+
+import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class FriendHandler {
 
-    private final FriendshipDAO friendships = new FriendshipDAO();
-    private final UserDAO users = new UserDAO();
-    private final WishDAO wishes = new WishDAO();
+    private final FriendshipDAO friendshipDAO;
 
- 
-    public static class FriendCard {
-        public int userId;
-        public String name;
-        public int wishesCount;
+    public FriendHandler() {
+        this(new FriendshipDAO());
     }
 
-    public List<FriendCard> getFriends(int myId) throws SQLException {
-        List<FriendCard> cards = new ArrayList<>();
-        for (Friendship f : friendships.findAcceptedByUser(myId)) {
-            cards.add(card(f.getOtherUserId(myId)));
+    public FriendHandler(FriendshipDAO friendshipDAO) {
+        this.friendshipDAO = friendshipDAO;
+    }
+
+    // friends page
+
+    public String getFriendsPage(int myId) {
+        try {
+            List<Map<String, Object>> friends = new ArrayList<>();
+            for (Friendship f : friendshipDAO.findAcceptedByUser(myId)) {
+                friends.add(friendToMap(f, f.getOtherUserId(myId)));
+            }
+            List<Map<String, Object>> requests = new ArrayList<>();
+            for (Friendship f : friendshipDAO.findPendingForReceiver(myId)) {
+                requests.add(friendToMap(f, f.getRequesterId()));
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("friends", friends);
+            data.put("requests", requests);
+            return JsonResponseHandler.success("Friends loaded.", data);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
         }
-        return cards;
     }
 
-    public List<FriendCard> getRequests(int myId) throws SQLException {
-        List<FriendCard> cards = new ArrayList<>();
-        for (Friendship f : friendships.findPendingForReceiver(myId)) {
-            cards.add(card(f.getRequesterId()));
+    // actions
+
+    public String sendRequest(int myId, String email) {
+        String mail = email == null ? "" : email.trim().toLowerCase();
+        if (mail.isEmpty()) {
+            return JsonResponseHandler.error("Please enter an email address.");
         }
-        return cards;
+        try {
+            int friendId = friendshipDAO.findUserIdByEmail(mail);
+            if (friendId == -1) {
+                return JsonResponseHandler.error("No user with this email.");
+            }
+            if (friendId == myId) {
+                return JsonResponseHandler.error("You can't add yourself.");
+            }
+            if (friendshipDAO.existsBetween(myId, friendId)) {
+                return alreadyExists();
+            }
+            if (!friendshipDAO.insert(new Friendship(myId, friendId, "PENDING", null))) {
+                return serverError();
+            }
+            return JsonResponseHandler.success("Request sent.", null);
+        } catch (SQLIntegrityConstraintViolationException e) {
+            return alreadyExists();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
     }
 
-    public String sendRequest(int myId, String email) throws SQLException {
-        if (email == null || email.trim().isEmpty()) return "Enter an email";
-        int friendId = friendships.findUserIdByEmail(email);
-        if (friendId == -1) return "No user with this email";
-        if (friendId == myId) return "You can't add yourself";
-        if (friendships.existsBetween(myId, friendId)) return "Already friends or request pending";
-        boolean sent = friendships.insert(new Friendship(myId, friendId, "PENDING", null));
-        return sent ? "Request sent" : "Something went wrong";
+    public String accept(int myId, int requesterId) {
+        try {
+            return result(friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED"), "Request accepted.");
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
     }
 
-    public boolean accept(int myId, int requesterId) throws SQLException {
-        return friendships.updateStatus(requesterId, myId, "ACCEPTED");
+    public String decline(int myId, int requesterId) {
+        try {
+            return result(friendshipDAO.delete(requesterId, myId), "Request declined.");
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
     }
 
-    public boolean decline(int myId, int requesterId) throws SQLException {
-        return friendships.delete(requesterId, myId);
+    public String removeFriend(int myId, int friendId) {
+        try {
+            boolean removed = friendshipDAO.delete(myId, friendId)
+                    || friendshipDAO.delete(friendId, myId);
+            return result(removed, "Friend removed.");
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
     }
 
-    public boolean removeFriend(int myId, int friendId) throws SQLException {
-       
-        return friendships.delete(myId, friendId) || friendships.delete(friendId, myId);
+    // helpers
+
+    private Map<String, Object> friendToMap(Friendship f, int userId) throws SQLException {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("userId", userId);
+        map.put("fullName", friendshipDAO.getUserName(userId));
+        map.put("wishesCount", friendshipDAO.countWishes(userId));
+        map.put("createdAt", f.getCreatedAt() == null ? null : f.getCreatedAt().toString());
+        return map;
     }
 
-    private FriendCard card(int userId) throws SQLException {
-        FriendCard c = new FriendCard();
-        c.userId = userId;
-        c.name = users.getUserName(userId);
-        c.wishesCount = wishes.countByUser(userId);
-        return c;
+    private String result(boolean ok, String message) {
+        return ok ? JsonResponseHandler.success(message, null)
+                  : JsonResponseHandler.error("Request not found.");
+    }
+
+    private String alreadyExists() {
+        return JsonResponseHandler.error("Already friends or request pending.");
+    }
+
+    private String serverError() {
+        return JsonResponseHandler.error("Something went wrong. Please try again.");
     }
 }

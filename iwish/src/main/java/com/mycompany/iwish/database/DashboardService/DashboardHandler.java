@@ -9,7 +9,7 @@ package com.mycompany.iwish.database.DashboardService;
  * @author COMPUMARTS
  */
 
-import com.mycompany.iwish.database.Dashboard.DashboardService;
+
 import java.sql.SQLException;
 
 public class DashboardHandler {
