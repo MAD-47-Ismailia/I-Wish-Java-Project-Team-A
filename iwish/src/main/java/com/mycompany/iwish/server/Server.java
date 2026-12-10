@@ -15,7 +15,7 @@ public class Server {
     private ServerSocket serverSocket;
     private final Set<Socket> sockets = new HashSet<>();
 
-    /** Opens the port and returns immediately; clients are accepted in the background. */
+    //Opens the port and returns immediately; clients are accepted in the background. 
     public synchronized void start(int port, Consumer<String> logger) throws IOException {
         ServerSocket listening = new ServerSocket(port);
         serverSocket = listening;
