@@ -10,7 +10,7 @@ import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
 import com.mycompany.iwish.database.notifications.NotificationHandler;
 import com.mycompany.iwish.utils.JsonResponseHandler;
-
+import com.mycompany.iwish.database.DashboardService.DashboardHandler;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -33,6 +33,9 @@ public class RequestRouter {
 
     // Friends (also creates friend request notifications)
     private final FriendHandler friendHandler = new FriendHandler();
+    
+    
+    private final DashboardHandler dashboardHandler = new DashboardHandler();
 
     // Contributions
     private final ContributionHandler contributionHandler = new ContributionHandlerImpl();
@@ -98,6 +101,28 @@ public class RequestRouter {
                 return friendHandler.sendRequest(
                         requireLogin(),
                         request.getString("email"));
+            
+                
+            case "GET_DASHBOARD":
+                return dashboardHandler.getDashboardJson(requireLogin());
+
+            case "GET_FRIENDS_PAGE":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "ACCEPT_FRIEND_REQUEST":
+                return friendHandler.accept(
+                        requireLogin(),
+                        request.getInt("requesterId"));
+
+            case "DECLINE_FRIEND_REQUEST":
+                return friendHandler.decline(
+                        requireLogin(),
+                        request.getInt("requesterId"));
+
+            case "REMOVE_FRIEND":
+                return friendHandler.removeFriend(
+                        requireLogin(),
+                        request.getInt("friendId"));
 
             // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":

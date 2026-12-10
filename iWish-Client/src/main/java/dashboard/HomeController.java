@@ -1,5 +1,14 @@
 package dashboard;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.chat.ChatController;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.Session;
+import com.mycompany.iwish.client.utils.SocketManager;
+import com.mycompany.iwish.client.wishlist.WishlistController;
 import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -11,8 +20,15 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 public class HomeController {
 
+    @FXML private SidebarController sidebarController;
     @FXML private Label userInitialsLabel, userNameLabel;
     @FXML private Label bannerDateLabel, greetingLabel;
     @FXML private Label wishlistCountLabel, friendsCountLabel, totalGivenLabel;
@@ -20,62 +36,132 @@ public class HomeController {
     @FXML private Text birthdayPrefixText, birthdayInText, birthdayIdeasText;
     @FXML private VBox friendsList;
 
+    private static final String BIRTHDAY_FRIEND_REF = "Sophie Chen";
+    private static final DateTimeFormatter BANNER_DATE_FMT =
+            DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH);
+
     @FXML
     private void initialize() {
-        // Header
+        if (sidebarController != null) {
+            sidebarController.setActive("dashboard");
+        }
+
+        if (Session.isLoggedIn() && SocketManager.getInstance().isConnected()) {
+            loadFromServer();
+        } else {
+            loadMock();
+        }
+    }
+
+    private void loadFromServer() {
+        try {
+            RequestHandler rh = SocketManager.getInstance().getRequestHandler();
+            String resJson = rh.sendRequest("GET_DASHBOARD", null);
+            JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+
+            if (!res.get("success").getAsBoolean()) {
+                loadMock();
+                return;
+            }
+
+            JsonObject data = res.getAsJsonObject("data");
+            String fullName = data.has("userName") && !data.get("userName").isJsonNull()
+                    ? data.get("userName").getAsString()
+                    : Session.getFullName();
+
+            userInitialsLabel.setText(initialsOf(fullName));
+            userNameLabel.setText(fullName);
+            bannerDateLabel.setText(LocalDate.now().format(BANNER_DATE_FMT).toUpperCase(Locale.ENGLISH));
+            greetingLabel.setText("Good morning, " + firstNameOf(fullName) + ". Ready to make someone's day?");
+
+            wishlistCountLabel.setText(String.valueOf(data.get("wishesCount").getAsInt()));
+            friendsCountLabel.setText(String.valueOf(data.get("friendsCount").getAsInt()));
+            totalGivenLabel.setText("EGP" + data.get("totalContributed").getAsInt());
+
+            // Coming up soon (placeholder until birthday endpoint exists)
+            upcomingMonthLabel.setText(HomeData.UPCOMING_MONTH);
+            upcomingDayLabel.setText(HomeData.UPCOMING_DAY);
+            birthdayPrefixText.setText(HomeData.BIRTHDAY_OWNER + "'s birthday is in ");
+            birthdayInText.setText(HomeData.BIRTHDAY_IN);
+            birthdayIdeasText.setText(". Her wishlist has " + HomeData.BIRTHDAY_IDEAS + " ideas you'll love.");
+
+            friendsList.getChildren().clear();
+            JsonArray names = data.getAsJsonArray("friendNames");
+            List<HomeData.Friend> list = new ArrayList<>();
+            if (names != null) {
+                for (JsonElement el : names) {
+                    String name = el.getAsString();
+                    list.add(new HomeData.Friend(name, initialsOf(name), "#735C7C", "#EFE7FF", "Friend", false, 120));
+                }
+            }
+            for (HomeData.Friend f : list) {
+                friendsList.getChildren().add(buildFriendRow(f));
+            }
+
+            loadUnreadCount(rh);
+        } catch (Exception e) {
+            e.printStackTrace();
+            loadMock();
+        }
+    }
+
+    private void loadUnreadCount(RequestHandler rh) {
+        if (sidebarController == null) return;
+        try {
+            String unreadJson = rh.sendRequest("GET_UNREAD_COUNT", null);
+            JsonObject unreadRes = JsonParser.parseString(unreadJson).getAsJsonObject();
+            if (unreadRes.get("success").getAsBoolean()) {
+                int count = unreadRes.getAsJsonObject("data").get("unreadCount").getAsInt();
+                sidebarController.setNotificationCount(count);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadMock() {
         userInitialsLabel.setText(HomeData.USER_INITIALS);
         userNameLabel.setText(HomeData.USER_FULL_NAME);
 
-        // Banner
         bannerDateLabel.setText(HomeData.BANNER_DATE);
         greetingLabel.setText("Good morning, " + HomeData.USER_FIRST + ". Ready to make someone's day?");
 
-        // Stats
         wishlistCountLabel.setText(String.valueOf(HomeData.WISHLIST_COUNT));
         friendsCountLabel.setText(String.valueOf(HomeData.FRIENDS_COUNT));
         totalGivenLabel.setText(HomeData.TOTAL_GIVEN);
 
-        // Coming up soon
         upcomingMonthLabel.setText(HomeData.UPCOMING_MONTH);
         upcomingDayLabel.setText(HomeData.UPCOMING_DAY);
         birthdayPrefixText.setText(HomeData.BIRTHDAY_OWNER + "'s birthday is in ");
         birthdayInText.setText(HomeData.BIRTHDAY_IN);
         birthdayIdeasText.setText(". Her wishlist has " + HomeData.BIRTHDAY_IDEAS + " ideas you'll love.");
 
-        // Friends
+        friendsList.getChildren().clear();
         for (HomeData.Friend f : HomeData.FRIENDS) {
             friendsList.getChildren().add(buildFriendRow(f));
         }
     }
 
-    // One handler for every clickable element: the key comes from its userData
-    private static final String BIRTHDAY_FRIEND_REF = "Sophie Chen";
     @FXML
-    
     private void onGo(Event event) {
         Object key = ((Node) event.getSource()).getUserData();
         if (key == null) return;
 
         if ("friend_wishlist".equals(key.toString())) {
-            // Opens the Wishlist screen directly on the birthday friend's page
-            com.mycompany.iwish.client.wishlist.WishlistController
-                    .openFriend(BIRTHDAY_FRIEND_REF);
+            WishlistController.openFriend(BIRTHDAY_FRIEND_REF);
             return;
         }
         if ("friend_wishlists".equals(key.toString())) {
-            com.mycompany.iwish.client.wishlist.WishlistController.openFriendsTab();
+            WishlistController.openFriendsTab();
             return;
         }
         if ("messages".equals(key.toString())) {
-            com.mycompany.iwish.client.chat.ChatController.openSecretGiftsTab();
+            ChatController.openSecretGiftsTab();
             return;
-}
+        }
 
         Navigator.go(key.toString());
     }
-    
-
-    
 
     private HBox buildFriendRow(HomeData.Friend f) {
         StackPane avatar = new StackPane();
@@ -110,5 +196,17 @@ public class HomeController {
         row.setStyle("-fx-padding: 7 0 7 0; -fx-cursor: hand;");
         row.setOnMouseClicked(e -> Navigator.go("friends"));
         return row;
+    }
+
+    private static String initialsOf(String fullName) {
+        if (fullName == null || fullName.isBlank()) return "?";
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
+    private static String firstNameOf(String fullName) {
+        if (fullName == null || fullName.isBlank()) return "there";
+        return fullName.trim().split("\\s+")[0];
     }
 }
