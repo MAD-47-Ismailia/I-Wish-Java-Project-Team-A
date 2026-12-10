@@ -9,9 +9,9 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox maxWidth="Infinity" prefHeight="352.0" prefWidth="315.0" styleClass="iwish-friend-wish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.FriendWishCardController">
+<VBox fx:id="cardRoot" maxWidth="Infinity" prefHeight="352.0" prefWidth="315.0" styleClass="iwish-friend-wish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.FriendWishCardController">
     <children>
-        <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxHeight="112.0" maxWidth="Infinity" minHeight="112.0" prefHeight="112.0" prefWidth="315.0" styleClass="iwish-card-image">
+        <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxHeight="112.0" maxWidth="Infinity" minHeight="112.0" minWidth="0.0" prefHeight="112.0" prefWidth="315.0" styleClass="iwish-card-image">
             <children>
                 <ImageView fx:id="itemImage" fitHeight="112.0" fitWidth="312.0" preserveRatio="false" />
             </children>
