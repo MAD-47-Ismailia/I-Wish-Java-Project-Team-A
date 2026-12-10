@@ -9,64 +9,109 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class Server {
-
     public static final int PORT = 5005;
 
     private ServerSocket serverSocket;
     private final Set<Socket> sockets = new HashSet<>();
 
-    /** Opens the port and returns immediately; clients are accepted in the background. */
-    public synchronized void start(int port, Consumer<String> logger) throws IOException {
+    public synchronized void start(Consumer<String> logger)
+            throws IOException {
+
+        start(PORT, logger);
+    }
+
+    public synchronized void start(
+            int port,
+            Consumer<String> logger
+    ) throws IOException {
+
+        if (serverSocket != null && !serverSocket.isClosed()) {
+            throw new IllegalStateException("Server is already running");
+        }
+
         ServerSocket listening = new ServerSocket(port);
         serverSocket = listening;
 
-        Thread acceptThread = new Thread(() -> acceptLoop(listening, logger), "server-accept");
+        Thread acceptThread = new Thread(
+            () -> acceptLoop(listening, logger),
+            "server-accept"
+        );
+
         acceptThread.setDaemon(true);
         acceptThread.start();
+
+        logger.accept("Server started on port " + port);
     }
 
-    private void acceptLoop(ServerSocket listening, Consumer<String> logger) {
+    private void acceptLoop(
+            ServerSocket listening,
+            Consumer<String> logger
+    ) {
+
         while (!listening.isClosed()) {
-            Socket socket;
-            try {
-                socket = listening.accept();
-            } catch (IOException ex) {
-                // Closing the socket from stop() also lands here, and that is not an error.
-                if (!listening.isClosed()) {
-                    logger.accept("Server stopped accepting: " + ex.getMessage());
-                }
-                return;
-            }
 
-            synchronized (this) {
-                if (listening.isClosed()) {
+            try {
+                Socket socket = listening.accept();
+
+                synchronized (this) {
+                    if (listening.isClosed()) {
+                        closeQuietly(socket);
+                        return;
+                    }
+
+                    sockets.removeIf(Socket::isClosed);
+                    sockets.add(socket);
+                }
+
+                logger.accept(
+                    "New connection from "
+                    + socket.getInetAddress().getHostAddress()
+                );
+
+                try {
+                    new ClientHandler(socket);
+
+                } catch (Exception ex) {
+                    logger.accept(
+                        "Client error: " + ex.getMessage()
+                    );
+
                     closeQuietly(socket);
-                    return;
                 }
-                sockets.removeIf(Socket::isClosed);
-                sockets.add(socket);
-            }
 
-            logger.accept("New connection from " + socket.getInetAddress().getHostAddress());
-            try {
-                new ClientHandler(socket);
-            } catch (Exception ex) {
-                logger.accept("Client error: " + ex.getMessage());
-                closeQuietly(socket);
+            } catch (IOException ex) {
+
+                if (!listening.isClosed()) {
+                    logger.accept(
+                        "Server stopped accepting: " + ex.getMessage()
+                    );
+                }
+
+                return;
             }
         }
     }
 
     public synchronized void stop() {
+
         closeQuietly(serverSocket);
-        sockets.forEach(Server::closeQuietly);
+
+        for (Socket socket : sockets) {
+            closeQuietly(socket);
+        }
+
         sockets.clear();
+        serverSocket = null;
     }
 
-    private static void closeQuietly(Closeable c) {
-        if (c == null) return;
+    private static void closeQuietly(Closeable closeable) {
+
+        if (closeable == null) {
+            return;
+        }
+
         try {
-            c.close();
+            closeable.close();
         } catch (IOException ignored) {
         }
     }

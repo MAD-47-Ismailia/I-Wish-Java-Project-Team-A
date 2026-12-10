@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client;
 
+import com.mycompany.iwish.client.utils.SocketManager;
 import java.io.IOException;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -14,6 +15,11 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        
+        
+         SocketManager.getInstance().connect();
+        
+        
         scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Login.fxml"), 1280, 800);
         scene.getStylesheets().add(
             App.class.getResource("/css/style.css").toExternalForm());
@@ -47,4 +53,11 @@ public class App extends Application {
     public static void main(String[] args) {
         launch();
     }
+    
+    @Override
+    public void stop() throws Exception {
+        SocketManager.getInstance().disconnect();
+        super.stop();
+    }
+    
 }
