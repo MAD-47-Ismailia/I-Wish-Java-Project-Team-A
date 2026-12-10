@@ -1,3 +1,4 @@
+
 package com.mycompany.iwish.server;
 
 import java.io.Closeable;
@@ -9,11 +10,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class Server {
+
     public static final int PORT = 5005;
 
     private ServerSocket serverSocket;
     private final Set<Socket> sockets = new HashSet<>();
 
+    // Opens the server and accepts clients in the background.
     public synchronized void start(Consumer<String> logger)
             throws IOException {
 
@@ -50,34 +53,10 @@ public class Server {
 
         while (!listening.isClosed()) {
 
+            Socket socket;
+
             try {
-                Socket socket = listening.accept();
-
-                synchronized (this) {
-                    if (listening.isClosed()) {
-                        closeQuietly(socket);
-                        return;
-                    }
-
-                    sockets.removeIf(Socket::isClosed);
-                    sockets.add(socket);
-                }
-
-                logger.accept(
-                    "New connection from "
-                    + socket.getInetAddress().getHostAddress()
-                );
-
-                try {
-                    new ClientHandler(socket);
-
-                } catch (Exception ex) {
-                    logger.accept(
-                        "Client error: " + ex.getMessage()
-                    );
-
-                    closeQuietly(socket);
-                }
+                socket = listening.accept();
 
             } catch (IOException ex) {
 
@@ -88,6 +67,34 @@ public class Server {
                 }
 
                 return;
+            }
+
+            synchronized (this) {
+
+                if (listening.isClosed()) {
+                    closeQuietly(socket);
+                    return;
+                }
+
+                sockets.removeIf(Socket::isClosed);
+                sockets.add(socket);
+            }
+
+            logger.accept(
+                "New connection from "
+                + socket.getInetAddress().getHostAddress()
+            );
+
+            try {
+                new ClientHandler(socket);
+
+            } catch (Exception ex) {
+
+                logger.accept(
+                    "Client error: " + ex.getMessage()
+                );
+
+                closeQuietly(socket);
             }
         }
     }
@@ -112,6 +119,7 @@ public class Server {
 
         try {
             closeable.close();
+
         } catch (IOException ignored) {
         }
     }
