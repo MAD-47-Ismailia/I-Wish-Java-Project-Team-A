@@ -1,7 +1,10 @@
 package com.mycompany.iwish.server;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.Friendship.FriendHandler;
+import com.mycompany.iwish.database.auth.AuthHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
@@ -10,10 +13,20 @@ import com.mycompany.iwish.utils.JsonResponseHandler;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * One RequestRouter instance belongs to one client connection (ClientHandler
+ * creates its own). sessionUserId holds the logged-in user for that
+ * connection, set by LOGIN/REGISTER and never taken from the request JSON.
+ */
 public class RequestRouter {
+
+    // Auth
+    private final AuthHandler authHandler = new AuthHandler();
 
     // Notifications
     private final NotificationHandler notificationHandler = new NotificationHandler();
@@ -27,6 +40,9 @@ public class RequestRouter {
     // Gift This and Gift Reveal
     private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
 
+    // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
+    private Integer sessionUserId = null;
+
     // Takes one JSON request line and returns one JSON response line
     public String route(String line) {
         try {
@@ -37,7 +53,6 @@ public class RequestRouter {
             return JsonResponseHandler.error("Invalid request format.");
 
         } catch (IllegalArgumentException | IllegalStateException e) {
-            // Business errors from handlers (for example "Wish does not exist")
             return JsonResponseHandler.error(e.getMessage());
 
         } catch (SQLException e) {
@@ -46,35 +61,45 @@ public class RequestRouter {
         }
     }
 
-    // Send the request to the right handler based on its action
     private String dispatch(Request request) throws SQLException {
         switch (request.getAction()) {
 
-            // Notifications
+            // ---------- Auth (no login required) ----------
+            case "REGISTER":
+                return register(request);
+
+            case "LOGIN":
+                return login(request);
+
+            case "LOGOUT":
+                sessionUserId = null;
+                return JsonResponseHandler.success("Logged out.", null);
+
+            // ---------- Notifications ----------
             case "GET_NOTIFICATIONS":
-                return notificationHandler.getNotifications(request.getUserId());
+                return notificationHandler.getNotifications(requireLogin());
 
             case "GET_UNREAD_COUNT":
-                return notificationHandler.getUnreadCount(request.getUserId());
+                return notificationHandler.getUnreadCount(requireLogin());
 
             case "MARK_NOTIFICATION_READ":
                 return notificationHandler.markAsRead(
-                        request.getUserId(),
+                        requireLogin(),
                         request.getInt("notificationId"));
 
             case "MARK_ALL_NOTIFICATIONS_READ":
-                return notificationHandler.markAllAsRead(request.getUserId());
+                return notificationHandler.markAllAsRead(requireLogin());
 
             case "CLEAR_NOTIFICATIONS":
-                return notificationHandler.clearNotifications(request.getUserId());
+                return notificationHandler.clearNotifications(requireLogin());
 
-            // Friends
+            // ---------- Friends ----------
             case "SEND_FRIEND_REQUEST":
                 return friendHandler.sendRequest(
-                        request.getUserId(),
+                        requireLogin(),
                         request.getString("email"));
 
-            // Contributions
+            // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":
                 return addContribution(request);
 
@@ -88,19 +113,21 @@ public class RequestRouter {
                 return getContributionsByWish(request);
 
             case "GET_MY_CONTRIBUTIONS":
-                return getMyContributions(request);
+                return JsonResponseHandler.success(
+                        "Contributions loaded.",
+                        contributionHandler.getMyContributions(requireLogin()));
 
-            // Gifts
+            // ---------- Gifts ----------
             case "GIFT_THIS":
                 return giftRevealHandler.giftThis(
-                        request.getUserId(),
+                        requireLogin(),
                         request.getInt("wishId"),
                         request.getString("message"),
                         request.getString("videoPath"));
 
             case "GET_GIFT_REVEAL":
                 return giftRevealHandler.getGiftReveal(
-                        request.getUserId(),
+                        requireLogin(),
                         request.getInt("wishId"));
 
             default:
@@ -108,11 +135,66 @@ public class RequestRouter {
         }
     }
 
+    // ---------- Auth helpers ----------
+
+    private String register(Request request) {
+        String fullName = request.getString("fullName");
+        String email = request.getString("email");
+        String password = request.getString("password");
+
+        LocalDate birthdate = null;
+        String birthdateStr = request.getOptionalString("birthdate");
+        if (birthdateStr != null) {
+            try {
+                birthdate = LocalDate.parse(birthdateStr); // expects "yyyy-MM-dd"
+            } catch (DateTimeParseException e) {
+                return JsonResponseHandler.error("Birthdate must be in yyyy-MM-dd format.");
+            }
+        }
+
+        String response = authHandler.register(fullName, email, password, birthdate);
+        rememberSessionIfSuccess(response);
+        return response;
+    }
+
+    private String login(Request request) {
+        String email = request.getString("email");
+        String password = request.getString("password");
+
+        String response = authHandler.login(email, password);
+        rememberSessionIfSuccess(response);
+        return response;
+    }
+
+    // Reads data.userId from an AuthHandler JSON response and stores it as
+    // the session user for this connection, only if the response succeeded.
+    private void rememberSessionIfSuccess(String authResponseJson) {
+        try {
+            JsonObject root = JsonParser.parseString(authResponseJson).getAsJsonObject();
+            if (!root.get("success").getAsBoolean()) {
+                return;
+            }
+            JsonObject data = root.getAsJsonObject("data");
+            sessionUserId = data.get("userId").getAsInt();
+        } catch (RuntimeException e) {
+            // Response shape was unexpected; stay logged out rather than guess.
+            System.out.println("Could not read userId from auth response: " + e.getMessage());
+        }
+    }
+
+    // Every action except REGISTER/LOGIN must be logged in
+    private int requireLogin() {
+        if (sessionUserId == null) {
+            throw new IllegalArgumentException("Please log in first.");
+        }
+        return sessionUserId;
+    }
+
     // ---------- Contribution helpers ----------
 
     private String addContribution(Request request) throws SQLException {
         int contributionId = contributionHandler.addContribution(
-                request.getUserId(),
+                requireLogin(),
                 request.getInt("wishId"),
                 new BigDecimal(request.getString("amount")));
 
@@ -124,7 +206,7 @@ public class RequestRouter {
 
     private String updateContribution(Request request) throws SQLException {
         boolean updated = contributionHandler.updateContribution(
-                request.getUserId(),
+                requireLogin(),
                 request.getInt("contributionId"),
                 new BigDecimal(request.getString("amount")));
 
@@ -135,7 +217,7 @@ public class RequestRouter {
 
     private String deleteContribution(Request request) throws SQLException {
         boolean deleted = contributionHandler.deleteContribution(
-                request.getUserId(),
+                requireLogin(),
                 request.getInt("contributionId"));
 
         return deleted
@@ -147,13 +229,7 @@ public class RequestRouter {
         return JsonResponseHandler.success(
                 "Contributions loaded.",
                 contributionHandler.getContributionsByWish(
-                        request.getUserId(),
+                        requireLogin(),
                         request.getInt("wishId")));
-    }
-
-    private String getMyContributions(Request request) throws SQLException {
-        return JsonResponseHandler.success(
-                "Contributions loaded.",
-                contributionHandler.getMyContributions(request.getUserId()));
     }
 }
