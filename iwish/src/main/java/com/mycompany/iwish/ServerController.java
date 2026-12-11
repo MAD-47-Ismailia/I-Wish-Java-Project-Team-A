@@ -1,21 +1,28 @@
 package com.mycompany.iwish;
 
+import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.DatabaseConnection;
 import com.mycompany.iwish.database.item.Item;
 import com.mycompany.iwish.database.item.ItemDAO;
+import com.mycompany.iwish.server.ClientHandler;
 import com.mycompany.iwish.server.ClientInfo;
+import com.mycompany.iwish.server.ClientListBuilder;
 import com.mycompany.iwish.server.Server;
+import com.mycompany.iwish.server.ServerListener;
 import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
+//import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -45,7 +52,7 @@ public class ServerController {
     @FXML private Button stopButton;
     @FXML private Label dbStatusLabel;
     @FXML private Label clientsCountLabel;
-    @FXML private Label requestsCountLabel;
+//    @FXML private Label requestsCountLabel;
 
     //  Items tab: form
     @FXML private Label itemFormTitle;
@@ -87,11 +94,14 @@ public class ServerController {
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
 
-    private final AtomicInteger requestCount = new AtomicInteger();
+//    private final AtomicInteger requestCount = new AtomicInteger();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String FORM_TITLE_ADD = "Add new item";
+
+    // Actions that change who is logged in on a connection
+    private static final Set<String> SESSION_ACTIONS = Set.of("LOGIN", "REGISTER", "LOGOUT");
 
     // Database calls run on this background thread so the window never freezes.
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor(r -> {
@@ -99,6 +109,40 @@ public class ServerController {
         t.setDaemon(true);
         return t;
     });
+
+    // Builds the clients list (reads all users from the DB) off the UI thread.
+    private final ExecutorService refresher = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "clients-refresh");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // The server calls these from its own threads; every UI change goes through Platform.runLater.
+    private final ServerListener serverListener = new ServerListener() {
+        @Override
+        public void onClientConnected(ClientHandler c) {
+            Platform.runLater(() -> log("Client connected: " + c.getAddress()));
+            refreshClients();
+        }
+
+        @Override
+        public void onClientDisconnected(ClientHandler c) {
+            Platform.runLater(() -> log("Client left: #" + c.getClientId()));
+            refreshClients();
+        }
+
+        @Override
+        public void onClientUserChanged(ClientHandler c) {
+            // Nothing here: the list is refreshed in onRequestHandled
+            // only when the request was LOGIN / REGISTER / LOGOUT.
+        }
+
+        public void onRequestHandled(ClientHandler c, String line) {
+            String action = extractAction(line);
+            if (SESSION_ACTIONS.contains(action)) {
+                refreshClients();
+            }
+        }    };
 
     @FXML
     private void initialize() {
@@ -130,21 +174,29 @@ public class ServerController {
         deleteItemButton.disableProperty()
                 .bind(itemsTable.getSelectionModel().selectedItemProperty().isNull());
 
-        // Clients table
+        // Clients table (all users: Online / Offline)
         clientIdCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.valueOf(c.getValue().getId())));
         clientUserCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getUserName()));
         clientAddressCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getAddress()));
-        clientConnectedAtCol.setCellValueFactory(c ->
-                new ReadOnlyObjectWrapper<>(c.getValue().getConnectedAt().format(DATE_TIME)));
+        clientConnectedAtCol.setCellValueFactory(c -> {
+            LocalDateTime t = c.getValue().getConnectedAt();
+            return new ReadOnlyObjectWrapper<>(t == null ? "-" : t.format(DATE_TIME));
+        });
         clientStatusCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getStatus()));
         clientsTable.setItems(clients);
-        clientsCountLabel.textProperty().bind(Bindings.size(clients).asString("Connected clients: %d"));
-        disconnectClientButton.disableProperty()
-                .bind(clientsTable.getSelectionModel().selectedItemProperty().isNull());
+
+        // Disconnect only works on a row that is selected AND online
+        disconnectClientButton.disableProperty().bind(Bindings.createBooleanBinding(() -> {
+            ClientInfo sel = clientsTable.getSelectionModel().getSelectedItem();
+            return sel == null || !"Online".equals(sel.getStatus());
+        }, clientsTable.getSelectionModel().selectedItemProperty()));
+
+        clientsCountLabel.setText("Connected clients: 0");
 
         portField.setText(String.valueOf(Server.PORT));
 
         refreshItems();
+        refreshClients();
     }
 
     //  Start / Stop
@@ -170,7 +222,7 @@ public class ServerController {
                 ok -> {
                     setDbStatus(true);
                     try {
-                        server.start(serverPort, msg -> Platform.runLater(() -> log(msg)));
+                        server.start(serverPort, msg -> Platform.runLater(() -> log(msg)), serverListener);
                     } catch (IOException e) {
                         startButton.setDisable(false);
                         log("Could not start server: " + e.getMessage());
@@ -180,8 +232,8 @@ public class ServerController {
                     // Close the server when the window is closed
                     startButton.getScene().getWindow().setOnHidden(e -> server.stop());
                     setRunning(true);
-                    log("Server started on port " + serverPort);
                     refreshItems();
+                    refreshClients();
                 },
                 t -> {
                     startButton.setDisable(false);
@@ -192,12 +244,13 @@ public class ServerController {
     @FXML
     private void onStop() {
         server.stop();
-        for (ClientInfo c : new ArrayList<>(clients)) {
+        for (ClientHandler c : ClientHandler.getClients()) {
             c.disconnect();
         }
-        clients.clear();
         setRunning(false);
         log("Server stopped");
+        // Everyone is offline now, so the list shows all users as Offline.
+        refreshClients();
     }
 
     private void setRunning(boolean running) {
@@ -345,41 +398,51 @@ public class ServerController {
         return item;
     }
 
-    // ================= Clients (live connections) =================
+    // ================= Clients (all users + live connections) =================
 
     @FXML
     private void onDisconnectClient() {
         ClientInfo selected = clientsTable.getSelectionModel().getSelectedItem();
         if (selected == null) return;
+        // Closing the socket ends the client's thread, which calls onClientDisconnected and refreshes the list.
         selected.disconnect();
-        clients.remove(selected);
         log("Client disconnected by admin: " + selected.getUserName());
     }
 
-    /** Called by the socket server when a client logs in. Safe to call from any thread. */
-    public void addClient(ClientInfo client) {
-        Platform.runLater(() -> {
-            clients.add(client);
-            log("Client connected: " + client.getUserName() + " (" + client.getAddress() + ")");
+    /** Rebuilds the table: every user from the DB (Online if connected, else Offline) + guests. */
+    private void refreshClients() {
+        refresher.execute(() -> {
+            try {
+                List<ClientInfo> rows = ClientListBuilder.build();
+                int connected = ClientHandler.getClients().size();
+                Platform.runLater(() -> {
+                    clients.setAll(rows);
+                    clientsCountLabel.setText("Connected clients: " + connected);
+                });
+            } catch (SQLException e) {
+                e.printStackTrace();
+                Platform.runLater(() -> log("Could not load users: " + e.getMessage()));
+            }
         });
     }
 
-    /** Called by the socket server when a client leaves. Safe to call from any thread. */
-    public void removeClient(int clientId) {
-        Platform.runLater(() -> {
-            clients.removeIf(c -> c.getId() == clientId);
-            log("Client left: #" + clientId);
-        });
+    /** Only the action name is logged, never the whole line (it contains passwords on LOGIN/REGISTER). */
+    private static String extractAction(String line) {
+        try {
+            return JsonParser.parseString(line).getAsJsonObject().get("action").getAsString();
+        } catch (RuntimeException e) {
+            return "(invalid request)";
+        }
     }
 
     /** Called by the socket server for every handled request. Safe to call from any thread. */
-    public void requestHandled(String description) {
-        int n = requestCount.incrementAndGet();
-        Platform.runLater(() -> {
-            requestsCountLabel.setText("Requests handled: " + n);
-            log(description);
-        });
-    }
+//    public void requestHandled(String description) {
+//        int n = requestCount.incrementAndGet();
+//        Platform.runLater(() -> {
+//            requestsCountLabel.setText("Requests handled: " + n);
+//            log(description);
+//        });
+//    }
 
     // Log
 

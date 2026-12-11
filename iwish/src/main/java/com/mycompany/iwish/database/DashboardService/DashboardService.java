@@ -16,13 +16,26 @@ import com.mycompany.iwish.database.auth.User;
 import com.mycompany.iwish.database.auth.UserDAO;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class DashboardService {
 
     private final UserDAO users = new UserDAO();
     private final FriendshipDAO friendships = new FriendshipDAO();
+
+    public static class UpcomingBirthday {
+        public int userId;
+        public String fullName;
+        public String month;
+        public int day;
+        public long daysUntil;
+        public int wishesCount;
+    }
 
     public static class DashboardData {
         public String userName;
@@ -31,6 +44,7 @@ public class DashboardService {
         public int totalContributed;
         public int unreadNotifications;
         public List<String> friendNames = new ArrayList<>();
+        public UpcomingBirthday upcomingBirthday;
     }
 
     public DashboardData load(int myId) throws SQLException {
@@ -44,10 +58,51 @@ public class DashboardService {
 
         List<Friendship> friends = friendships.findAcceptedByUser(myId);
         d.friendsCount = friends.size();
-        for (Friendship f : friends.subList(0, Math.min(4, friends.size()))) {
-            d.friendNames.add(nameOf(f.getOtherUserId(myId)));
+        List<User> friendUsers = new ArrayList<>(friends.size());
+        for (Friendship f : friends) {
+            User friendUser = users.findById(f.getOtherUserId(myId));
+            if (friendUser != null) {
+                friendUsers.add(friendUser);
+                if (d.friendNames.size() < 4) {
+                    d.friendNames.add(friendUser.getFullName());
+                }
+            } else if (d.friendNames.size() < 4) {
+                d.friendNames.add("Unknown");
+            }
         }
+        d.upcomingBirthday = findNearestBirthday(friendUsers, LocalDate.now());
         return d;
+    }
+
+    UpcomingBirthday findNearestBirthday(List<User> friendUsers, LocalDate today) throws SQLException {
+        UpcomingBirthday nearest = null;
+        for (User friend : friendUsers) {
+            if (friend == null || friend.getBirthdate() == null) {
+                continue;
+            }
+            LocalDate nextBirthday = nextBirthdayOnOrAfter(friend.getBirthdate(), today);
+            long daysUntil = ChronoUnit.DAYS.between(today, nextBirthday);
+            if (nearest == null || daysUntil < nearest.daysUntil) {
+                nearest = new UpcomingBirthday();
+                nearest.userId = friend.getUserId();
+                nearest.fullName = friend.getFullName();
+                nearest.month = nextBirthday.getMonth()
+                        .getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+                        .toUpperCase(Locale.ENGLISH);
+                nearest.day = nextBirthday.getDayOfMonth();
+                nearest.daysUntil = daysUntil;
+                nearest.wishesCount = friendships.countWishes(friend.getUserId());
+            }
+        }
+        return nearest;
+    }
+
+    static LocalDate nextBirthdayOnOrAfter(LocalDate birthdate, LocalDate today) {
+        LocalDate candidate = birthdate.withYear(today.getYear());
+        if (candidate.isBefore(today)) {
+            candidate = birthdate.withYear(today.getYear() + 1);
+        }
+        return candidate;
     }
 
     private String nameOf(int userId) throws SQLException {

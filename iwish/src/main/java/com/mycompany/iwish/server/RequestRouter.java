@@ -4,13 +4,23 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.Friendship.FriendHandler;
+import com.mycompany.iwish.database.Friendship.FriendshipDAO;
 import com.mycompany.iwish.database.auth.AuthHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandlerImpl;
 import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
+import com.mycompany.iwish.database.notifications.GiftRevealDAO;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
 import com.mycompany.iwish.database.notifications.NotificationHandler;
+import com.mycompany.iwish.database.notifications.NotificationService;
+import com.mycompany.iwish.database.wishlist.WishlistDAO;
+import com.mycompany.iwish.database.wishlist.WishlistHandler;
+import com.mycompany.iwish.database.wishlist.WishlistHandlerImpl;
+import com.mycompany.iwish.storage.FileCategory;
+import com.mycompany.iwish.storage.FileStorageService;
 import com.mycompany.iwish.utils.JsonResponseHandler;
-
+import com.mycompany.iwish.database.DashboardService.DashboardHandler;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -27,7 +37,7 @@ import com.mycompany.iwish.database.chat.ChatHandler;
 public class RequestRouter {
 
     // Auth
-    private final AuthHandler authHandler = new AuthHandler();
+    private final AuthHandler authHandler;
 
     // Notifications
     private final NotificationHandler notificationHandler = new NotificationHandler();
@@ -35,18 +45,68 @@ public class RequestRouter {
     // Friends (also creates friend request notifications)
     private final FriendHandler friendHandler = new FriendHandler();
 
+    private final DashboardHandler dashboardHandler = new DashboardHandler();
+
     // Contributions
     private final ContributionHandler contributionHandler = new ContributionHandlerImpl();
 
     // Gift This and Gift Reveal
-    private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
-    
-    
+    private final WishlistHandler wishlistHandler;
+    private final GiftRevealHandler giftRevealHandler;
+    private final FileStorageService storageService;
+    private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
+
     // Chat
     private final ChatHandler chatHandler = new ChatHandler();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
+
+    public RequestRouter() {
+        this(FileStorageService.getInstance());
+    }
+
+    public RequestRouter(FileStorageService storageService) {
+        this(
+                new AuthHandler(),
+                new WishlistHandlerImpl(
+                        new WishlistDAO(),
+                        new FriendshipDAO(),
+                        storageService
+                ),
+                new GiftRevealHandler(
+                        new GiftRevealDAO(),
+                        new NotificationService(),
+                        storageService
+                ),
+                storageService
+        );
+    }
+
+    public RequestRouter(
+            AuthHandler authHandler,
+            WishlistHandler wishlistHandler,
+            GiftRevealHandler giftRevealHandler
+    ) {
+        this(
+                authHandler,
+                wishlistHandler,
+                giftRevealHandler,
+                FileStorageService.getInstance()
+        );
+    }
+
+    public RequestRouter(
+            AuthHandler authHandler,
+            WishlistHandler wishlistHandler,
+            GiftRevealHandler giftRevealHandler,
+            FileStorageService storageService
+    ) {
+        this.authHandler = authHandler;
+        this.wishlistHandler = wishlistHandler;
+        this.giftRevealHandler = giftRevealHandler;
+        this.storageService = storageService;
+    }
 
     // Takes one JSON request line and returns one JSON response line
     public String route(String line) {
@@ -79,19 +139,29 @@ public class RequestRouter {
             case "LOGOUT":
                 sessionUserId = null;
                 return JsonResponseHandler.success("Logged out.", null);
-                
+
             case "CHANGE_PASSWORD":
                 return authHandler.changePassword(
                         requireLogin(),
                         request.getString("currentPassword"),
                         request.getString("newPassword"));
-  
-            case "UPDATE_PROFILE":
+
+            case "UPDATE_PROFILE": {
+                int userId = requireLogin();
+                String profilePicture = request.getOptionalString("profilePicture");
+                if (profilePicture != null
+                        && !storageService.existsInCategory(
+                                profilePicture,
+                                FileCategory.PROFILE_PICTURE)) {
+                    return JsonResponseHandler.error("Invalid profile picture.");
+                }
                 return authHandler.updateProfile(
-                        requireLogin(),
+                        userId,
                         request.getString("fullName"),
-                        request.getOptionalString("bio"));
-            //  Notifications 
+                        request.getOptionalString("bio"),
+                        profilePicture);
+            }
+            //  Notifications
             case "GET_NOTIFICATIONS":
                 return notificationHandler.getNotifications(requireLogin());
 
@@ -114,6 +184,72 @@ public class RequestRouter {
                 return friendHandler.sendRequest(
                         requireLogin(),
                         request.getString("email"));
+
+            case "GET_DASHBOARD":
+                return dashboardHandler.getDashboardJson(requireLogin());
+
+            case "GET_FRIENDS_PAGE":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "ACCEPT_FRIEND_REQUEST":
+                return friendHandler.accept(
+                        requireLogin(),
+                        request.getInt("requesterId"));
+
+            case "DECLINE_FRIEND_REQUEST":
+                return friendHandler.decline(
+                        requireLogin(),
+                        request.getInt("requesterId"));
+
+            case "REMOVE_FRIEND":
+                return friendHandler.removeFriend(
+                        requireLogin(),
+                        request.getInt("friendId"));
+
+            // ---------- Wishlist ----------
+            case "GET_MY_WISHLIST":
+                return wishlistHandler.getMyWishlist(requireLogin());
+
+            case "GET_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.getAllCatalogItems();
+
+            case "GET_CATALOG_ITEM":
+                requireLogin();
+                return catalogHandler.getCatalogItemById(request.getInt("itemId"));
+
+            case "SEARCH_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.searchCatalog(request.getString("keyword"));
+
+            case "ADD_CATALOG_WISH":
+                return wishlistHandler.addCatalogWish(requireLogin(), request.getInt("itemId"));
+
+            case "GET_FRIENDS":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "GET_FRIEND_WISHLIST":
+                return wishlistHandler.getFriendWishlist(
+                        requireLogin(), request.getInt("friendId"));
+
+            case "SEARCH_MY_WISHLIST":
+                return wishlistHandler.searchMyWishlist(
+                        requireLogin(), request.getString("keyword"));
+
+            case "ADD_WISH":
+                return wishlistHandler.addWish(requireLogin(),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "UPDATE_WISH":
+                return wishlistHandler.updateWish(requireLogin(), request.getInt("wishId"),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "DELETE_WISH":
+                return wishlistHandler.deleteWish(requireLogin(), request.getInt("wishId"));
 
             // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":
@@ -145,7 +281,7 @@ public class RequestRouter {
                 return giftRevealHandler.getGiftReveal(
                         requireLogin(),
                         request.getInt("wishId"));
-                
+
                         // ---------- Chat ----------
             case "GET_CONVERSATIONS":
                 return chatHandler.getConversations(
@@ -266,9 +402,8 @@ public class RequestRouter {
                 contributionHandler.getContributionsByWish(
                         requireLogin(),
                         request.getInt("wishId")));
-    } 
-    
-    
+    }
+
     private String sendMessageAndPush(Request request) throws SQLException {
 
     int senderId = requireLogin();

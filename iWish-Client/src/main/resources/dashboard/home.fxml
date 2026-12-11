@@ -108,7 +108,6 @@
                                     onAction="#onGo" contentDisplay="RIGHT" graphicTextGap="7"
                                     style="-fx-background-color: #3C2F52; -fx-background-radius: 16px; -fx-text-fill: #F8F5FF; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 8 15 8 15; -fx-min-height: 34; -fx-cursor: hand;">
                                 <userData><String fx:value="friend_wishlists"/></userData>
-    ...
                                 <graphic>
                                     <Group>
                                         <SVGPath content="M9 18l6-6-6-6" scaleX="0.65" scaleY="0.65"
@@ -287,7 +286,7 @@
                                 </Group>
                             </StackPane>
 
-                            <VBox alignment="CENTER" minWidth="39" prefWidth="39" minHeight="45" prefHeight="45"
+                            <VBox fx:id="upcomingDateBox" alignment="CENTER" minWidth="39" prefWidth="39" minHeight="45" prefHeight="45"
                                   AnchorPane.rightAnchor="14" AnchorPane.topAnchor="18"
                                   style="-fx-background-color: #F8F5FF; -fx-background-radius: 16px; -fx-border-color: #EFE7FF; -fx-border-radius: 16px; -fx-border-width: 1;">
                                 <Label fx:id="upcomingMonthLabel" text="" styleClass="iwish-body" style="-fx-font-size: 8px; -fx-text-fill: #FF8F9C;"/>
@@ -310,7 +309,7 @@
                             </TextFlow>
 
                             <!-- Take a peek -> friends -->
-                            <HBox spacing="3" alignment="CENTER_LEFT" onMouseClicked="#onGo"
+                            <HBox fx:id="takeAPeekBox" spacing="3" alignment="CENTER_LEFT" onMouseClicked="#onGo"
                                         AnchorPane.leftAnchor="16" AnchorPane.topAnchor="157" style="-fx-cursor: hand;">
                                       <userData><String fx:value="friend_wishlist"/></userData>
                                       <Label text="Take a peek" styleClass="iwish-body"

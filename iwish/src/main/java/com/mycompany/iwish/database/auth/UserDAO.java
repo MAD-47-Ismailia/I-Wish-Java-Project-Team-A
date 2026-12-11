@@ -10,6 +10,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * All SQL for the Users table
@@ -134,4 +136,19 @@ public class UserDAO {
             ps.setDate(index, Date.valueOf(date));
         }
     }
+    
+    
+    
+    public List<User> findAll() throws SQLException {
+    String sql = "SELECT " + COLUMNS + " FROM Users ORDER BY full_name";
+    try (Connection con = DatabaseConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+        List<User> users = new ArrayList<>();
+        while (rs.next()) {
+            users.add(mapRow(rs));
+        }
+        return users;
+    }
+}
 }

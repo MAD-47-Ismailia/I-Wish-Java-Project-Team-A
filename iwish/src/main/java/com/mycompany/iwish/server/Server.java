@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.server;
 
 import com.mycompany.iwish.storage.FileStorageService;
@@ -16,11 +15,19 @@ public class Server {
 
     private ServerSocket serverSocket;
     private final Set<Socket> sockets = new HashSet<>();
+    private ServerListener listener;
 
     public synchronized void start(Consumer<String> logger)
             throws IOException {
 
         start(PORT, logger);
+    }
+
+    public synchronized void start(int port, Consumer<String> logger, ServerListener listener)
+            throws IOException {
+
+        this.listener = listener;
+        start(port, logger);
     }
 
     public synchronized void start(
@@ -32,7 +39,9 @@ public class Server {
             throw new IllegalStateException("Server is already running");
         }
 
+
         FileStorageService.getInstance().ensureDirectories();
+
 
         ServerSocket listening = new ServerSocket(port);
         serverSocket = listening;
@@ -88,7 +97,7 @@ public class Server {
             );
 
             try {
-                new ClientHandler(socket);
+                new ClientHandler(socket, listener);
 
             } catch (Exception ex) {
 
