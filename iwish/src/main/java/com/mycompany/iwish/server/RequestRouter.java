@@ -44,7 +44,14 @@ public class RequestRouter {
     private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
-    private Integer sessionUserId = null;
+//    private Integer sessionUserId = null;
+    
+    private volatile Integer sessionUserId = null;
+    
+    
+    public Integer getSessionUserId() {
+        return sessionUserId;
+    }
 
     // Takes one JSON request line and returns one JSON response line
     public String route(String line) {

@@ -52,9 +52,9 @@
             <StackPane styleClass="server-pill">
                <Label fx:id="clientsCountLabel" styleClass="server-pill-text" text="Connected clients: 0" />
             </StackPane>
-            <StackPane styleClass="server-pill">
-               <Label fx:id="requestsCountLabel" styleClass="server-pill-text" text="Requests handled: 0" />
-            </StackPane>
+<!--            <StackPane styleClass="server-pill">-->
+<!--               <Label fx:id="requestsCountLabel" styleClass="server-pill-text" text="Requests handled: 0" />-->
+<!--            </StackPane>-->
          </HBox>
       </VBox>
    </top>
