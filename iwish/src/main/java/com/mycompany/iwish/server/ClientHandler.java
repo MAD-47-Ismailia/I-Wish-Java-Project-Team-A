@@ -139,10 +139,11 @@ public class ClientHandler extends Thread {
                             TcpProtocol.drainExact(in, header.getPayloadLength());
                         }
                         sendJsonResponse(handle(header.getMetadataJson()));
-                        updateRegistration();
-                        if (listener != null) {
-                            listener.onClientUserChanged(this);
-                        }
+                            Integer before = registeredUserId;
+                            updateRegistration();
+                            if (listener != null && !java.util.Objects.equals(before, registeredUserId)) {
+                                listener.onClientUserChanged(this);
+}
                         break;
 
                     case TcpProtocol.TYPE_FILE_UPLOAD:

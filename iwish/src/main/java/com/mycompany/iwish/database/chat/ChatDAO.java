@@ -19,6 +19,75 @@ public class ChatDAO {
 
     public static final String DIRECT = "DIRECT";
     public static final String GROUP = "GROUP";
+    
+        // ------------------------------------------------------------ create
+
+    /**
+     * Ensures a DIRECT conversation exists between userA and userB, creating
+     * the Conversations row and both Conversation_Participants rows if needed.
+     */
+    public int ensureDirectConversation(int userA, int userB) throws SQLException {
+        if (userA == userB) {
+            throw new IllegalArgumentException("Cannot create a direct conversation with yourself.");
+        }
+        String findSql =
+            "SELECT c.conversation_id "
+            + "FROM Conversations c "
+            + "JOIN Conversation_Participants p1 ON p1.conversation_id = c.conversation_id AND p1.user_id = ? "
+            + "JOIN Conversation_Participants p2 ON p2.conversation_id = c.conversation_id AND p2.user_id = ? "
+            + "WHERE c.type = 'DIRECT' "
+            + "LIMIT 1";
+        String insertConvSql = "INSERT INTO Conversations (wish_id, type, title) VALUES (NULL, ?, NULL)";
+        String insertPartSql = "INSERT INTO Conversation_Participants (conversation_id, user_id) VALUES (?, ?)";
+
+        try (Connection con = DatabaseConnection.getConnection()) {
+            try (PreparedStatement findPs = con.prepareStatement(findSql)) {
+                findPs.setInt(1, userA);
+                findPs.setInt(2, userB);
+                try (ResultSet rs = findPs.executeQuery()) {
+                    if (rs.next()) {
+                        return rs.getInt(1);
+                    }
+                }
+            }
+
+            boolean previousAutoCommit = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                int conversationId;
+                try (PreparedStatement convPs = con.prepareStatement(insertConvSql, Statement.RETURN_GENERATED_KEYS)) {
+                    convPs.setString(1, DIRECT);
+                    convPs.executeUpdate();
+                    try (ResultSet keys = convPs.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("Conversation was inserted but no conversation_id was returned.");
+                        }
+                        conversationId = keys.getInt(1);
+                    }
+                }
+
+                try (PreparedStatement partPs = con.prepareStatement(insertPartSql)) {
+                    partPs.setInt(1, conversationId);
+                    partPs.setInt(2, userA);
+                    partPs.addBatch();
+                    partPs.setInt(1, conversationId);
+                    partPs.setInt(2, userB);
+                    partPs.addBatch();
+                    partPs.executeBatch();
+                }
+
+                con.commit();
+                return conversationId;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(previousAutoCommit);
+            }
+        }
+    }
+    
+    
 
     private static final String MESSAGE_SELECT =
             "SELECT m.message_id, m.conversation_id, m.sender_id, u.full_name, m.content, m.sent_at "

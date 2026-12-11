@@ -8,7 +8,7 @@ package com.mycompany.iwish.database.Friendship;
  *
  * @author COMPUMARTS
  */
-
+import com.mycompany.iwish.database.chat.ChatDAO;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -20,19 +20,37 @@ import com.mycompany.iwish.database.notifications.NotificationService;
 import com.mycompany.iwish.database.notifications.NotificationType;
 
 public class FriendHandler {
-
     private final FriendshipDAO friendshipDAO;
+    private final ChatDAO chatDAO;
 
     // Creates notifications (friend request, etc.)
     private final NotificationService notificationService = new NotificationService();
 
     public FriendHandler() {
-        this(new FriendshipDAO());
+        this(new FriendshipDAO(), new ChatDAO());
     }
 
     public FriendHandler(FriendshipDAO friendshipDAO) {
-        this.friendshipDAO = friendshipDAO;
+        this(friendshipDAO, new ChatDAO());
     }
+
+    public FriendHandler(FriendshipDAO friendshipDAO, ChatDAO chatDAO) {
+        this.friendshipDAO = friendshipDAO;
+        this.chatDAO = chatDAO;
+    }
+
+//    private final FriendshipDAO friendshipDAO;
+//
+//    // Creates notifications (friend request, etc.)
+//    private final NotificationService notificationService = new NotificationService();
+//
+//    public FriendHandler() {
+//        this(new FriendshipDAO());
+//    }
+//
+//    public FriendHandler(FriendshipDAO friendshipDAO) {
+//        this.friendshipDAO = friendshipDAO;
+//    }
 
     // friends page
 
@@ -96,9 +114,21 @@ public class FriendHandler {
         }
     }
 
-    public String accept(int myId, int requesterId) {
+//    public String accept(int myId, int requesterId) {
+//        try {
+//            return result(friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED"), "Request accepted.");
+//        } catch (SQLException e) {
+//            e.printStackTrace();
+//            return serverError();
+//        }
+//    }
+        public String accept(int myId, int requesterId) {
         try {
-            return result(friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED"), "Request accepted.");
+            if (!friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED")) {
+                return JsonResponseHandler.error("Request not found.");
+            }
+            chatDAO.ensureDirectConversation(myId, requesterId);
+            return JsonResponseHandler.success("Request accepted.", null);
         } catch (SQLException e) {
             e.printStackTrace();
             return serverError();

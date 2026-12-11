@@ -8,6 +8,8 @@ package com.mycompany.iwish.database.chat;
  *
  * @author ok
  */
+import com.mycompany.iwish.database.Friendship.Friendship;
+import com.mycompany.iwish.database.Friendship.FriendshipDAO;
 
 import com.mycompany.iwish.database.chat.ChatDAO;
 import com.mycompany.iwish.database.chat.ChatMessage;
@@ -25,18 +27,35 @@ import java.util.List;
 public class ChatHandler {
 
     private ChatDAO chatDAO = new ChatDAO();
+    private final FriendshipDAO friendshipDAO = new FriendshipDAO();
 
     /* Sidebar. secret = false -> Friends tab, true -> Secret gifts tab. */
+//    public String getConversations(int userId, boolean secret) {
+//        try {
+//            List<ConversationSummary> list = secret
+//                    ? chatDAO.getGiftGroups(userId)
+//                    : chatDAO.getDirectConversations(userId);
+//            return JsonResponseHandler.success("Conversations loaded", list);
+//        } catch (SQLException e) {
+//            return serverError(e);
+//        }
+//    }
     public String getConversations(int userId, boolean secret) {
-        try {
-            List<ConversationSummary> list = secret
-                    ? chatDAO.getGiftGroups(userId)
-                    : chatDAO.getDirectConversations(userId);
-            return JsonResponseHandler.success("Conversations loaded", list);
-        } catch (SQLException e) {
-            return serverError(e);
+    try {
+        if (!secret) {
+            // makes sure every accepted friend has a direct conversation (does nothing if it exists)
+            for (Friendship f : friendshipDAO.findAcceptedByUser(userId)) {
+                chatDAO.ensureDirectConversation(userId, f.getOtherUserId(userId));
+            }
         }
+        List<ConversationSummary> list = secret
+                ? chatDAO.getGiftGroups(userId)
+                : chatDAO.getDirectConversations(userId);
+        return JsonResponseHandler.success("Conversations loaded", list);
+    } catch (SQLException e) {
+        return serverError(e);
     }
+}
 
     /* Opening a chat: all its messages, oldest first. */
     public String getMessages(int userId, int conversationId) {

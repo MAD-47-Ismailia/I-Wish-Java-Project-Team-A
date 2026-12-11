@@ -61,6 +61,7 @@ public class RequestRouter {
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
+    
 
     public RequestRouter() {
         this(FileStorageService.getInstance());
