@@ -8,20 +8,25 @@ public class Session {
     private static String fullName;
     private static String email;
     private static String bio;
+    private static String profilePicture;
 
     private Session() {
     }
 
-    public static void set(int id, String name, String mail, String userBio) {
+    public static void set(int id, String name, String mail, String userBio, String userProfilePicture) {
         userId = id;
         fullName = name;
         email = mail;
         bio = userBio;
+        profilePicture = userProfilePicture;
     }
 
-    // Temporary compatibility with existing calls.
+    public static void set(int id, String name, String mail, String userBio) {
+        set(id, name, mail, userBio, null);
+    }
+
     public static void set(int id, String name, String mail) {
-        set(id, name, mail, "");
+        set(id, name, mail, "", null);
     }
 
     public static void clear() {
@@ -29,6 +34,7 @@ public class Session {
         fullName = null;
         email = null;
         bio = null;
+        profilePicture = null;
     }
 
     public static boolean isLoggedIn() {
@@ -54,11 +60,19 @@ public class Session {
         return bio;
     }
 
+    public static String getProfilePicture() {
+        return profilePicture;
+    }
+
     public static void setBio(String userBio) {
         bio = userBio;
     }
 
     public static void setFullName(String name) {
         fullName = name;
+    }
+
+    public static void setProfilePicture(String picture) {
+        profilePicture = picture;
     }
 }
