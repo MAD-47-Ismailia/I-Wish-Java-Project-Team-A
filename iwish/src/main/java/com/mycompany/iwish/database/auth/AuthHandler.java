@@ -159,7 +159,12 @@ public class AuthHandler {
     
     // Update profile (Settings screen)
 
-    public String updateProfile(int userId, String fullName, String bio) {
+    public String updateProfile(
+            int userId,
+            String fullName,
+            String bio,
+            String profilePicture
+    ) {
         String name = fullName == null ? "" : fullName.trim();
         String userBio = bio == null ? "" : bio.trim();
 
@@ -178,12 +183,15 @@ public class AuthHandler {
                 return serverError();
             }
 
-            // Keep the current profile picture unchanged.
+            String pictureToSave = profilePicture == null
+                    ? user.getProfilePicture()
+                    : profilePicture;
+
             userDAO.updateProfile(
                     userId,
                     name,
                     userBio,
-                    user.getProfilePicture()
+                    pictureToSave
             );
 
             User updatedUser = userDAO.findById(userId);
