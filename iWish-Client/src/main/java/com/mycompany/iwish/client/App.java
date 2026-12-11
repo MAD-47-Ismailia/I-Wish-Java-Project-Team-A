@@ -1,5 +1,7 @@
 package com.mycompany.iwish.client;
 
+import com.mycompany.iwish.client.notifications.GiftRevealController;
+import com.mycompany.iwish.client.utils.ClientCacheManager;
 import com.mycompany.iwish.client.utils.SocketManager;
 import java.io.IOException;
 import javafx.application.Application;
@@ -15,19 +17,19 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        
-        
-         SocketManager.getInstance().connect();
-        
-        
+
+        ClientCacheManager.getInstance().ensureDirectories();
+        SocketManager.getInstance().connect();
+
         scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Login.fxml"), 1280, 800);
         scene.getStylesheets().add(
-            App.class.getResource("/css/style.css").toExternalForm());
+                App.class.getResource("/css/style.css").toExternalForm());
         stage.setTitle("i-Wish");
         stage.setScene(scene);
         stage.setResizable(false);
         stage.show();
     }
+
     public static void setRoot(String fxml) throws IOException {
         scene.setRoot(loadFXML(fxml));
     }
@@ -46,18 +48,19 @@ public class App extends Application {
 
     private static Parent loadFXML(String fxml) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(
-            App.class.getResource("/dashboard/" + fxml + ".fxml"));
+                App.class.getResource("/dashboard/" + fxml + ".fxml"));
         return fxmlLoader.load();
     }
 
     public static void main(String[] args) {
         launch();
     }
-    
+
     @Override
     public void stop() throws Exception {
+        GiftRevealController.disposeActivePlayer();
         SocketManager.getInstance().disconnect();
         super.stop();
     }
-    
+
 }

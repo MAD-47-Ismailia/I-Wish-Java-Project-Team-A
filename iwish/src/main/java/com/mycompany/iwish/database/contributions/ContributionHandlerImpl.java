@@ -54,7 +54,7 @@ public class ContributionHandlerImpl implements ContributionHandler {
     }
 
     @Override
-    public double getTotalContributions(int userId, int wishId) throws SQLException {
+    public BigDecimal getTotalContributions(int userId, int wishId) throws SQLException {
         Integer ownerId = contributionDAO.getWishOwnerId(wishId);
         if (ownerId == null) {
             throw new IllegalArgumentException("Wish does not exist");

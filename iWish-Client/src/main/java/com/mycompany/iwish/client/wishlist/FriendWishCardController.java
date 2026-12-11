@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import javafx.fxml.FXML;
@@ -11,34 +12,35 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
-/** View controller for a wish shown on a friend's wishlist. */
 public class FriendWishCardController {
-    @FXML private VBox cardRoot;
-    @FXML 
+
+    @FXML
+    private VBox cardRoot;
+    @FXML
     private ImageView itemImage;
-    @FXML 
+    @FXML
     private StackPane cardImage;
-    @FXML 
+    @FXML
     private Label itemName;
-    @FXML 
+    @FXML
     private Label itemPrice;
-    @FXML 
+    @FXML
     private Label itemDescription;
-    @FXML 
+    @FXML
     private Label fundingStatus;
-    @FXML 
+    @FXML
     private ProgressBar fundingProgress;
-    @FXML 
+    @FXML
     private Label raisedAmount;
-    @FXML 
+    @FXML
     private Label fundingPercent;
-    @FXML 
+    @FXML
     private Label contributorCount;
-    @FXML 
+    @FXML
     private Button contributeButton;
-    @FXML 
+    @FXML
     private Button secretChatButton;
-    @FXML 
+    @FXML
     private Button deliverButton;
 
     private SVGPath imageClip;
@@ -47,7 +49,7 @@ public class FriendWishCardController {
     private FriendModel friend;
     private WishlistController parent;
 
-    @FXML 
+    @FXML
     private void initialize() {
         itemImage.fitWidthProperty().bind(cardRoot.widthProperty().subtract(2));
         cardImage.prefWidthProperty().bind(cardRoot.widthProperty().subtract(2));
@@ -62,7 +64,9 @@ public class FriendWishCardController {
     }
 
     private void updateImageClip(double width) {
-        if (width <= 0) return;
+        if (width <= 0) {
+            return;
+        }
         double radius = 22;
         double height = 112;
         imageClip.setContent(String.format(java.util.Locale.US,
@@ -78,12 +82,13 @@ public class FriendWishCardController {
         this.item = item;
         this.friend = friend;
         this.parent = parent;
-        
-        itemImage.setImage(item.getImage());
+
+        itemImage.setImage(null);
+        MediaLoader.loadImageAsync(item.getImagePath(), itemImage);
         itemName.setText(item.title);
         itemPrice.setText(item.getPrice());
         itemDescription.setText(item.description);
-        
+
         updateFundingState();
     }
 
@@ -91,30 +96,35 @@ public class FriendWishCardController {
         boolean funded = item.isFullyFunded();
         fundingStatus.setText(funded ? "✓  Fully Funded" : item.getContributedAmount() > 0 ? "◉  Partially Funded" : "◯  Waiting for contributions");
         fundingProgress.setProgress(item.getFundingProgress());
-        raisedAmount.setText(String.format(java.util.Locale.US, "EGP %.2f\nraised", item.getContributedAmount()));
+        raisedAmount.setText(String.format(java.util.Locale.US, "EGP %.2f total contributed", item.getContributedAmount()));
         fundingPercent.setText(Math.round(item.getFundingProgress() * 100) + "%");
-        contributorCount.setText(item.getContributorCount() + (item.getContributorCount() == 1 ? " friend pitching in" : " friends pitching in"));
+        contributorCount.setVisible(false);
+        contributorCount.setManaged(false);
         contributeButton.setVisible(!funded);
         contributeButton.setManaged(!funded);
-        deliverButton.setVisible(funded);
-        deliverButton.setManaged(funded);
+        boolean canDeliver = funded && !item.isDelivered();
+        deliverButton.setVisible(canDeliver);
+        deliverButton.setManaged(canDeliver);
     }
 
-    @FXML 
+    @FXML
     private void onContribute() {
-        if (parent != null) 
+        if (parent != null) {
             parent.contributeToWish(item, friend, this::updateFundingState);
+        }
     }
 
-    @FXML 
+    @FXML
     private void onDeliver() {
-        if (parent != null) 
-            parent.deliverWish(item, friend);
+        if (parent != null) {
+            parent.deliverWish(item, friend, this::updateFundingState);
+        }
     }
 
-    @FXML 
+    @FXML
     private void onSecretChat() {
-        if (parent != null) 
+        if (parent != null) {
             parent.openSecretGiftChat(item, friend);
+        }
     }
 }

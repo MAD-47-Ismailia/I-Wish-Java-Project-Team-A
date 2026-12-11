@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
@@ -71,9 +72,13 @@
                <children><Label fx:id="noticeLabel" managed="false" prefHeight="6.0" prefWidth="243.0" visible="false" HBox.hgrow="ALWAYS" /><Button onAction="#clearNotice" styleClass="iwish-notice-close" text="×" /></children>
                <VBox.margin><Insets left="32.0" right="32.0" top="12.0" /></VBox.margin>
             </HBox>
-            <Label fx:id="countLabel" styleClass="iwish-label" text="0 wishes · Scroll to see all">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <Label fx:id="countLabel" styleClass="iwish-label" text="0 wishes · Scroll to see all" />
+                  <ProgressIndicator fx:id="loadingIndicator" managed="false" maxHeight="18.0" maxWidth="18.0" minHeight="18.0" minWidth="18.0" prefHeight="18.0" prefWidth="18.0" styleClass="iwish-loading" visible="false" />
+               </children>
                <VBox.margin><Insets left="32.0" top="8.0" /></VBox.margin>
-            </Label>
+            </HBox>
             <ScrollPane fitToHeight="false" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll-pane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
               <content>
                   <VBox alignment="TOP_CENTER">

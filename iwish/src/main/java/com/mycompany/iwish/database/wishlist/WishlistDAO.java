@@ -19,17 +19,53 @@ import java.util.List;
  */
 public class WishlistDAO {
 
+    public boolean ownsWish(int userId, int wishId) throws SQLException {
+        String sql = "SELECT 1 FROM Wishes WHERE wish_id = ? AND user_id = ?";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            stmt.setInt(2, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public boolean isCatalogWish(int userId, int wishId) throws SQLException {
+        String sql = "SELECT 1 FROM Wishes w JOIN Items i ON i.item_id = w.item_id "
+                + "WHERE w.wish_id = ? AND w.user_id = ? AND i.created_by IS NULL";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            stmt.setInt(2, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public boolean hasContributions(int wishId) throws SQLException {
+        String sql = "SELECT 1 FROM Contributions WHERE wish_id = ? LIMIT 1";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     // Get all wishes belonging to the current user.
-    // Contributions are intentionally not retrieved here.
+    // Contribution totals are omitted here; record existence is returned separately.
     public List<WishlistItem> getMyWishlist(int userId)
             throws SQLException {
 
         String sql
                 = "SELECT w.wish_id, w.status, "
                 + "i.item_id, i.name, i.description, i.price, "
-                + "i.image_path, i.product_url "
+                + "i.image_path, i.product_url, (i.created_by IS NULL) AS catalog_item, "
+                + "EXISTS (SELECT 1 FROM Contributions cx WHERE cx.wish_id = w.wish_id) AS has_contributions, "
+                + "(g.delivery_id IS NOT NULL) AS has_gift_delivery, g.delivery_id, g.video_path "
                 + "FROM Wishes w "
                 + "JOIN Items i ON w.item_id = i.item_id "
+                + "LEFT JOIN Gift_Deliveries g ON g.wish_id = w.wish_id "
                 + "WHERE w.user_id = ? "
                 + "ORDER BY w.wish_id DESC";
 
@@ -40,7 +76,7 @@ public class WishlistDAO {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    items.add(mapWishlistItem(rs, false));
+                    items.add(mapWishlistItem(rs, false, true));
                 }
             }
         }
@@ -57,6 +93,9 @@ public class WishlistDAO {
                 = "SELECT w.wish_id, w.status, "
                 + "i.item_id, i.name, i.description, i.price, "
                 + "i.image_path, i.product_url, "
+                + "(i.created_by IS NULL) AS catalog_item, "
+                + "EXISTS (SELECT 1 FROM Contributions cx WHERE cx.wish_id = w.wish_id) AS has_contributions, "
+                + "EXISTS (SELECT 1 FROM Gift_Deliveries gd WHERE gd.wish_id = w.wish_id) AS has_gift_delivery, "
                 + "COALESCE(c.total_contributions, 0) AS total_contributions "
                 + "FROM Wishes w "
                 + "JOIN Items i ON w.item_id = i.item_id "
@@ -86,7 +125,7 @@ public class WishlistDAO {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    items.add(mapWishlistItem(rs, true));
+                    items.add(mapWishlistItem(rs, true, false));
                 }
             }
         }
@@ -171,6 +210,28 @@ public class WishlistDAO {
         }
     }
 
+    /**
+     * Adds a Wish that references an existing Admin catalog Item.
+     */
+    public int addCatalogWish(int userId, int itemId) throws SQLException {
+        String sql = "INSERT INTO Wishes (user_id, item_id) "
+                + "SELECT ?, i.item_id FROM Items i "
+                + "WHERE i.item_id = ? AND i.created_by IS NULL "
+                + "AND NOT EXISTS (SELECT 1 FROM Wishes existing "
+                + "WHERE existing.user_id = ? AND existing.item_id = i.item_id)";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, itemId);
+            stmt.setInt(3, userId);
+            if (stmt.executeUpdate() == 0) {
+                return 0;
+            }
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                return keys.next() ? keys.getInt(1) : 0;
+            }
+        }
+    }
+
     // Update an existing wish and its item.
     public boolean updateWish(
             int userId,
@@ -187,7 +248,8 @@ public class WishlistDAO {
                 + "JOIN Wishes w ON w.item_id = i.item_id "
                 + "SET i.name = ?, i.description = ?, i.price = ?, "
                 + "i.image_path = ?, i.product_url = ? "
-                + "WHERE w.wish_id = ? AND w.user_id = ?";
+                + "WHERE w.wish_id = ? AND w.user_id = ? AND i.created_by = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM Contributions c WHERE c.wish_id = w.wish_id)";
 
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
 
@@ -198,8 +260,24 @@ public class WishlistDAO {
             stmt.setString(5, productUrl);
             stmt.setInt(6, wishId);
             stmt.setInt(7, userId);
+            stmt.setInt(8, userId);
 
-            return stmt.executeUpdate() > 0;
+            if (stmt.executeUpdate() > 0) {
+                return true;
+            }
+        }
+
+        // A valid no-op edit may report zero changed rows on MySQL.
+        String stillEditable = "SELECT 1 FROM Wishes w JOIN Items i ON i.item_id = w.item_id "
+                + "WHERE w.wish_id = ? AND w.user_id = ? AND i.created_by = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM Contributions c WHERE c.wish_id = w.wish_id)";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(stillEditable)) {
+            stmt.setInt(1, wishId);
+            stmt.setInt(2, userId);
+            stmt.setInt(3, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 
@@ -209,7 +287,8 @@ public class WishlistDAO {
 
         String sql
                 = "DELETE FROM Wishes "
-                + "WHERE wish_id = ? AND user_id = ?";
+                + "WHERE wish_id = ? AND user_id = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM Contributions c WHERE c.wish_id = Wishes.wish_id)";
 
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
 
@@ -221,16 +300,19 @@ public class WishlistDAO {
     }
 
     // Search within the current user's wishlist.
-    // Contributions are intentionally not retrieved here.
+    // Contribution totals are omitted here; record existence is returned separately.
     public List<WishlistItem> searchMyWishlist(
             int userId, String keyword) throws SQLException {
 
         String sql
                 = "SELECT w.wish_id, w.status, "
                 + "i.item_id, i.name, i.description, i.price, "
-                + "i.image_path, i.product_url "
+                + "i.image_path, i.product_url, (i.created_by IS NULL) AS catalog_item, "
+                + "EXISTS (SELECT 1 FROM Contributions cx WHERE cx.wish_id = w.wish_id) AS has_contributions, "
+                + "(g.delivery_id IS NOT NULL) AS has_gift_delivery, g.delivery_id, g.video_path "
                 + "FROM Wishes w "
                 + "JOIN Items i ON w.item_id = i.item_id "
+                + "LEFT JOIN Gift_Deliveries g ON g.wish_id = w.wish_id "
                 + "WHERE w.user_id = ? "
                 + "AND (i.name LIKE ? OR i.description LIKE ?) "
                 + "ORDER BY w.wish_id DESC";
@@ -247,7 +329,7 @@ public class WishlistDAO {
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    items.add(mapWishlistItem(rs, false));
+                    items.add(mapWishlistItem(rs, false, true));
                 }
             }
         }
@@ -257,7 +339,7 @@ public class WishlistDAO {
 
     // Map a ResultSet row to a WishlistItem object.
     private WishlistItem mapWishlistItem(
-            ResultSet rs, boolean includeContributions)
+            ResultSet rs, boolean includeContributions, boolean includeVideoPath)
             throws SQLException {
 
         WishlistItem item = new WishlistItem();
@@ -270,10 +352,19 @@ public class WishlistDAO {
         item.setImagePath(rs.getString("image_path"));
         item.setProductUrl(rs.getString("product_url"));
         item.setStatus(rs.getString("status"));
+        item.setCatalogItem(rs.getBoolean("catalog_item"));
+        item.setHasContributions(rs.getBoolean("has_contributions"));
+        item.setHasGiftDelivery(rs.getBoolean("has_gift_delivery"));
+        if (includeVideoPath) {
+            int deliveryId = rs.getInt("delivery_id");
+            if (!rs.wasNull()) {
+                item.setDeliveryId(deliveryId);
+            }
+            item.setVideoPath(rs.getString("video_path"));
+        }
 
         if (includeContributions) {
-            item.setTotalContributions(
-                    rs.getDouble("total_contributions"));
+            item.setTotalContributions(rs.getBigDecimal("total_contributions"));
         }
 
         return item;

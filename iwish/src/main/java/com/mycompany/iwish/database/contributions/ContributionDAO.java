@@ -2,7 +2,11 @@ package com.mycompany.iwish.database.contributions;
 
 import com.mycompany.iwish.database.DatabaseConnection;
 import java.math.BigDecimal;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,8 +30,8 @@ public class ContributionDAO {
     }
 
     public List<Contribution> getContributionsByWish(int wishId) throws SQLException {
-        String sql = "SELECT contribution_id, contributor_id, wish_id, amount, contributed_at "
-                + "FROM Contributions WHERE wish_id = ? ORDER BY contributed_at DESC";
+        String sql = "SELECT contribution_id, contributor_id, wish_id, amount "
+                + "FROM Contributions WHERE wish_id = ? ORDER BY contribution_id DESC";
         List<Contribution> result = new ArrayList<>();
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, wishId);
@@ -41,8 +45,8 @@ public class ContributionDAO {
     }
 
     public List<Contribution> getMyContributions(int contributorId) throws SQLException {
-        String sql = "SELECT contribution_id, contributor_id, wish_id, amount, contributed_at "
-                + "FROM Contributions WHERE contributor_id = ? ORDER BY contributed_at DESC";
+        String sql = "SELECT contribution_id, contributor_id, wish_id, amount "
+                + "FROM Contributions WHERE contributor_id = ? ORDER BY contribution_id DESC";
         List<Contribution> result = new ArrayList<>();
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, contributorId);
@@ -56,7 +60,7 @@ public class ContributionDAO {
     }
 
     public Contribution getContributionById(int contributionId) throws SQLException {
-        String sql = "SELECT contribution_id, contributor_id, wish_id, amount, contributed_at "
+        String sql = "SELECT contribution_id, contributor_id, wish_id, amount "
                 + "FROM Contributions WHERE contribution_id = ?";
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, contributionId);
@@ -66,13 +70,13 @@ public class ContributionDAO {
         }
     }
 
-    public double getTotalContributions(int wishId) throws SQLException {
-        String sql = "SELECT COALESCE(SUM(amount), 0) AS total FROM Contributions WHERE wish_id = ?";
+    public BigDecimal getTotalContributions(int wishId) throws SQLException {
+        String sql = "SELECT COALESCE(SUM(amount), 0.00) AS total FROM Contributions WHERE wish_id = ?";
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, wishId);
             try (ResultSet rs = stmt.executeQuery()) {
                 rs.next();
-                return rs.getDouble("total");
+                return rs.getBigDecimal("total");
             }
         }
     }
@@ -128,11 +132,7 @@ public class ContributionDAO {
         c.setContributionId(rs.getInt("contribution_id"));
         c.setContributorId(rs.getInt("contributor_id"));
         c.setWishId(rs.getInt("wish_id"));
-        c.setAmount(rs.getDouble("amount"));
-        Timestamp timestamp = rs.getTimestamp("contributed_at");
-        if (timestamp != null) {
-            c.setContributedAt(timestamp.toLocalDateTime());
-        }
+        c.setAmount(rs.getBigDecimal("amount"));
         return c;
     }
 }
