@@ -187,8 +187,12 @@
                       style="-fx-control-inner-background: -iwish-background-secondary;" />
 
             <HBox spacing="12.0" alignment="CENTER_RIGHT">
-                <Button text="Choose another photo" styleClass="iwish-button-secondary" onAction="#onChoosePhoto" />
-                <Button text="Save changes" styleClass="iwish-button-primary" onAction="#onSaveProfile" />
+                <Button text="Choose another photo" styleClass="iwish-button-secondary"
+                 style="-fx-background-color: #F3F0F7; -fx-text-fill: #3C2F52; -fx-border-color: #D8D1E2; -fx-border-width: 1px;"
+                  onAction="#onChoosePhoto" />
+                <Button text="Save changes" styleClass="iwish-button-primary"
+                 style="-fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52;"
+                  onAction="#onSaveProfile" />
             </HBox>
         </VBox>
     </StackPane>
