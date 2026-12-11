@@ -1,35 +1,34 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.mycompany.iwish.client.utils;
 
-/**
- *
- * @author ghadaabdelrahman
- */
-
 // Holds the logged-in user's data on the client, for display only.
-// The server is the real source of truth (it keeps its own session per connection).
 public class Session {
 
     private static Integer userId;
     private static String fullName;
     private static String email;
+    private static String bio;
 
     private Session() {
     }
 
-    public static void set(int id, String name, String mail) {
+    public static void set(int id, String name, String mail, String userBio) {
         userId = id;
         fullName = name;
         email = mail;
+        bio = userBio;
+    }
+
+    // Temporary compatibility with existing calls.
+    public static void set(int id, String name, String mail) {
+        set(id, name, mail, "");
     }
 
     public static void clear() {
         userId = null;
         fullName = null;
         email = null;
+        bio = null;
     }
 
     public static boolean isLoggedIn() {
@@ -49,5 +48,17 @@ public class Session {
 
     public static String getEmail() {
         return email;
+    }
+
+    public static String getBio() {
+        return bio;
+    }
+
+    public static void setBio(String userBio) {
+        bio = userBio;
+    }
+
+    public static void setFullName(String name) {
+        fullName = name;
     }
 }
