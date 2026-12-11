@@ -113,8 +113,19 @@ public class RequestRouter {
             case "LOGOUT":
                 sessionUserId = null;
                 return JsonResponseHandler.success("Logged out.", null);
-
-            // ---------- Notifications ----------
+                
+            case "CHANGE_PASSWORD":
+                return authHandler.changePassword(
+                        requireLogin(),
+                        request.getString("currentPassword"),
+                        request.getString("newPassword"));
+  
+            case "UPDATE_PROFILE":
+                return authHandler.updateProfile(
+                        requireLogin(),
+                        request.getString("fullName"),
+                        request.getOptionalString("bio"));
+            //  Notifications 
             case "GET_NOTIFICATIONS":
                 return notificationHandler.getNotifications(requireLogin());
 
