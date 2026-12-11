@@ -4,6 +4,7 @@
  */
 package com.mycompany.iwish.client.wishlist.models;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -37,25 +38,16 @@ public class FriendModel {
         return Integer.parseInt(id);
     }
     
-    public void setImgPath(String imgPath){
+    public String getImgPath() {
+        return imgPath;
+    }
+
+    public void setImgPath(String imgPath) {
         this.imgPath = imgPath;
     }
-    
-    public Image getImage(){
-         if (imgPath == null || imgPath.isBlank()) {
-            return null;
-        }
-         
-        if (imgPath.startsWith("file:") ||
-            imgPath.startsWith("http://") ||
-            imgPath.startsWith("https://")) {
 
-            return new Image(imgPath);
-        }
-
-        
-        var imageStream = getClass().getResourceAsStream(imgPath.startsWith("/") ? imgPath : "/" + imgPath);
-        return imageStream == null ? null : new Image(imageStream);
+    public Image getImage() {
+        return MediaLoader.loadImmediateIfAvailable(imgPath);
     }
 
     public FriendModel addWish(WishlistItemModel wish) {

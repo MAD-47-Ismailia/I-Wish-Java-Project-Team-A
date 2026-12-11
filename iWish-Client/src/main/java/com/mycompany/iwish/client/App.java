@@ -1,6 +1,7 @@
 package com.mycompany.iwish.client;
 
 import com.mycompany.iwish.client.notifications.GiftRevealController;
+import com.mycompany.iwish.client.utils.ClientCacheManager;
 import com.mycompany.iwish.client.utils.SocketManager;
 import java.io.IOException;
 import javafx.application.Application;
@@ -17,6 +18,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws IOException {
 
+        ClientCacheManager.getInstance().ensureDirectories();
         SocketManager.getInstance().connect();
 
         scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Login.fxml"), 1280, 800);

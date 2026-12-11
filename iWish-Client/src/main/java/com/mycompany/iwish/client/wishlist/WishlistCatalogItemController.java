@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
@@ -42,7 +43,8 @@ public class WishlistCatalogItemController {
     public void setItem(WishlistItemModel item, Consumer<WishlistItemModel> onSelect) {
         this.item = item;
         this.onSelect = onSelect;
-        imageView.setImage(item.getImage());
+        imageView.setImage(null);
+        MediaLoader.loadImageAsync(item.getImagePath(), imageView);
         nameLabel.setText(item.title == null ? "" : item.title);
         priceLabel.setText(item.getPrice());
         descriptionLabel.setText(item.description == null ? "" : item.description);

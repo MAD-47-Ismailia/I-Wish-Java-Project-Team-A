@@ -4,6 +4,7 @@
  */
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import com.mycompany.iwish.client.notifications.GiftRevealController;
 import java.net.URL;
@@ -104,7 +105,7 @@ public class Wishlist_itemController implements Initializable {
 
     public void setItem(WishlistItemModel wishlistItemModel) {
         this.wishlistItemModel = wishlistItemModel;
-        wishlistItemImg.setImage(wishlistItemModel.getImage());
+        MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg);
         wishlistItemTitle.setText(wishlistItemModel.title);
         wishlistItemTitle.setTooltip(new Tooltip(wishlistItemModel.title));
         wishlistItemPrice.setText(wishlistItemModel.getPrice());

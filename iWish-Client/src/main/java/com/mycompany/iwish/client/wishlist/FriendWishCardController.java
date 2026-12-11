@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import javafx.fxml.FXML;
@@ -82,7 +83,8 @@ public class FriendWishCardController {
         this.friend = friend;
         this.parent = parent;
 
-        itemImage.setImage(item.getImage());
+        itemImage.setImage(null);
+        MediaLoader.loadImageAsync(item.getImagePath(), itemImage);
         itemName.setText(item.title);
         itemPrice.setText(item.getPrice());
         itemDescription.setText(item.description);

@@ -45,7 +45,8 @@ public final class WishlistApi {
                 String id = string(friend, "userId", "");
                 String name = string(friend, "fullName", "Friend");
                 int count = integer(friend, "wishesCount", 0);
-                friends.add(new FriendModel(id, name, count, null));
+                String profilePicture = string(friend, "profilePicture", null);
+                friends.add(new FriendModel(id, name, count, profilePicture));
             }
             return friends;
         });
@@ -121,7 +122,11 @@ public final class WishlistApi {
         data.put("name", item.title);
         data.put("description", item.description);
         data.put("price", item.getNumericPrice());
-        data.put("imagePath", item.getImagePath());
+        String imgPath = item.getImagePath();
+        if (imgPath != null && (imgPath.startsWith("file:") || imgPath.contains(":\\"))) {
+            throw new IllegalArgumentException("Local client image paths cannot be saved directly.");
+        }
+        data.put("imagePath", imgPath);
         data.put("productUrl", item.link);
         return data;
     }

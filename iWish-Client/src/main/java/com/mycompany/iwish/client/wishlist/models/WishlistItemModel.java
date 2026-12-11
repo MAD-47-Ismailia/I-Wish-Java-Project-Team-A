@@ -4,6 +4,7 @@
  */
 package com.mycompany.iwish.client.wishlist.models;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import javafx.scene.image.Image;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -186,27 +187,7 @@ public class WishlistItemModel {
     }
 
     public Image getImage() {
-        if (imgPath == null || imgPath.isBlank()) {
-            return null;
-        }
-
-        if (imgPath.startsWith("file:")
-                || imgPath.startsWith("http://")
-                || imgPath.startsWith("https://")) {
-
-            return new Image(imgPath);
-        }
-
-        var imageResource = getClass().getResource(imgPath.startsWith("/") ? imgPath : "/" + imgPath);
-        if (imageResource == null) {
-            return null;
-        }
-        Image image = new Image(imageResource.toExternalForm(), false);
-        if (image.isError()) {
-            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "Could not load Wishlist image: " + imageResource, image.getException());
-            return null;
-        }
-        return image;
+        return MediaLoader.loadImmediateIfAvailable(imgPath);
     }
 
 }

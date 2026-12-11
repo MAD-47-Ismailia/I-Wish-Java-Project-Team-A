@@ -4,6 +4,7 @@
  */
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -41,7 +42,15 @@ public class Friends_wishlists_itemController implements Initializable {
 
     public void setItem(FriendModel friend) {
         this.friend = friend;
-        friendImg.setImage(friend.getImage());
+        javafx.scene.image.Image defaultAvatar = friendImg.getImage();
+        String imgPath = friend.getImgPath();
+        if (imgPath != null && !imgPath.isBlank()) {
+            MediaLoader.loadImageAsync(imgPath, friendImg, loaded -> {
+                if (loaded == null && defaultAvatar != null) {
+                    friendImg.setImage(defaultAvatar);
+                }
+            });
+        }
         friendName.setText(friend.name);
         friendWhishesNumber.setText(String.valueOf(friend.noWishes));
     }

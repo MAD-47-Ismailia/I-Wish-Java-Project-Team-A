@@ -1,35 +1,34 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
- */
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.utils.FileTransferService;
+import com.mycompany.iwish.client.utils.MediaCategory;
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import java.io.File;
 import java.net.URL;
 import java.util.ResourceBundle;
+import java.util.concurrent.CompletionException;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 /**
- * FXML Controller class
- *
- * @author engmg
+ * FXML Controller class for adding or editing a wishlist item.
  */
 public class Add_new_wish_popupController implements Initializable {
 
@@ -56,6 +55,8 @@ public class Add_new_wish_popupController implements Initializable {
     @FXML
     private Button cancelBtn;
     @FXML
+    private ProgressIndicator uploadProgress;
+    @FXML
     private Button addToWishlistBtn;
     @FXML
     private Button clearCatalogSelectionBtn;
@@ -63,9 +64,6 @@ public class Add_new_wish_popupController implements Initializable {
     private Label popupEyebrow;
     @FXML
     private Label popupTitle;
-    /**
-     * Initializes the controller class.
-     */
 
     private File selectedImageFile = null;
     private String selectedImagePath;
@@ -75,7 +73,6 @@ public class Add_new_wish_popupController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        // TODO
     }
 
     @FXML
@@ -90,13 +87,11 @@ public class Add_new_wish_popupController implements Initializable {
             return;
         }
         FileChooser fileChooser = new FileChooser();
-
         fileChooser.setTitle("Choose Product Image");
-
         fileChooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter(
                         "Image Files",
-                        "*.png", "*.jpg", "*.jpeg"
+                        "*.png", "*.jpg", "*.jpeg", "*.gif"
                 )
         );
 
@@ -105,6 +100,13 @@ public class Add_new_wish_popupController implements Initializable {
         );
 
         if (file != null) {
+            String validationError = MediaCategory.WISHLIST.validateLocalFile(file);
+            if (validationError != null) {
+                errorMsg.setText(validationError);
+                errorMsg.setVisible(true);
+                return;
+            }
+            errorMsg.setVisible(false);
             selectedImageFile = file;
 
             productImg.setImage(new Image(file.toURI().toString()));
@@ -150,11 +152,13 @@ public class Add_new_wish_popupController implements Initializable {
             selectedCatalogItemId = catalogItem.getCatalogItemId();
             selectedImageFile = null;
             selectedImagePath = catalogItem.getImagePath();
-            productImg.setImage(catalogItem.getImage());
+            MediaLoader.loadImageAsync(selectedImagePath, productImg, loaded -> {
+                boolean hasImage = loaded != null;
+                productImg.setVisible(hasImage);
+                addProductText.setVisible(!hasImage);
+                addProductTextDescription.setVisible(!hasImage);
+            });
 
-            productImg.setVisible(true);
-            addProductText.setVisible(false);
-            addProductTextDescription.setVisible(false);
             setCatalogFieldsEditable(false);
             clearCatalogSelectionBtn.setVisible(true);
             clearCatalogSelectionBtn.setManaged(true);
@@ -208,9 +212,42 @@ public class Add_new_wish_popupController implements Initializable {
         }
 
         errorMsg.setVisible(false);
-        String imagePath = selectedImageFile != null ? selectedImageFile.toURI().toString()
-                : selectedImagePath != null ? selectedImagePath
-                        : itemBeingEdited != null ? itemBeingEdited.getImagePath() : "/imgs/Instax Mini 12 Camera.png";
+
+        if (selectedCatalogItemId != null && itemBeingEdited == null) {
+            String catalogImg = selectedImagePath != null ? selectedImagePath : "/imgs/Instax Mini 12 Camera.png";
+            finishAndClose(name, description, price, link, catalogImg);
+            return;
+        }
+
+        if (selectedImageFile != null) {
+            setUploading(true);
+            File fileToUpload = selectedImageFile;
+            FileTransferService.uploadFile(MediaCategory.WISHLIST, fileToUpload).whenComplete((serverPath, error) -> Platform.runLater(() -> {
+                setUploading(false);
+                if (error != null) {
+                    Throwable cause = error instanceof CompletionException && error.getCause() != null
+                            ? error.getCause()
+                            : error;
+                    errorMsg.setText(cause.getMessage() == null || cause.getMessage().isBlank()
+                            ? "Could not upload the product image. Please try again."
+                            : cause.getMessage());
+                    errorMsg.setVisible(true);
+                    return;
+                }
+                selectedImageFile = null;
+                selectedImagePath = serverPath;
+                finishAndClose(name, description, price, link, serverPath);
+            }));
+            return;
+        }
+
+        String imagePath = selectedImagePath != null
+                ? selectedImagePath
+                : itemBeingEdited != null ? itemBeingEdited.getImagePath() : "/imgs/Instax Mini 12 Camera.png";
+        finishAndClose(name, description, price, link, imagePath);
+    }
+
+    private void finishAndClose(String name, String description, double price, String link, String imagePath) {
         newWish = itemBeingEdited == null ? new WishlistItemModel(imagePath, name, description, price) : itemBeingEdited;
         newWish.title = name;
         newWish.description = description;
@@ -225,6 +262,19 @@ public class Add_new_wish_popupController implements Initializable {
         stage.close();
     }
 
+    private void setUploading(boolean uploading) {
+        addToWishlistBtn.setDisable(uploading);
+        cancelBtn.setDisable(uploading);
+        closeBtn.setDisable(uploading);
+        addToWishlistBtn.setText(uploading
+                ? "Uploading..."
+                : (itemBeingEdited != null ? "Save changes" : "Add to wishlist"));
+        if (uploadProgress != null) {
+            uploadProgress.setVisible(uploading);
+            uploadProgress.setManaged(uploading);
+        }
+    }
+
     public WishlistItemModel getNewWish() {
         return newWish;
     }
@@ -237,12 +287,12 @@ public class Add_new_wish_popupController implements Initializable {
         productLinkTextField.setText(item.link == null ? "" : item.link);
         productDescriptionTextField.setText(item.description);
 
-        if (item.getImage() != null) {
-            productImg.setImage(item.getImage());
-            productImg.setVisible(true);
-            addProductText.setVisible(false);
-            addProductTextDescription.setVisible(false);
-        }
+        MediaLoader.loadImageAsync(selectedImagePath, productImg, loaded -> {
+            boolean hasImage = loaded != null;
+            productImg.setVisible(hasImage);
+            addProductText.setVisible(!hasImage);
+            addProductTextDescription.setVisible(!hasImage);
+        });
 
         addToWishlistBtn.setText("Save changes");
         clearCatalogSelectionBtn.setVisible(false);

@@ -390,8 +390,8 @@ public class WishlistController implements Initializable {
             Parent root = loader.load();
             Stage stage = createModal(root, 620, 586);
             DeliverGiftController controller = loader.getController();
-            controller.setData(item, friend, (String message, String videoPath)
-                    -> GiftApi.deliver(item.getBackendWishId(), message, videoPath).thenApply(deliveryId -> {
+            controller.setData(item, friend, (String message, File videoFile)
+                    -> GiftApi.deliverWithVideoFile(item.getBackendWishId(), message, videoFile).thenApply(deliveryId -> {
                         Platform.runLater(() -> {
                             item.setDeliveryId(deliveryId > 0 ? deliveryId : null).setDelivered(true);
                             if (onDelivered != null) {
