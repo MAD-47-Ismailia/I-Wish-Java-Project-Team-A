@@ -8,6 +8,8 @@ import com.mycompany.iwish.client.utils.Session;
 import com.mycompany.iwish.client.utils.SocketManager;
 import dashboard.SidebarController;
 import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -50,7 +52,9 @@ public class SettingsController {
     @FXML private PasswordField currentPassField, newPassField, confirmPassField;
     @FXML private Label currentPassError, confirmPassError, newPassHint, passwordSuccessLabel;
     @FXML private Button cancelPassButton, updatePassButton;
-
+    
+    @FXML private StackPane signOutOverlay;
+    
     @FXML private SidebarController sidebarController;
 
     // fullName and email come from Session, set after login. bio is not sent by
@@ -58,7 +62,6 @@ public class SettingsController {
     private String fullName;
     private String bio = "";
     private String email;
-    private String currentPassword;   // only used locally by the dialog below; the server checks the real one
     private File savedPhoto;                        // TODO: later this comes from the database
     private File chosenPhoto;                       // picked inside the dialog, not saved yet
 
@@ -68,6 +71,7 @@ public class SettingsController {
 
         fullName = Session.getFullName();
         email = Session.getEmail();
+        bio = Session.getBio() == null ? "" : Session.getBio();
 
         nameField.setText(fullName);
         bioField.setText(bio);
@@ -101,28 +105,41 @@ public class SettingsController {
         }
     }
 
+    // ---------- Sign out ----------
+
     @FXML
-    private void onSignOut() {
-        // Tell the server to forget this connection's session
-        try {
-            if (SocketManager.getInstance().isConnected()) {
-                SocketManager.getInstance().getRequestHandler().sendRequest("LOGOUT", null);
-            }
-        } catch (Exception e) {
-            // Even if this fails, we still close the connection below and go to the login screen
-            e.printStackTrace();
-        }
+private void onSignOut() {
+    setShown(signOutOverlay, true);
+}
 
-        // Close the connection and clear local session data
-        SocketManager.getInstance().disconnect();
-        Session.clear();
+@FXML
+private void onCloseSignOut() {
+    setShown(signOutOverlay, false);
+}
 
-        try {
-            App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
-        } catch (Exception e) {
-            System.out.println("Login screen not ready yet");
+@FXML
+private void onConfirmSignOut() {
+    setShown(signOutOverlay, false);
+
+    try {
+        if (SocketManager.getInstance().isConnected()) {
+            SocketManager.getInstance()
+                    .getRequestHandler()
+                    .sendRequest("LOGOUT", null);
         }
+    } catch (Exception e) {
+        e.printStackTrace();
     }
+
+    SocketManager.getInstance().disconnect();
+    Session.clear();
+
+    try {
+        App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
+    } catch (Exception e) {
+        System.out.println("Login screen not ready yet");
+    }
+}
 
     // ---------- Edit profile dialog ----------
     @FXML
@@ -170,27 +187,77 @@ public class SettingsController {
         return typeOk && f.length() <= MAX_PHOTO_BYTES;
     }
 
+    
     @FXML
     private void onSaveProfile() {
         String newName = editNameField.getText().trim();
-        if (newName.isEmpty()) {
-            return;   // TODO: show a "name is required" message
-        }
-        fullName = newName;
-        bio = editBioField.getText().trim();
-        if (chosenPhoto != null) {
-            savedPhoto = chosenPhoto;   // TODO (next week): upload to the server/database
-        }
-        // TODO (next week): send name + bio (+ photo) to the server
-        nameField.setText(fullName);
-        bioField.setText(bio);
-        updateAvatar();
+        String newBio = editBioField.getText().trim();
 
-        if (photoErrorLabel.isVisible()) {
-            // Photo was rejected: stay open to show both messages (Figma screen 2)
+        // Validate the name
+        if (newName.isEmpty()) {
+            profileSuccessLabel.setText("Please enter your full name.");
             setShown(profileSuccessLabel, true);
-        } else {
-            setShown(profileOverlay, false);   // everything fine: close the dialog
+            return;
+        }
+
+        if (newName.length() > 100) {
+            profileSuccessLabel.setText("Name is too long (100 characters max).");
+            setShown(profileSuccessLabel, true);
+            return;
+        }
+
+        // Profile photo upload is not implemented yet.
+        if (chosenPhoto != null) {
+            photoErrorLabel.setText(
+                    "Profile photo saving is not available yet. Your current photo is unchanged."
+            );
+            setShown(photoErrorLabel, true);
+            return;
+        }
+
+        try {
+            RequestHandler requestHandler =
+                    SocketManager.getInstance().getRequestHandler();
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("fullName", newName);
+            data.put("bio", newBio);
+
+            String responseJson =
+                    requestHandler.sendRequest("UPDATE_PROFILE", data);
+
+            JsonObject response =
+                    JsonParser.parseString(responseJson).getAsJsonObject();
+
+            if (!response.get("success").getAsBoolean()) {
+                profileSuccessLabel.setText(
+                        response.get("message").getAsString()
+                );
+                setShown(profileSuccessLabel, true);
+                return;
+            }
+            // Update local profile data after server confirmation.
+            fullName = newName;
+            bio = newBio;
+            // Update the Session as well.
+            Session.setFullName(newName);
+            Session.setBio(newBio);
+            
+            nameField.setText(fullName);
+            bioField.setText(bio);
+            updateAvatar();
+
+            profileSuccessLabel.setText("Your profile details were saved.");
+            setShown(profileSuccessLabel, true);
+            setShown(profileOverlay, false);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            profileSuccessLabel.setText(
+                    "Could not reach the server. Please try again."
+            );
+            setShown(profileSuccessLabel, true);
         }
     }
 
@@ -241,27 +308,31 @@ public class SettingsController {
 
     @FXML
     private void onSavePassword() {
-        boolean ok = true;
         setShown(currentPassError, false);
         setShown(confirmPassError, false);
         setShown(passwordSuccessLabel, false);
         setError(currentPassField, false);
         setError(confirmPassField, false);
+        newPassHint.setStyle("");
 
-        // TODO (next week): the server verifies the current password
-        if (!currentPassField.getText().equals(currentPassword)) {
-            currentPassError.setText("That current password isn’t correct.");
+        String currentPassword = currentPassField.getText();
+        String newPassword = newPassField.getText();
+        String confirmPassword = confirmPassField.getText();
+
+        // Basic client-side checks only. The real "is the current password correct"
+        // check happens on the server, against the stored BCrypt hash.
+        boolean ok = true;
+        if (currentPassword.isEmpty()) {
+            currentPassError.setText("Please enter your current password.");
             setShown(currentPassError, true);
             setError(currentPassField, true);
             ok = false;
         }
-        if (newPassField.getText().length() < 8) {
+        if (newPassword.length() < 8) {
             newPassHint.setStyle("-fx-text-fill: -iwish-accent;");
             ok = false;
-        } else {
-            newPassHint.setStyle("");
         }
-        if (!newPassField.getText().equals(confirmPassField.getText())) {
+        if (!newPassword.equals(confirmPassword)) {
             confirmPassError.setText("The passwords don’t match.");
             setShown(confirmPassError, true);
             setError(confirmPassField, true);
@@ -271,18 +342,44 @@ public class SettingsController {
             return;
         }
 
-        currentPassword = newPassField.getText();   // TODO (next week): send to the server
-
-        // Success: stay open, show the message, clear the fields
-        currentPassField.clear();
-        newPassField.clear();
-        confirmPassField.clear();
-        setShown(passwordSuccessLabel, true);
-        cancelPassButton.setText("Done");
         updatePassButton.setDisable(true);
+
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("currentPassword", currentPassword);
+            data.put("newPassword", newPassword);
+
+            String responseJson = requestHandler.sendRequest("CHANGE_PASSWORD", data);
+            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+            boolean success = response.get("success").getAsBoolean();
+            if (!success) {
+                // Most likely "Your current password isn't correct." from the server
+                currentPassError.setText(response.get("message").getAsString());
+                setShown(currentPassError, true);
+                setError(currentPassField, true);
+                updatePassButton.setDisable(false);
+                return;
+            }
+
+            // Success: stay open, show the message, clear the fields
+            currentPassField.clear();
+            newPassField.clear();
+            confirmPassField.clear();
+            setShown(passwordSuccessLabel, true);
+            cancelPassButton.setText("Done");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            currentPassError.setText("Could not reach the server. Please try again.");
+            setShown(currentPassError, true);
+            updatePassButton.setDisable(false);
+        }
     }
 
-    // ---------- helpers ----------
+    // helpers 
     private void setError(Node field, boolean error) {
         field.setStyle(error ? ERROR_BORDER : "");
     }
