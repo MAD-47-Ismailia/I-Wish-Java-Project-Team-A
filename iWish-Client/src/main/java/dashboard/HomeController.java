@@ -33,10 +33,12 @@ public class HomeController {
     @FXML private Label bannerDateLabel, greetingLabel;
     @FXML private Label wishlistCountLabel, friendsCountLabel, totalGivenLabel;
     @FXML private Label upcomingMonthLabel, upcomingDayLabel;
+    @FXML private VBox upcomingDateBox;
+    @FXML private HBox takeAPeekBox;
     @FXML private Text birthdayPrefixText, birthdayInText, birthdayIdeasText;
     @FXML private VBox friendsList;
 
-    private static final String BIRTHDAY_FRIEND_REF = "Sophie Chen";
+    private String upcomingBirthdayFriendRef;
     private static final DateTimeFormatter BANNER_DATE_FMT =
             DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH);
 
@@ -78,12 +80,10 @@ public class HomeController {
             friendsCountLabel.setText(String.valueOf(data.get("friendsCount").getAsInt()));
             totalGivenLabel.setText("EGP" + data.get("totalContributed").getAsInt());
 
-            // Coming up soon (placeholder until birthday endpoint exists)
-            upcomingMonthLabel.setText(HomeData.UPCOMING_MONTH);
-            upcomingDayLabel.setText(HomeData.UPCOMING_DAY);
-            birthdayPrefixText.setText(HomeData.BIRTHDAY_OWNER + "'s birthday is in ");
-            birthdayInText.setText(HomeData.BIRTHDAY_IN);
-            birthdayIdeasText.setText(". Her wishlist has " + HomeData.BIRTHDAY_IDEAS + " ideas you'll love.");
+            JsonObject upcoming = data.has("upcomingBirthday") && data.get("upcomingBirthday").isJsonObject()
+                    ? data.getAsJsonObject("upcomingBirthday")
+                    : null;
+            applyUpcomingBirthday(upcoming);
 
             friendsList.getChildren().clear();
             JsonArray names = data.getAsJsonArray("friendNames");
@@ -130,6 +130,8 @@ public class HomeController {
         friendsCountLabel.setText(String.valueOf(HomeData.FRIENDS_COUNT));
         totalGivenLabel.setText(HomeData.TOTAL_GIVEN);
 
+        upcomingBirthdayFriendRef = "Sophie Chen";
+        setUpcomingCardVisible(true);
         upcomingMonthLabel.setText(HomeData.UPCOMING_MONTH);
         upcomingDayLabel.setText(HomeData.UPCOMING_DAY);
         birthdayPrefixText.setText(HomeData.BIRTHDAY_OWNER + "'s birthday is in ");
@@ -142,13 +144,83 @@ public class HomeController {
         }
     }
 
+    private void applyUpcomingBirthday(JsonObject upcoming) {
+        if (upcoming == null) {
+            upcomingBirthdayFriendRef = null;
+            setUpcomingCardVisible(false);
+            upcomingMonthLabel.setText("");
+            upcomingDayLabel.setText("");
+            birthdayPrefixText.setText("No upcoming friend birthdays yet. Add friends to celebrate together!");
+            birthdayInText.setText("");
+            birthdayIdeasText.setText("");
+            return;
+        }
+
+        upcomingBirthdayFriendRef = upcoming.has("userId") && !upcoming.get("userId").isJsonNull()
+                ? String.valueOf(upcoming.get("userId").getAsInt())
+                : null;
+
+        String fullName = upcoming.has("fullName") && !upcoming.get("fullName").isJsonNull()
+                ? upcoming.get("fullName").getAsString()
+                : "Friend";
+        String firstName = firstNameOf(fullName);
+        String month = upcoming.has("month") && !upcoming.get("month").isJsonNull()
+                ? upcoming.get("month").getAsString()
+                : "";
+        int day = upcoming.has("day") && !upcoming.get("day").isJsonNull()
+                ? upcoming.get("day").getAsInt()
+                : 0;
+        long daysUntil = upcoming.has("daysUntil") && !upcoming.get("daysUntil").isJsonNull()
+                ? upcoming.get("daysUntil").getAsLong()
+                : 0;
+        int wishesCount = upcoming.has("wishesCount") && !upcoming.get("wishesCount").isJsonNull()
+                ? upcoming.get("wishesCount").getAsInt()
+                : 0;
+
+        setUpcomingCardVisible(upcomingBirthdayFriendRef != null);
+        upcomingMonthLabel.setText(month);
+        upcomingDayLabel.setText(day > 0 ? String.valueOf(day) : "");
+
+        String ideasSentence = formatIdeasSentence(wishesCount);
+        if (daysUntil == 0) {
+            birthdayPrefixText.setText(firstName + "'s birthday is ");
+            birthdayInText.setText("today!");
+            birthdayIdeasText.setText(" " + ideasSentence);
+        } else {
+            birthdayPrefixText.setText(firstName + "'s birthday is in ");
+            birthdayInText.setText(daysUntil == 1 ? "1 day" : daysUntil + " days");
+            birthdayIdeasText.setText(". " + ideasSentence);
+        }
+    }
+
+    private void setUpcomingCardVisible(boolean hasUpcoming) {
+        if (upcomingDateBox != null) {
+            upcomingDateBox.setVisible(hasUpcoming);
+            upcomingDateBox.setManaged(hasUpcoming);
+        }
+        if (takeAPeekBox != null) {
+            takeAPeekBox.setVisible(hasUpcoming);
+            takeAPeekBox.setManaged(hasUpcoming);
+        }
+    }
+
+    private static String formatIdeasSentence(int wishesCount) {
+        if (wishesCount <= 0) {
+            return "Their wishlist has no ideas yet.";
+        }
+        if (wishesCount == 1) {
+            return "Their wishlist has 1 idea you'll love.";
+        }
+        return "Their wishlist has " + wishesCount + " ideas you'll love.";
+    }
+
     @FXML
     private void onGo(Event event) {
         Object key = ((Node) event.getSource()).getUserData();
         if (key == null) return;
 
         if ("friend_wishlist".equals(key.toString())) {
-            WishlistController.openFriend(BIRTHDAY_FRIEND_REF);
+            WishlistController.openFriend(upcomingBirthdayFriendRef);
             return;
         }
         if ("friend_wishlists".equals(key.toString())) {

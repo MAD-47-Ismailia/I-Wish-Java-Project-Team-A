@@ -58,9 +58,9 @@ public class RequestRouter {
     private volatile Integer sessionUserId = null;
     
     
-    public Integer getSessionUserId() {
-        return sessionUserId;
-    }
+//    public Integer getSessionUserId() {
+//        return sessionUserId;
+//    }
 
     public RequestRouter() {
         this(FileStorageService.getInstance());

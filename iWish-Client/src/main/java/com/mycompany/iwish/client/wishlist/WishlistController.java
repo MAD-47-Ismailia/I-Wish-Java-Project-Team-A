@@ -92,11 +92,13 @@ public class WishlistController implements Initializable {
         if (friendName == null || friendName.isBlank()) {
             return;
         }
+        pendingFriendsTab = false;
         pendingFriendName = friendName.trim();
         dashboard.Navigator.go("wishlist");
     }
 
     public static void openFriendsTab() {
+        pendingFriendName = null;
         pendingFriendsTab = true;
         dashboard.Navigator.go("wishlist");
     }
@@ -108,20 +110,25 @@ public class WishlistController implements Initializable {
         Platform.runLater(() -> {
             noticeLabel.getParent().setVisible(false);
             noticeLabel.getParent().setManaged(false);
-            refresh();
-            loadMyWishlist();
-            if (pendingFriendsTab) {
-                pendingFriendsTab = false;
-                onFriendsWishlists(null);
-            }
-
             String requestedFriend = pendingFriendName;
             pendingFriendName = null;
+            boolean openFriends = pendingFriendsTab;
+            pendingFriendsTab = false;
+
             if (requestedFriend != null) {
+                isCurrentMyWishlist = false;
+                searchTextField.clear();
+                searchTextField.setPromptText("Search friends by name...");
+                refresh();
                 loadFriends(() -> Arrays.stream(friends)
                         .filter(friend -> friend.getId().equalsIgnoreCase(requestedFriend)
                                 || friend.name.equalsIgnoreCase(requestedFriend))
                         .findFirst().ifPresent(this::showFriendWishlist));
+            } else if (openFriends) {
+                onFriendsWishlists(null);
+            } else {
+                refresh();
+                loadMyWishlist();
             }
         });
     }

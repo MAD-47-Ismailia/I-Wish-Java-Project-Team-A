@@ -31,6 +31,7 @@ public class DashboardHandler {
             data.put("totalContributed", d.totalContributed);
             data.put("unreadNotifications", d.unreadNotifications);
             data.put("friendNames", d.friendNames);
+            data.put("upcomingBirthday", toMap(d.upcomingBirthday));
 
             return JsonResponseHandler.success("Dashboard loaded.", data);
 
@@ -38,5 +39,19 @@ public class DashboardHandler {
             e.printStackTrace();
             return JsonResponseHandler.error("Failed to load dashboard.");
         }
+    }
+
+    private Map<String, Object> toMap(DashboardService.UpcomingBirthday b) {
+        if (b == null) {
+            return null;
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("userId", b.userId);
+        map.put("fullName", b.fullName);
+        map.put("month", b.month);
+        map.put("day", b.day);
+        map.put("daysUntil", b.daysUntil);
+        map.put("wishesCount", b.wishesCount);
+        return map;
     }
 }
