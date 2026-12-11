@@ -1,3 +1,4 @@
+
 package com.mycompany.iwish.client.settings;
 
 import com.mycompany.iwish.client.App;
@@ -7,9 +8,13 @@ import com.mycompany.iwish.client.utils.RequestHandler;
 import com.mycompany.iwish.client.utils.Session;
 import com.mycompany.iwish.client.utils.SocketManager;
 import dashboard.SidebarController;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -25,45 +30,47 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 
 /**
- * The look of the screen lives in Settings.fxml (tabs, panels, styles).
- * This class only handles: dialogs, validation, and the photo/initials switch.
+ * Handles settings dialogs, validation, and profile photo upload/download.
  */
 public class SettingsController {
 
     private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
     private static final String ERROR_BORDER = "-fx-border-color: -iwish-accent;";
 
-    // menu (the panels switch inside the FXML itself)
+    // Menu
     @FXML private ToggleGroup menuGroup;
-    // profile panel
+
+    // Profile panel
     @FXML private ImageView avatarImage;
     @FXML private Label initialsLabel;
     @FXML private TextField nameField;
     @FXML private TextArea bioField;
-    // account panel
+
+    // Account panel
     @FXML private Label emailLabel;
-    // edit-profile dialog
+
+    // Edit-profile dialog
     @FXML private StackPane profileOverlay;
     @FXML private Label profileSuccessLabel, photoErrorLabel;
     @FXML private TextField photoField, editNameField;
     @FXML private TextArea editBioField;
-    // password dialog
+
+    // Password dialog
     @FXML private StackPane passwordOverlay;
     @FXML private PasswordField currentPassField, newPassField, confirmPassField;
     @FXML private Label currentPassError, confirmPassError, newPassHint, passwordSuccessLabel;
     @FXML private Button cancelPassButton, updatePassButton;
-    
+
     @FXML private StackPane signOutOverlay;
-    
+
     @FXML private SidebarController sidebarController;
 
-    // fullName and email come from Session, set after login. bio is not sent by
-    // LOGIN/REGISTER yet, so it stays blank until a real profile endpoint exists.
+    // Profile data
     private String fullName;
     private String bio = "";
     private String email;
-    private File savedPhoto;                        // TODO: later this comes from the database
-    private File chosenPhoto;                       // picked inside the dialog, not saved yet
+    private String profilePicturePath;
+    private File chosenPhoto;
 
     @FXML
     private void initialize() {
@@ -72,13 +79,15 @@ public class SettingsController {
         fullName = Session.getFullName();
         email = Session.getEmail();
         bio = Session.getBio() == null ? "" : Session.getBio();
+        profilePicturePath = Session.getProfilePicture();
 
         nameField.setText(fullName);
         bioField.setText(bio);
         emailLabel.setText(email);
+
         updateAvatar();
 
-        // Don't let a tab be un-selected by clicking it twice
+        // Don't let a tab be un-selected by clicking it twice.
         menuGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null && old != null) {
                 old.setSelected(true);
@@ -88,66 +97,75 @@ public class SettingsController {
         loadUnreadCount();
     }
 
-    // Fetches the real unread notifications count from the server
+    // Fetches the real unread notifications count from the server.
     private void loadUnreadCount() {
         try {
-            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
-            String responseJson = requestHandler.sendRequest("GET_UNREAD_COUNT", null);
-            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+            RequestHandler requestHandler =
+                    SocketManager.getInstance().getRequestHandler();
+
+            String responseJson =
+                    requestHandler.sendRequest("GET_UNREAD_COUNT", null);
+
+            JsonObject response =
+                    JsonParser.parseString(responseJson).getAsJsonObject();
 
             if (response.get("success").getAsBoolean()) {
-                int count = response.getAsJsonObject("data").get("unreadCount").getAsInt();
+                int count = response.getAsJsonObject("data")
+                        .get("unreadCount").getAsInt();
+
                 sidebarController.setNotificationCount(count);
             }
         } catch (Exception e) {
             e.printStackTrace();
-            // Keep the sidebar as it was rather than show a wrong number
         }
     }
 
     // ---------- Sign out ----------
 
     @FXML
-private void onSignOut() {
-    setShown(signOutOverlay, true);
-}
+    private void onSignOut() {
+        setShown(signOutOverlay, true);
+    }
 
-@FXML
-private void onCloseSignOut() {
-    setShown(signOutOverlay, false);
-}
+    @FXML
+    private void onCloseSignOut() {
+        setShown(signOutOverlay, false);
+    }
 
-@FXML
-private void onConfirmSignOut() {
-    setShown(signOutOverlay, false);
+    @FXML
+    private void onConfirmSignOut() {
+        setShown(signOutOverlay, false);
 
-    try {
-        if (SocketManager.getInstance().isConnected()) {
-            SocketManager.getInstance()
-                    .getRequestHandler()
-                    .sendRequest("LOGOUT", null);
+        try {
+            if (SocketManager.getInstance().isConnected()) {
+                SocketManager.getInstance()
+                        .getRequestHandler()
+                        .sendRequest("LOGOUT", null);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
 
-    SocketManager.getInstance().disconnect();
-    Session.clear();
+        SocketManager.getInstance().disconnect();
+        Session.clear();
 
-    try {
-        App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
-    } catch (Exception e) {
-        System.out.println("Login screen not ready yet");
+        try {
+            App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
+        } catch (Exception e) {
+            System.out.println("Login screen not ready yet");
+        }
     }
-}
 
     // ---------- Edit profile dialog ----------
+
     @FXML
     private void onOpenEditProfile() {
         editNameField.setText(fullName);
         editBioField.setText(bio);
         photoField.clear();
+
         chosenPhoto = null;
+
         setShown(photoErrorLabel, false);
         setShown(profileSuccessLabel, false);
         setError(photoField, false);
@@ -163,37 +181,53 @@ private void onConfirmSignOut() {
     private void onChoosePhoto() {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Choose a profile photo");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("All files", "*.*"));
+
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "Images", "*.png", "*.jpg", "*.jpeg"
+                )
+        );
+
         File file = chooser.showOpenDialog(profileOverlay.getScene().getWindow());
+
         if (file == null) {
             return;
         }
+
         photoField.setText(file.getName());
+
         if (isValidPhoto(file)) {
             chosenPhoto = file;
             setShown(photoErrorLabel, false);
             setError(photoField, false);
         } else {
-            chosenPhoto = null;   // keep the current photo
-            photoErrorLabel.setText("Choose a PNG or JPG up to 5 MB. Your current photo is unchanged.");
+            chosenPhoto = null;
+
+            photoErrorLabel.setText(
+                    "Choose a PNG or JPG up to 5 MB. Your current photo is unchanged."
+            );
+
             setShown(photoErrorLabel, true);
             setError(photoField, true);
         }
     }
 
-    private boolean isValidPhoto(File f) {
-        String n = f.getName().toLowerCase();
-        boolean typeOk = n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg");
-        return typeOk && f.length() <= MAX_PHOTO_BYTES;
+    private boolean isValidPhoto(File file) {
+        String name = file.getName().toLowerCase();
+
+        boolean typeOk = name.endsWith(".png")
+                || name.endsWith(".jpg")
+                || name.endsWith(".jpeg");
+
+        return typeOk && file.length() > 0
+                && file.length() <= MAX_PHOTO_BYTES;
     }
 
-    
     @FXML
     private void onSaveProfile() {
         String newName = editNameField.getText().trim();
         String newBio = editBioField.getText().trim();
 
-        // Validate the name
         if (newName.isEmpty()) {
             profileSuccessLabel.setText("Please enter your full name.");
             setShown(profileSuccessLabel, true);
@@ -206,22 +240,49 @@ private void onConfirmSignOut() {
             return;
         }
 
-        // Profile photo upload is not implemented yet.
-        if (chosenPhoto != null) {
-            photoErrorLabel.setText(
-                    "Profile photo saving is not available yet. Your current photo is unchanged."
-            );
-            setShown(photoErrorLabel, true);
-            return;
-        }
-
         try {
             RequestHandler requestHandler =
                     SocketManager.getInstance().getRequestHandler();
 
+            String uploadedPicturePath = null;
+
+            // Upload the selected picture first.
+            if (chosenPhoto != null) {
+                JsonObject uploadMetadata = new JsonObject();
+                uploadMetadata.addProperty("category", "PROFILE_PICTURE");
+                uploadMetadata.addProperty(
+                        "originalFilename",
+                        chosenPhoto.getName()
+                );
+
+                String uploadResponseJson = requestHandler.uploadFile(
+                        uploadMetadata.toString(),
+                        chosenPhoto.toPath()
+                );
+
+                JsonObject uploadResponse =
+                        JsonParser.parseString(uploadResponseJson).getAsJsonObject();
+
+                if (!uploadResponse.get("success").getAsBoolean()) {
+                    photoErrorLabel.setText(
+                            uploadResponse.get("message").getAsString()
+                    );
+                    setShown(photoErrorLabel, true);
+                    return;
+                }
+
+                uploadedPicturePath =
+                        uploadResponse.get("path").getAsString();
+            }
+
+            // Update profile details and send the uploaded picture path if available.
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("fullName", newName);
             data.put("bio", newBio);
+
+            if (uploadedPicturePath != null) {
+                data.put("profilePicture", uploadedPicturePath);
+            }
 
             String responseJson =
                     requestHandler.sendRequest("UPDATE_PROFILE", data);
@@ -236,20 +297,30 @@ private void onConfirmSignOut() {
                 setShown(profileSuccessLabel, true);
                 return;
             }
+
             // Update local profile data after server confirmation.
             fullName = newName;
             bio = newBio;
-            // Update the Session as well.
+
+            if (uploadedPicturePath != null) {
+                profilePicturePath = uploadedPicturePath;
+                Session.setProfilePicture(uploadedPicturePath);
+            }
+
             Session.setFullName(newName);
             Session.setBio(newBio);
-            
+
             nameField.setText(fullName);
             bioField.setText(bio);
+
+            // Load the saved picture from the server.
             updateAvatar();
 
             profileSuccessLabel.setText("Your profile details were saved.");
             setShown(profileSuccessLabel, true);
             setShown(profileOverlay, false);
+
+            chosenPhoto = null;
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -261,43 +332,105 @@ private void onConfirmSignOut() {
         }
     }
 
-    // Photo if there is one, otherwise the initials
+    // ---------- Profile picture ----------
+
     private void updateAvatar() {
-        if (savedPhoto != null) {
-            Image img = new Image(savedPhoto.toURI().toString());
-            double s = Math.min(img.getWidth(), img.getHeight());   // crop to a square
-            avatarImage.setImage(img);
-            avatarImage.setViewport(new Rectangle2D(
-                    (img.getWidth() - s) / 2, (img.getHeight() - s) / 2, s, s));
-            setShown(avatarImage, true);
-            setShown(initialsLabel, false);
-        } else {
-            StringBuilder sb = new StringBuilder();
+        if (profilePicturePath != null && !profilePicturePath.trim().isEmpty()) {
+            try {
+                RequestHandler requestHandler =
+                        SocketManager.getInstance().getRequestHandler();
+
+                JsonObject downloadMetadata = new JsonObject();
+                downloadMetadata.addProperty("path", profilePicturePath);
+
+                ByteArrayOutputStream outputStream =
+                        new ByteArrayOutputStream();
+
+                var downloadFrame = requestHandler.downloadFile(
+                        downloadMetadata.toString(),
+                        outputStream
+                );
+
+                JsonObject downloadResponse =
+                        JsonParser.parseString(
+                                downloadFrame.getMetadataJson()
+                        ).getAsJsonObject();
+
+                if (downloadResponse.get("success").getAsBoolean()
+                        && outputStream.size() > 0) {
+
+                    Image image = new Image(
+                            new ByteArrayInputStream(outputStream.toByteArray())
+                    );
+
+                    if (!image.isError()) {
+                        showAvatarImage(image);
+                        return;
+                    }
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        showInitials();
+    }
+
+    private void showAvatarImage(Image image) {
+        double size = Math.min(image.getWidth(), image.getHeight());
+
+        avatarImage.setImage(image);
+
+        avatarImage.setViewport(new Rectangle2D(
+                (image.getWidth() - size) / 2,
+                (image.getHeight() - size) / 2,
+                size,
+                size
+        ));
+
+        setShown(avatarImage, true);
+        setShown(initialsLabel, false);
+    }
+
+    private void showInitials() {
+        StringBuilder initials = new StringBuilder();
+
+        if (fullName != null && !fullName.trim().isEmpty()) {
             for (String part : fullName.trim().split("\\s+")) {
-                if (!part.isEmpty() && sb.length() < 2) {
-                    sb.append(Character.toUpperCase(part.charAt(0)));
+                if (!part.isEmpty() && initials.length() < 2) {
+                    initials.append(
+                            Character.toUpperCase(part.charAt(0))
+                    );
                 }
             }
-            initialsLabel.setText(sb.toString());
-            setShown(avatarImage, false);
-            setShown(initialsLabel, true);
         }
+
+        initialsLabel.setText(initials.toString());
+
+        setShown(avatarImage, false);
+        setShown(initialsLabel, true);
     }
 
     // ---------- Password dialog ----------
+
     @FXML
     private void onOpenPassword() {
         currentPassField.clear();
         newPassField.clear();
         confirmPassField.clear();
+
         setShown(currentPassError, false);
         setShown(confirmPassError, false);
         setShown(passwordSuccessLabel, false);
+
         setError(currentPassField, false);
         setError(confirmPassField, false);
+
         newPassHint.setStyle("");
         cancelPassButton.setText("Cancel");
         updatePassButton.setDisable(false);
+
         setShown(passwordOverlay, true);
     }
 
@@ -311,33 +444,37 @@ private void onConfirmSignOut() {
         setShown(currentPassError, false);
         setShown(confirmPassError, false);
         setShown(passwordSuccessLabel, false);
+
         setError(currentPassField, false);
         setError(confirmPassField, false);
+
         newPassHint.setStyle("");
 
         String currentPassword = currentPassField.getText();
         String newPassword = newPassField.getText();
         String confirmPassword = confirmPassField.getText();
 
-        // Basic client-side checks only. The real "is the current password correct"
-        // check happens on the server, against the stored BCrypt hash.
         boolean ok = true;
+
         if (currentPassword.isEmpty()) {
             currentPassError.setText("Please enter your current password.");
             setShown(currentPassError, true);
             setError(currentPassField, true);
             ok = false;
         }
+
         if (newPassword.length() < 8) {
             newPassHint.setStyle("-fx-text-fill: -iwish-accent;");
             ok = false;
         }
+
         if (!newPassword.equals(confirmPassword)) {
             confirmPassError.setText("The passwords don’t match.");
             setShown(confirmPassError, true);
             setError(confirmPassField, true);
             ok = false;
         }
+
         if (!ok) {
             return;
         }
@@ -345,41 +482,53 @@ private void onConfirmSignOut() {
         updatePassButton.setDisable(true);
 
         try {
-            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            RequestHandler requestHandler =
+                    SocketManager.getInstance().getRequestHandler();
 
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("currentPassword", currentPassword);
             data.put("newPassword", newPassword);
 
-            String responseJson = requestHandler.sendRequest("CHANGE_PASSWORD", data);
-            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+            String responseJson =
+                    requestHandler.sendRequest("CHANGE_PASSWORD", data);
+
+            JsonObject response =
+                    JsonParser.parseString(responseJson).getAsJsonObject();
 
             boolean success = response.get("success").getAsBoolean();
+
             if (!success) {
-                // Most likely "Your current password isn't correct." from the server
-                currentPassError.setText(response.get("message").getAsString());
+                currentPassError.setText(
+                        response.get("message").getAsString()
+                );
+
                 setShown(currentPassError, true);
                 setError(currentPassField, true);
                 updatePassButton.setDisable(false);
                 return;
             }
 
-            // Success: stay open, show the message, clear the fields
             currentPassField.clear();
             newPassField.clear();
             confirmPassField.clear();
+
             setShown(passwordSuccessLabel, true);
             cancelPassButton.setText("Done");
 
         } catch (Exception e) {
             e.printStackTrace();
-            currentPassError.setText("Could not reach the server. Please try again.");
+
+            currentPassError.setText(
+                    "Could not reach the server. Please try again."
+            );
+
             setShown(currentPassError, true);
             updatePassButton.setDisable(false);
         }
     }
 
-    // helpers 
+    // ---------- Helpers ----------
+
     private void setError(Node field, boolean error) {
         field.setStyle(error ? ERROR_BORDER : "");
     }

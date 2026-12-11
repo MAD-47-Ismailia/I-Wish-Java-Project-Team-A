@@ -13,8 +13,7 @@ public class Session {
     private Session() {
     }
 
-    public static void set(int id, String name, String mail,
-                           String userBio, String userProfilePicture) {
+    public static void set(int id, String name, String mail, String userBio, String userProfilePicture) {
         userId = id;
         fullName = name;
         email = mail;
