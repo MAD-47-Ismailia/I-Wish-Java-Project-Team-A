@@ -8,10 +8,16 @@ import com.mycompany.iwish.client.utils.Session;
 import com.mycompany.iwish.client.utils.SocketManager;
 import dashboard.SidebarController;
 import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
@@ -58,7 +64,6 @@ public class SettingsController {
     private String fullName;
     private String bio = "";
     private String email;
-    private String currentPassword;   // only used locally by the dialog below; the server checks the real one
     private File savedPhoto;                        // TODO: later this comes from the database
     private File chosenPhoto;                       // picked inside the dialog, not saved yet
 
@@ -101,8 +106,24 @@ public class SettingsController {
         }
     }
 
+    // ---------- Sign out ----------
+
     @FXML
     private void onSignOut() {
+        Alert confirm = new Alert(AlertType.CONFIRMATION);
+        confirm.setTitle("Sign out");
+        confirm.setHeaderText("Sign out of i-Wish?");
+        confirm.setContentText("You'll need to sign in again to see your wishes and notifications.");
+
+        ButtonType signOutButton = new ButtonType("Sign out");
+        ButtonType cancelButton = new ButtonType("Cancel", ButtonType.CANCEL.getButtonData());
+        confirm.getButtonTypes().setAll(signOutButton, cancelButton);
+
+        Optional<ButtonType> choice = confirm.showAndWait();
+        if (choice.isEmpty() || choice.get() != signOutButton) {
+            return; // user cancelled, stay on the settings screen
+        }
+
         // Tell the server to forget this connection's session
         try {
             if (SocketManager.getInstance().isConnected()) {
@@ -241,27 +262,31 @@ public class SettingsController {
 
     @FXML
     private void onSavePassword() {
-        boolean ok = true;
         setShown(currentPassError, false);
         setShown(confirmPassError, false);
         setShown(passwordSuccessLabel, false);
         setError(currentPassField, false);
         setError(confirmPassField, false);
+        newPassHint.setStyle("");
 
-        // TODO (next week): the server verifies the current password
-        if (!currentPassField.getText().equals(currentPassword)) {
-            currentPassError.setText("That current password isn’t correct.");
+        String currentPassword = currentPassField.getText();
+        String newPassword = newPassField.getText();
+        String confirmPassword = confirmPassField.getText();
+
+        // Basic client-side checks only. The real "is the current password correct"
+        // check happens on the server, against the stored BCrypt hash.
+        boolean ok = true;
+        if (currentPassword.isEmpty()) {
+            currentPassError.setText("Please enter your current password.");
             setShown(currentPassError, true);
             setError(currentPassField, true);
             ok = false;
         }
-        if (newPassField.getText().length() < 8) {
+        if (newPassword.length() < 8) {
             newPassHint.setStyle("-fx-text-fill: -iwish-accent;");
             ok = false;
-        } else {
-            newPassHint.setStyle("");
         }
-        if (!newPassField.getText().equals(confirmPassField.getText())) {
+        if (!newPassword.equals(confirmPassword)) {
             confirmPassError.setText("The passwords don’t match.");
             setShown(confirmPassError, true);
             setError(confirmPassField, true);
@@ -271,18 +296,44 @@ public class SettingsController {
             return;
         }
 
-        currentPassword = newPassField.getText();   // TODO (next week): send to the server
-
-        // Success: stay open, show the message, clear the fields
-        currentPassField.clear();
-        newPassField.clear();
-        confirmPassField.clear();
-        setShown(passwordSuccessLabel, true);
-        cancelPassButton.setText("Done");
         updatePassButton.setDisable(true);
+
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("currentPassword", currentPassword);
+            data.put("newPassword", newPassword);
+
+            String responseJson = requestHandler.sendRequest("CHANGE_PASSWORD", data);
+            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+            boolean success = response.get("success").getAsBoolean();
+            if (!success) {
+                // Most likely "Your current password isn't correct." from the server
+                currentPassError.setText(response.get("message").getAsString());
+                setShown(currentPassError, true);
+                setError(currentPassField, true);
+                updatePassButton.setDisable(false);
+                return;
+            }
+
+            // Success: stay open, show the message, clear the fields
+            currentPassField.clear();
+            newPassField.clear();
+            confirmPassField.clear();
+            setShown(passwordSuccessLabel, true);
+            cancelPassButton.setText("Done");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            currentPassError.setText("Could not reach the server. Please try again.");
+            setShown(currentPassError, true);
+            updatePassButton.setDisable(false);
+        }
     }
 
-    // ---------- helpers ----------
+    // helpers 
     private void setError(Node field, boolean error) {
         field.setStyle(error ? ERROR_BORDER : "");
     }

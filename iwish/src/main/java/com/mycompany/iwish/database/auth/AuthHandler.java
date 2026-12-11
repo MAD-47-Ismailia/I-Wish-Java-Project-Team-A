@@ -156,6 +156,35 @@ public class AuthHandler {
             return false;   // stored hash is not a valid BCrypt hash
         }
     }
+        // change password (Settings screen)
+
+    public String changePassword(int userId, String currentPassword, String newPassword) {
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            return JsonResponseHandler.error("Please enter your current password.");
+        }
+        if (!isValidPassword(newPassword)) {
+            return JsonResponseHandler.error("New password must be 8 to 72 characters.");
+        }
+
+        try {
+            User user = userDAO.findById(userId);
+            if (user == null) {
+                return serverError();
+            }
+            if (!passwordMatches(currentPassword, user.getPasswordHash())) {
+                return JsonResponseHandler.error("Your current password isn't correct.");
+            }
+
+            String newHash = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+            userDAO.updatePasswordHash(userId, newHash);
+
+            return JsonResponseHandler.success("Password updated.", null);
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
+    }
 
     private String emailTaken() {
         return JsonResponseHandler.error("An account with this email already exists.");
