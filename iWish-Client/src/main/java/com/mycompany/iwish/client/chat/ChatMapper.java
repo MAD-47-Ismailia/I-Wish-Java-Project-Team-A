@@ -126,4 +126,30 @@ public class ChatMapper {
             throw new ResponseException(UNEXPECTED);
         }
     }
+    
+    
+    
+    
+    public static ChatMessage toEventMessage(String eventJson) {
+
+    try {
+
+        JsonObject root = JsonParser.parseString(eventJson).getAsJsonObject();
+
+        if (!root.has("event")
+                || !"NEW_MESSAGE".equals(root.get("event").getAsString())) {
+            throw new ResponseException(UNEXPECTED);
+        }
+
+        return readObject(root.get("data"), ChatMessage.class);
+
+    } catch (ResponseException ex) {
+
+        throw ex;
+
+    } catch (RuntimeException ex) {
+
+        throw new ResponseException(UNEXPECTED);
+    }
+}
 }

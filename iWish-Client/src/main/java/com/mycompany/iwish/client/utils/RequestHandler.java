@@ -1,180 +1,212 @@
+
 package com.mycompany.iwish.client.utils;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+
 import java.net.Socket;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Consumer;
 
-/**
- * Unified, synchronized TCP protocol handler for both JSON requests and
- * binary file transfers over the single shared Socket connection.
- */
 public class RequestHandler implements AutoCloseable {
 
+    private static final String DISCONNECTED = "__SOCKET_DISCONNECTED__";
+
     private final Socket socket;
-    private final DataInputStream in;
-    private final DataOutputStream out;
+    private final BufferedReader reader;
+    private final PrintWriter writer;
     private final Gson gson;
-    private final Object ioLock = new Object();
 
-    public static final class FileDownloadFrame {
-        private final String metadataJson;
-        private final long payloadLength;
+    private final BlockingQueue<String> responses = new LinkedBlockingQueue<>();
 
-        public FileDownloadFrame(String metadataJson, long payloadLength) {
-            this.metadataJson = metadataJson;
-            this.payloadLength = payloadLength;
-        }
-
-        public String getMetadataJson() {
-            return metadataJson;
-        }
-
-        public long getPayloadLength() {
-            return payloadLength;
-        }
-    }
+    private volatile Consumer<String> eventListener;
+    private volatile boolean closed;
 
     public RequestHandler(Socket socket) throws IOException {
-        this.socket = socket;
-        this.in = new DataInputStream(new BufferedInputStream(socket.getInputStream(), TcpProtocol.BUFFER_SIZE));
-        this.out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream(), TcpProtocol.BUFFER_SIZE));
 
-        this.gson = new GsonBuilder()
+        this.socket = socket;
+
+        reader = new BufferedReader(
+                new InputStreamReader(
+                        socket.getInputStream(),
+                        StandardCharsets.UTF_8
+                )
+        );
+
+        writer = new PrintWriter(
+                new OutputStreamWriter(
+                        socket.getOutputStream(),
+                        StandardCharsets.UTF_8
+                ),
+                true
+        );
+
+        gson = new GsonBuilder()
                 .registerTypeAdapter(
                         LocalDateTime.class,
                         new TypeAdapter<LocalDateTime>() {
 
-                    @Override
-                    public void write(
-                            JsonWriter out,
-                            LocalDateTime value
-                    ) throws IOException {
+                            @Override
+                            public void write(
+                                    JsonWriter out,
+                                    LocalDateTime value
+                            ) throws IOException {
 
-                        if (value == null) {
-                            out.nullValue();
-                        } else {
-                            out.value(value.toString());
+                                if (value == null) {
+                                    out.nullValue();
+                                } else {
+                                    out.value(value.toString());
+                                }
+                            }
+
+                            @Override
+                            public LocalDateTime read(
+                                    JsonReader in
+                            ) throws IOException {
+
+                                if (in.peek() == JsonToken.NULL) {
+                                    in.nextNull();
+                                    return null;
+                                }
+
+                                return LocalDateTime.parse(in.nextString());
+                            }
                         }
-                    }
-
-                    @Override
-                    public LocalDateTime read(
-                            JsonReader in
-                    ) throws IOException {
-
-                        if (in.peek() == JsonToken.NULL) {
-                            in.nextNull();
-                            return null;
-                        }
-
-                        return LocalDateTime.parse(
-                                in.nextString()
-                        );
-                    }
-                }
                 )
                 .create();
+
+        // Only this thread reads from the socket.
+        Thread readerThread = new Thread(
+                this::readLoop,
+                "socket-reader"
+        );
+
+        readerThread.setDaemon(true);
+        readerThread.start();
     }
 
-    // Send a JSON request and receive the server JSON response.
-    public String sendRequest(
+    private void readLoop() {
+
+        try {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+
+                if (isEvent(line)) {
+
+                    Consumer<String> listener = eventListener;
+
+                    if (listener != null) {
+                        try {
+                            listener.accept(line);
+                        } catch (RuntimeException ex) {
+                            ex.printStackTrace();
+                        }
+                    }
+
+                } else {
+
+                    // Normal request response.
+                    responses.put(line);
+                }
+            }
+
+        } catch (IOException ex) {
+
+            if (!closed) {
+                System.err.println("Socket reader stopped: " + ex.getMessage());
+            }
+
+        } catch (InterruptedException ex) {
+
+            Thread.currentThread().interrupt();
+
+        } finally {
+
+            closed = true;
+            responses.offer(DISCONNECTED);
+        }
+    }
+
+    private boolean isEvent(String json) {
+
+        try {
+
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+
+            return root.has("event");
+
+        } catch (RuntimeException ex) {
+
+            return false;
+        }
+    }
+
+    public void setEventListener(Consumer<String> listener) {
+        this.eventListener = listener;
+    }
+
+    // Send a request and wait for its response.
+    public synchronized String sendRequest(
             String action,
             Object data
     ) throws IOException {
-        synchronized (ioLock) {
-            ensureConnected();
 
-            Map<String, Object> request = new LinkedHashMap<>();
-            request.put("action", action);
-            // Gson omits null Map values by default. Always send the protocol's
-            // data object, using {} for actions that do not need request fields.
-            request.put("data", data == null ? new LinkedHashMap<String, Object>() : data);
-
-            String jsonRequest = gson.toJson(request);
-            TcpProtocol.writeFrame(out, TcpProtocol.TYPE_JSON_REQUEST, jsonRequest);
-
-            TcpProtocol.FrameHeader response = TcpProtocol.readHeader(in);
-            if (response.getPayloadLength() > 0) {
-                TcpProtocol.drainExact(in, response.getPayloadLength());
-            }
-            if (response.getType() != TcpProtocol.TYPE_JSON_RESPONSE) {
-                throw new IOException("Unexpected response frame type: " + response.getType());
-            }
-            return response.getMetadataJson();
-        }
-    }
-
-    // Stream a local file upload over the shared TCP connection.
-    public String uploadFile(String metadataJson, Path localFile) throws IOException {
-        synchronized (ioLock) {
-            ensureConnected();
-            long fileSize = Files.size(localFile);
-            try (InputStream fileIn = new BufferedInputStream(Files.newInputStream(localFile), TcpProtocol.BUFFER_SIZE)) {
-                TcpProtocol.writeFileFrame(out, TcpProtocol.TYPE_FILE_UPLOAD, metadataJson, fileIn, fileSize);
-            }
-
-            TcpProtocol.FrameHeader response = TcpProtocol.readHeader(in);
-            if (response.getPayloadLength() > 0) {
-                TcpProtocol.drainExact(in, response.getPayloadLength());
-            }
-            if (response.getType() != TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE) {
-                throw new IOException("Unexpected upload response frame type: " + response.getType());
-            }
-            return response.getMetadataJson();
-        }
-    }
-
-    // Request a file download and stream any returned binary payload into targetOut.
-    public FileDownloadFrame downloadFile(String metadataJson, OutputStream targetOut) throws IOException {
-        synchronized (ioLock) {
-            ensureConnected();
-            TcpProtocol.writeFrame(out, TcpProtocol.TYPE_FILE_DOWNLOAD, metadataJson);
-
-            TcpProtocol.FrameHeader response = TcpProtocol.readHeader(in);
-            if (response.getType() != TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE) {
-                if (response.getPayloadLength() > 0) {
-                    TcpProtocol.drainExact(in, response.getPayloadLength());
-                }
-                throw new IOException("Unexpected download response frame type: " + response.getType());
-            }
-
-            long payloadLength = response.getPayloadLength();
-            if (payloadLength > 0) {
-                if (targetOut == null) {
-                    TcpProtocol.drainExact(in, payloadLength);
-                } else {
-                    TcpProtocol.copyExact(in, targetOut, payloadLength);
-                }
-            }
-            return new FileDownloadFrame(response.getMetadataJson(), payloadLength);
-        }
-    }
-
-    private void ensureConnected() throws IOException {
-        if (socket.isClosed() || !socket.isConnected()) {
+        if (closed || socket.isClosed() || !socket.isConnected()) {
             throw new IOException("Socket is not connected");
+        }
+
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("action", action);
+        request.put("data", data);
+
+        writer.println(gson.toJson(request));
+
+        if (writer.checkError()) {
+            throw new IOException("Failed to send request");
+        }
+
+        try {
+
+            String response = responses.take();
+
+            if (DISCONNECTED.equals(response)) {
+                throw new IOException("Server disconnected");
+            }
+
+            return response;
+
+        } catch (InterruptedException ex) {
+
+            Thread.currentThread().interrupt();
+            throw new IOException("Request interrupted", ex);
         }
     }
 
     @Override
     public void close() throws IOException {
+
+        closed = true;
+        responses.offer(DISCONNECTED);
         socket.close();
     }
 }
