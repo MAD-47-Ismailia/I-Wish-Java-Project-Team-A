@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.server;
 
 import com.google.gson.JsonObject;
@@ -50,7 +49,7 @@ public class RequestRouter {
     // File storage
     private final FileStorageService storageService;
 
-    // The logged-in user for this connection
+    // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
 
     public RequestRouter() {
