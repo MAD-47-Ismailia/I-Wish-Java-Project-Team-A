@@ -58,10 +58,7 @@ public class RequestRouter {
 
     public RequestRouter(FileStorageService storageService) {
         this(
-                new AuthHandler(
-                        new com.mycompany.iwish.database.auth.UserDAO(),
-                        new com.mycompany.iwish.database.Friendship.FriendshipDAO(),
-                        storageService),
+                new AuthHandler(new com.mycompany.iwish.database.auth.UserDAO()),
                 new WishlistHandlerImpl(
                         new com.mycompany.iwish.database.wishlist.WishlistDAO(),
                         new com.mycompany.iwish.database.Friendship.FriendshipDAO(),
