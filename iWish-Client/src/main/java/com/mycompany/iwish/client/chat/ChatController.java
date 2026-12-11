@@ -1,18 +1,27 @@
 package com.mycompany.iwish.client.chat;
 
-import com.mycompany.iwish.client.chat.MockData.Conversation;
-import com.mycompany.iwish.client.chat.MockData.Message;
-import com.mycompany.iwish.client.chat.MockData.User;
-import com.mycompany.iwish.client.chat.MockData.Wish;
 import com.mycompany.iwish.client.App;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.Session;
+import com.mycompany.iwish.client.utils.SocketManager;
 import com.mycompany.iwish.client.wishlist.WishlistController;
 import dashboard.SidebarController;
-import java.io.IOException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import javafx.application.Platform;
@@ -22,6 +31,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -31,19 +41,42 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.scene.layout.Region;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 
 public class ChatController implements Initializable {
+
+    // action names the server understands
+    private static final String GET_CONVERSATIONS = "GET_CONVERSATIONS";
+    private static final String GET_MESSAGES = "GET_MESSAGES";
+    private static final String GET_GIFT_INFO = "GET_GIFT_INFO";
+    private static final String SEND_MESSAGE = "SEND_MESSAGE";
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
     private static boolean openSecretGiftsOnNextLoad;
+
+    // One background thread: requests go out one at a time, in order
+    // (RequestHandler waits for each reply before the next one).
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "chat-io");
+        t.setDaemon(true);
+        return t;
+    });
+    
+    
+    private boolean firstLoad = true;
+    private Timeline pollingTimeline;
+    private boolean pollInProgress = false;
+    private int displayedMessageCount = 0;
 
     @FXML private ToggleGroup chatTabsGroup;
     @FXML private AnchorPane section;
@@ -73,7 +106,11 @@ public class ChatController implements Initializable {
     @FXML private Button findFriendButton;
     @FXML private Label viewProgressLink;
 
-    private Conversation current;
+    private List<ConversationSummary> friends = new ArrayList<>();
+    private List<ConversationSummary> secrets = new ArrayList<>();
+    private ConversationSummary current;
+    private GiftInfo currentGift;      // set when the open chat is a secret group
+
 
     public static void openSecretGiftsTab() {
         openSecretGiftsOnNextLoad = true;
@@ -94,13 +131,15 @@ public class ChatController implements Initializable {
             openSecretGiftsOnNextLoad = false;
             secretGiftsTab.setSelected(true);
         }
-      
+
         chatTabsGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null) {
                 old.setSelected(true);
                 return;
             }
-            switchTab();
+            if (!firstLoad) {
+                switchTab();
+            }
         });
 
         searchField.textProperty().addListener((o, a, b) -> refreshLists());
@@ -109,27 +148,210 @@ public class ChatController implements Initializable {
         messageField.setOnAction(e -> sendMessage());
 
         findFriendButton.setOnAction(e -> {
-             try {
-        App.setRoot("friends");
-    } catch (IOException ex) {
-        ex.printStackTrace();
-    }
+            try {
+                App.setRoot("friends");
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
         });
 
-      viewProgressLink.setOnMouseClicked(e -> {
-            if (current == null || !current.isSecretGroup()) return;
-
-            Wish wish = MockData.wishOf(current);
-            if (wish == null) return;
-
-            User owner = MockData.getUser(wish.userId());
-            if (owner != null) WishlistController.openFriend(owner.fullName());
+        viewProgressLink.setOnMouseClicked(e -> {
+            if (currentGift != null) {
+                WishlistController.openFriend(currentGift.getOwnerName());
+            }
         });
+
         messagesArea.heightProperty().addListener((o, a, b) -> messagesScroll.setVvalue(1.0));
-        switchTab();
+
+        hideChatArea();   // nothing to show until the data arrives
+        loadLists();
+        startPolling();
     }
 
+    
+    private void startPolling() {
+    pollingTimeline = new Timeline(
+        new KeyFrame(Duration.seconds(2), event -> {
+            // Stop polling when this screen is no longer displayed.
+            if (section.getScene() == null) {
+                pollingTimeline.stop();
+                return;
+            }
 
+            pollUpdates();
+        })
+    );
+
+    pollingTimeline.setCycleCount(Timeline.INDEFINITE);
+    pollingTimeline.play();
+}
+
+private void pollUpdates() {
+    if (pollInProgress) {
+        return;
+    }
+
+    pollInProgress = true;
+
+    // Keep the chat reference used when this request started.
+    ConversationSummary chatToRefresh = current;
+
+    async(() -> {
+        PollResult result = new PollResult();
+
+        // Refresh both sidebar lists.
+        result.lists = new Lists();
+        result.lists.friends = ChatMapper.toConversations(
+            request(GET_CONVERSATIONS, data("secret", false))
+        );
+
+        result.lists.secrets = ChatMapper.toConversations(
+            request(GET_CONVERSATIONS, data("secret", true))
+        );
+
+        // Refresh the currently opened conversation.
+        if (chatToRefresh != null) {
+            result.messages = ChatMapper.toMessages(
+                request(
+                    GET_MESSAGES,
+                    data("conversationId", chatToRefresh.getConversationId())
+                )
+            );
+        }
+
+        return result;
+
+    }, result -> {
+        pollInProgress = false;
+
+        friends = result.lists.friends;
+        secrets = result.lists.secrets;
+
+        refreshLists();
+
+        // Don't update a different chat if the user switched conversations.
+        if (chatToRefresh != null && current == chatToRefresh) {
+            appendNewMessages(result.messages, currentGift);
+        }
+
+    }, message -> {
+        pollInProgress = false;
+        System.err.println("Chat polling failed: " + message);
+    });
+}
+    
+    private void appendNewMessages(List<ChatMessage> list, GiftInfo gift) {
+    if (list == null) {
+        return;
+    }
+
+    // If the returned list became shorter, rebuild the conversation.
+    if (list.size() < displayedMessageCount) {
+        renderMessages(list, gift);
+        return;
+    }
+
+    // Append only messages that haven't been displayed yet.
+    for (int i = displayedMessageCount; i < list.size(); i++) {
+        ChatMessage message = list.get(i);
+        messagesArea.getChildren().add(
+            buildMessage(message, gift != null)
+        );
+    }
+
+    displayedMessageCount = list.size();
+}
+    // ---------------------------------------------------------- talking to the server
+
+    /* What one round trip brings for the sidebar. */
+    private static class Lists {
+        List<ConversationSummary> friends;
+        List<ConversationSummary> secrets;
+    }
+
+    /* What one round trip brings when a chat is opened. */
+    private static class Opened {
+        List<ChatMessage> messages;
+        GiftInfo gift;   // only for secret groups
+    }
+    
+    private static class PollResult {
+        Lists lists;
+        List<ChatMessage> messages;
+    }
+
+    /* Sidebar: both tabs at once. */
+    private void loadLists() {
+        async(() -> {
+                    Lists l = new Lists();
+                    l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
+                    l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
+                    return l;
+                },
+                l -> {
+                    friends = l.friends;
+                    secrets = l.secrets;
+                    if (firstLoad) {
+                        firstLoad = false;
+                        switchTab();
+                    } else {
+                        refreshLists();
+                    }
+                },
+                message -> showSidebarMessage("Something went wrong", message));
+    }
+
+    /* Sends one request and returns the answer line. Runs on the chat-io thread. */
+    private String request(String action, Map<String, Object> data) {
+        try {
+            RequestHandler handler = SocketManager.getInstance().getRequestHandler();
+            return handler.sendRequest(action, data);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Map<String, Object> data(Object... keysAndValues) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            m.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return m;
+    }
+
+    /* Runs work off the UI thread, then calls onOk, or onFail(text for the user), on the UI thread. */
+    private <T> void async(Supplier<T> work, Consumer<T> onOk, Consumer<String> onFail) {
+        CompletableFuture.supplyAsync(work, IO).whenComplete((value, ex) -> Platform.runLater(() -> {
+            if (ex != null) {
+                onFail.accept(errorText(ex));
+            } else {
+                onOk.accept(value);
+            }
+        }));
+    }
+
+    private static String errorText(Throwable ex) {
+        Throwable root = ex;
+        while ((root instanceof CompletionException || root instanceof UncheckedIOException)
+                && root.getCause() != null) {
+            root = root.getCause();
+        }
+        if (root instanceof ChatMapper.ResponseException) {
+            return root.getMessage();   // the server's own text
+        }
+        return "Can't reach the server";
+    }
+
+    private void showError(String message) {
+        new Alert(Alert.AlertType.ERROR, message).show();
+    }
+
+    /* The logged-in user: decides which bubbles are "mine" (right side). */
+    private int myId() {
+        return Session.isLoggedIn() ? Session.getUserId() : -1;
+    }
+
+    // ---------------------------------------------------------- tabs
 
     private boolean isSecretTab() {
         return secretGiftsTab.isSelected();
@@ -143,74 +365,66 @@ public class ChatController implements Initializable {
         secretGiftsList.setVisible(secret);
         secretGiftsList.setManaged(secret);
 
-        List<Conversation> list = MockData.conversations(secret);
-        current = list.isEmpty() ? null : list.get(0);
-        openConversation(current);
+        List<ConversationSummary> list = secret ? secrets : friends;
+        openConversation(list.isEmpty() ? null : list.get(0));
     }
 
-    
+    // ---------------------------------------------------------- sidebar lists
 
     private void refreshLists() {
         String q = searchField.getText() == null
                 ? "" : searchField.getText().trim().toLowerCase();
-        fillList(friendsList, false, q);
-        fillList(secretGiftsList, true, q);
+        fillList(friendsList, friends, q);
+        fillList(secretGiftsList, secrets, q);
     }
 
-    private void fillList(VBox box, boolean secret, String q) {
-        List<Conversation> all = MockData.conversations(secret);
+    private void fillList(VBox box, List<ConversationSummary> all, String q) {
         if (all.isEmpty()) {
-            box.getChildren().setAll(buildSidebarEmpty());
+            box.getChildren().setAll(buildSidebarMessage("No conversations yet",
+                    "Your chats will appear here."));
             return;
         }
         List<Node> nodes = all.stream()
-                .filter(c -> displayName(c).toLowerCase().contains(q))
+                .filter(c -> c.getDisplayName().toLowerCase().contains(q))
                 .map(c -> buildChatItem(c))
                 .collect(Collectors.toList());
         box.getChildren().setAll(nodes);
     }
 
-    private Node buildSidebarEmpty() {
-        Label title = new Label("No conversations yet");
-        title.getStyleClass().add("iwish-h3");
+    private Node buildSidebarMessage(String title, String subtitle) {
+        Label t = new Label(title);
+        t.getStyleClass().add("iwish-h3");
 
-        Label sub = new Label("Your chats will appear here.");
+        Label sub = new Label(subtitle);
         sub.getStyleClass().add("iwish-body-small");
+        sub.setWrapText(true);
 
-        VBox box = new VBox(4, title, sub);
+        VBox box = new VBox(4, t, sub);
         box.setAlignment(Pos.TOP_CENTER);
         box.getStyleClass().add("iwish-side-empty");
         return box;
     }
 
-    
-    private String displayName(Conversation c) {
-        if (c.isSecretGroup()) {
-            Wish wish = MockData.wishOf(c);
-            User owner = MockData.getUser(wish.userId());
-            return owner.firstName() + "'s birthday gift";
-        }
-        return MockData.otherParticipant(c).fullName();
+    private void showSidebarMessage(String title, String subtitle) {
+        friendsList.getChildren().setAll(buildSidebarMessage(title, subtitle));
+        secretGiftsList.getChildren().setAll(buildSidebarMessage(title, subtitle));
     }
 
-    private Node buildChatItem(Conversation c) {
+    private Node buildChatItem(ConversationSummary c) {
         Node avatar;
         String previewText;
         String timeText = "";
 
         if (c.isSecretGroup()) {
             avatar = buildLockAvatar();
-            Wish wish = MockData.wishOf(c);
-            previewText = MockData.friendsIn(wish) + " friends · " + MockData.itemOf(wish).name();
+            previewText = c.getFriendsIn() + " friends · " + c.getItemName();
         } else {
-            avatar = buildAvatar(MockData.otherParticipant(c).initials(), false);
-            previewText = MockData.lastMessage(c.conversationId())
-                    .map(Message::content).orElse("");
-            timeText = MockData.lastMessage(c.conversationId())
-                    .map(m -> m.sentAt().format(TIME)).orElse("");
+            avatar = buildAvatar(initials(c.getOtherFullName()), false);
+            previewText = c.getLastMessage() == null ? "" : c.getLastMessage();
+            timeText = c.getLastSentAt() == null ? "" : c.getLastSentAt().format(TIME);
         }
 
-        Label name = new Label(displayName(c));
+        Label name = new Label(c.getDisplayName());
         name.getStyleClass().add("iwish-h3");
 
         Label preview = new Label(previewText);
@@ -218,7 +432,7 @@ public class ChatController implements Initializable {
         preview.setWrapText(true);
 
         VBox texts = new VBox(3, name, preview);
-        texts.setMinWidth(0);                     
+        texts.setMinWidth(0);
         HBox.setHgrow(texts, Priority.ALWAYS);
 
         HBox item = new HBox(10, avatar, texts);
@@ -231,35 +445,45 @@ public class ChatController implements Initializable {
 
         item.setAlignment(Pos.TOP_LEFT);
         item.getStyleClass().add("iwish-chat-item");
-        if (current != null && current.conversationId() == c.conversationId()) {
+        if (current != null && current.getConversationId() == c.getConversationId()) {
             item.getStyleClass().add("iwish-chat-item-selected");
         }
         item.setOnMouseClicked(e -> openConversation(c));
         return item;
     }
 
-   
+    // ---------------------------------------------------------- show / hide areas
+
+    private void show(Node n, boolean visible) {
+        n.setVisible(visible);
+        n.setManaged(visible);
+    }
+
+    private void hideChatArea() {
+        show(emptyState, false);
+        show(chatHeader, false);
+        show(secretGiftCard, false);
+        show(messagesScroll, false);
+        show(messageInputArea, false);
+    }
 
     private void showEmpty(boolean empty) {
-        emptyState.setVisible(empty);
-        emptyState.setManaged(empty);
-
-        chatHeader.setVisible(!empty);
-        chatHeader.setManaged(!empty);
-        messagesScroll.setVisible(!empty);
-        messagesScroll.setManaged(!empty);
-        messageInputArea.setVisible(!empty);
-        messageInputArea.setManaged(!empty);
-
+        show(emptyState, empty);
+        show(chatHeader, !empty);
+        show(messagesScroll, !empty);
+        show(messageInputArea, !empty);
         if (empty) {
-            secretGiftCard.setVisible(false);
-            secretGiftCard.setManaged(false);
+            show(secretGiftCard, false);
         }
     }
 
-    private void openConversation(Conversation c) {
-        current = c;
-        messagesArea.getChildren().clear();
+    // ---------------------------------------------------------- open chat
+
+    private void openConversation(ConversationSummary c) {
+       current = c;
+       currentGift = null;
+       displayedMessageCount = 0;
+       messagesArea.getChildren().clear();
         refreshLists();
 
         if (c == null) {
@@ -270,84 +494,94 @@ public class ChatController implements Initializable {
 
         boolean secret = c.isSecretGroup();
 
-       
-        avatarInitials.setVisible(!secret);
-        avatarInitials.setManaged(!secret);
-        avatarLock.setVisible(secret);
-        avatarLock.setManaged(secret);
-        secretSubtitle.setVisible(secret);
-        secretSubtitle.setManaged(secret);
-        secretGiftCard.setVisible(secret);
-        secretGiftCard.setManaged(secret);
+        // header: lock avatar + subtitle only in secret groups
+        show(avatarInitials, !secret);
+        show(avatarLock, secret);
+        show(secretSubtitle, secret);
+        show(secretGiftCard, false);   // shown when the gift data arrives
 
         if (secret) {
-            chatNameLabel.setText(c.title());
+            chatNameLabel.setText(c.getTitle());
+        } else {
+            chatNameLabel.setText(c.getDisplayName());
+            avatarInitials.setText(initials(c.getOtherFullName()));
+        }
 
-            Wish wish = MockData.wishOf(c);
-            giftNameLabel.setText(MockData.itemOf(wish).name());
-            giftProgressLabel.setText(MockData.fundedPercent(wish) + "% funded · "
-                    + MockData.friendsIn(wish) + " friends in");
+        int id = c.getConversationId();
+        async(() -> {
+                    Opened o = new Opened();
+                    if (secret) {
+                        o.gift = ChatMapper.toGiftInfo(request(GET_GIFT_INFO, data("conversationId", id)));
+                    }
+                    o.messages = ChatMapper.toMessages(request(GET_MESSAGES, data("conversationId", id)));
+                    return o;
+                },
+                o -> {
+                    if (current != c) {
+                        return;   // the user already moved to another chat
+                    }
+                    if (o.gift != null) {
+                        showGift(o.gift);
+                    }
+                    renderMessages(o.messages, o.gift);
+                },
+                message -> {
+                    if (current == c) {
+                        showError(message);
+                    }
+                });
+    }
 
-           
-            User owner = MockData.getUser(wish.userId());
+    private void showGift(GiftInfo g) {
+        currentGift = g;
+        giftNameLabel.setText(g.getItemName());
+        giftProgressLabel.setText(g.getFundedPercent() + "% funded · "
+                + g.getFriendsIn() + " friends in");
+        show(secretGiftCard, true);
+    }
+
+    /* gift != null means a secret group: the "hidden from" notice goes first. */
+    private void renderMessages(List<ChatMessage> list, GiftInfo gift) {
+        messagesArea.getChildren().clear();
+
+        if (gift != null) {
             Label notice = new Label("This chat is hidden from "
-                    + owner.fullName() + ", the gift recipient");
+                    + gift.getOwnerName() + ", the gift recipient");
             notice.getStyleClass().add("iwish-hidden-notice");
             HBox noticeBox = new HBox(notice);
             noticeBox.setAlignment(Pos.CENTER);
             messagesArea.getChildren().add(noticeBox);
-        } else {
-            User other = MockData.otherParticipant(c);
-            chatNameLabel.setText(other.fullName());
-            avatarInitials.setText(other.initials());
         }
 
-        for (Message m : MockData.messagesOf(c.conversationId())) {
-            messagesArea.getChildren().add(buildMessage(m, secret));
+        for (ChatMessage m : list) {
+            messagesArea.getChildren().add(buildMessage(m, gift != null));
         }
-
+        displayedMessageCount = list.size();
         Platform.runLater(() -> messagesScroll.setVvalue(1.0));
     }
 
- 
+    // ---------------------------------------------------------- messages
 
-    private Node buildMessage(Message m, boolean group) {
-        boolean mine = m.senderId() == MockData.CURRENT_USER_ID;
+    private Node buildMessage(ChatMessage m, boolean group) {
+        boolean mine = m.getSenderId() == myId();
 
-        Label bubble = new Label(m.content());
+        Label bubble = new Label(m.getContent());
         bubble.setWrapText(true);
         bubble.getStyleClass().add(mine ? "iwish-message-sent" : "iwish-message-received");
+
+        // time under the bubble: right if mine, left if received
+        Label time = new Label(m.getSentAt() == null ? "" : m.getSentAt().format(TIME));
+        time.getStyleClass().add("iwish-message-time");
 
         VBox col = new VBox(3);
         col.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
 
-        User sender = MockData.getUser(m.senderId());
         if (group && !mine) {
-            Label name = new Label(sender.fullName());
+            Label name = new Label(m.getSenderName());
             name.getStyleClass().add("iwish-sender-name");
             col.getChildren().add(name);
         }
-        col.getChildren().add(bubble);
-
-        if (mine && m.isFailed()) {
-            
-            Label error = new Label("Something went wrong");
-            error.getStyleClass().add("iwish-message-error");
-
-            Button retry = new Button("Retry");
-            retry.getStyleClass().add("iwish-retry-button");
-            retry.setOnAction(e -> {
-                MockData.retry(m);
-                openConversation(current);
-            });
-
-            col.getChildren().addAll(error, retry);
-        } else {
-        
-            Label time = new Label(m.sentAt().format(TIME));
-            time.getStyleClass().add("iwish-message-time");
-            col.getChildren().add(time);
-        }
+        col.getChildren().addAll(bubble, time);
 
         HBox row = new HBox(8);
         if (mine) {
@@ -356,7 +590,7 @@ public class ChatController implements Initializable {
         } else {
             row.setAlignment(Pos.BOTTOM_LEFT);
             if (group) {
-                StackPane avatar = buildAvatar(sender.initials(), true);
+                StackPane avatar = buildAvatar(initials(m.getSenderName()), true);
                 HBox.setMargin(avatar, new Insets(0, 0, 17, 0));
                 row.getChildren().add(avatar);
             }
@@ -365,7 +599,32 @@ public class ChatController implements Initializable {
         return row;
     }
 
-  
+    /* A message that could not be sent: error text + Retry instead of the time. */
+    private Node buildFailedMessage(ConversationSummary c, String text) {
+        Label bubble = new Label(text);
+        bubble.setWrapText(true);
+        bubble.getStyleClass().add("iwish-message-sent");
+
+        Label error = new Label("Something went wrong");
+        error.getStyleClass().add("iwish-message-error");
+
+        Button retry = new Button("Retry");
+        retry.getStyleClass().add("iwish-retry-button");
+
+        VBox col = new VBox(3, bubble, error, retry);
+        col.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox row = new HBox(8, col);
+        row.setAlignment(Pos.CENTER_RIGHT);
+
+        retry.setOnAction(e -> {
+            messagesArea.getChildren().remove(row);
+            doSend(c, text);
+        });
+        return row;
+    }
+
+    // ---------------------------------------------------------- avatars
 
     private StackPane buildAvatar(String initials, boolean small) {
         Label l = new Label(initials);
@@ -378,7 +637,7 @@ public class ChatController implements Initializable {
         return p;
     }
 
-    
+    /** Outlined lock inside the avatar circle (secret gift groups). */
     private StackPane buildLockAvatar() {
         SVGPath body = new SVGPath();
         body.setContent("M5 11h14v10H5z");
@@ -403,7 +662,19 @@ public class ChatController implements Initializable {
         return p;
     }
 
-  
+    private static String initials(String fullName) {
+        if (fullName == null || fullName.trim().isEmpty()) {
+            return "?";
+        }
+        String name = fullName.trim();
+        String[] p = name.split("\\s+");
+        String s = p.length >= 2
+                ? "" + p[0].charAt(0) + p[1].charAt(0)
+                : name.substring(0, Math.min(2, name.length()));
+        return s.toUpperCase();
+    }
+
+    // ---------------------------------------------------------- sending
 
     private void sendMessage() {
         if (current == null) {
@@ -413,11 +684,29 @@ public class ChatController implements Initializable {
         if (text.isEmpty()) {
             return;
         }
-
-        Message m = MockData.send(current.conversationId(), MockData.CURRENT_USER_ID, text);
-
-        messagesArea.getChildren().add(buildMessage(m, current.isSecretGroup()));
         messageField.clear();
-        refreshLists();
+        doSend(current, text);
+    }
+
+    private void doSend(ConversationSummary c, String text) {
+        int id = c.getConversationId();
+        async(() -> ChatMapper.toMessage(
+                        request(SEND_MESSAGE, data("conversationId", id, "content", text))),
+                saved -> {
+                    c.setLastMessage(saved.getContent());
+                    c.setLastSentAt(saved.getSentAt());
+                    if (current == c) {
+                       messagesArea.getChildren().add(
+                       buildMessage(saved, c.isSecretGroup()));
+
+                       displayedMessageCount++;
+                    }
+                    refreshLists();   // new last message + time in the sidebar
+                },
+                message -> {
+                    if (current == c) {
+                        messagesArea.getChildren().add(buildFailedMessage(c, text));
+                    }
+                });
     }
 }

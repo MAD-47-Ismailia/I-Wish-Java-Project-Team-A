@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.mycompany.iwish.database.chat.ChatHandler;
 
 /**
  * One RequestRouter instance belongs to one client connection (ClientHandler
@@ -39,6 +40,10 @@ public class RequestRouter {
 
     // Gift This and Gift Reveal
     private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
+    
+    
+    // Chat
+    private final ChatHandler chatHandler = new ChatHandler();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
@@ -140,6 +145,28 @@ public class RequestRouter {
                 return giftRevealHandler.getGiftReveal(
                         requireLogin(),
                         request.getInt("wishId"));
+                
+                        // ---------- Chat ----------
+            case "GET_CONVERSATIONS":
+                return chatHandler.getConversations(
+                        requireLogin(),
+                        Boolean.parseBoolean(request.getString("secret")));
+
+            case "GET_MESSAGES":
+                return chatHandler.getMessages(
+                        requireLogin(),
+                        request.getInt("conversationId"));
+
+            case "GET_GIFT_INFO":
+                return chatHandler.getGiftInfo(
+                        requireLogin(),
+                        request.getInt("conversationId"));
+
+            case "SEND_MESSAGE":
+                return chatHandler.sendMessage(
+                        requireLogin(),
+                        request.getInt("conversationId"),
+                        request.getString("content"));    
 
             default:
                 return JsonResponseHandler.error("Unknown action: " + request.getAction());
@@ -242,5 +269,5 @@ public class RequestRouter {
                 contributionHandler.getContributionsByWish(
                         requireLogin(),
                         request.getInt("wishId")));
-    }
+    } 
 }

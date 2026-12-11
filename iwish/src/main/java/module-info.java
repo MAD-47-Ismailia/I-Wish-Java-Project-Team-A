@@ -7,5 +7,6 @@ module com.mycompany.iwish {
     requires jbcrypt;
 
     opens com.mycompany.iwish to javafx.fxml;
+    opens com.mycompany.iwish.database.chat to com.google.gson;
     exports com.mycompany.iwish;
 }
