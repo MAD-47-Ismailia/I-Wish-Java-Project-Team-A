@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.server;
 
 import com.google.gson.JsonObject;
@@ -26,8 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * One RequestRouter instance belongs to one client connection.
- * sessionUserId holds the logged-in user for that connection.
+ * One RequestRouter instance belongs to one client connection. sessionUserId
+ * holds the logged-in user for that connection.
  */
 public class RequestRouter {
 
@@ -51,7 +50,7 @@ public class RequestRouter {
 
     // File storage
     private final FileStorageService storageService;
-  
+
     private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
 
     // The logged-in user for this connection
@@ -260,40 +259,6 @@ public class RequestRouter {
                 return JsonResponseHandler.success(
                         "Contributions loaded.",
                         contributionHandler.getMyContributions(requireLogin())
-                );
-
-            // Wishlist
-            case "GET_MY_WISHLIST":
-                return JsonResponseHandler.success(
-                        "Wishlist loaded.",
-                        wishlistHandler.getMyWishlist(requireLogin())
-                );
-
-            case "GET_FRIEND_WISHLIST":
-                return JsonResponseHandler.success(
-                        "Friend wishlist loaded.",
-                        wishlistHandler.getFriendWishlist(
-                                requireLogin(),
-                                request.getInt("userId")
-                        )
-                );
-
-            case "ADD_WISH":
-                return wishlistHandler.addWish(
-                        requireLogin(),
-                        request
-                );
-
-            case "UPDATE_WISH":
-                return wishlistHandler.updateWish(
-                        requireLogin(),
-                        request
-                );
-
-            case "DELETE_WISH":
-                return wishlistHandler.deleteWish(
-                        requireLogin(),
-                        request.getInt("wishId")
                 );
 
             // Gifts
