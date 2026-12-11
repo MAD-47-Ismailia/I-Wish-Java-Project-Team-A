@@ -10,14 +10,10 @@ import dashboard.SidebarController;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
@@ -56,7 +52,9 @@ public class SettingsController {
     @FXML private PasswordField currentPassField, newPassField, confirmPassField;
     @FXML private Label currentPassError, confirmPassError, newPassHint, passwordSuccessLabel;
     @FXML private Button cancelPassButton, updatePassButton;
-
+    
+    @FXML private StackPane signOutOverlay;
+    
     @FXML private SidebarController sidebarController;
 
     // fullName and email come from Session, set after login. bio is not sent by
@@ -110,41 +108,38 @@ public class SettingsController {
     // ---------- Sign out ----------
 
     @FXML
-    private void onSignOut() {
-        Alert confirm = new Alert(AlertType.CONFIRMATION);
-        confirm.setTitle("Sign out");
-        confirm.setHeaderText("Sign out of i-Wish?");
-        confirm.setContentText("You'll need to sign in again to see your wishes and notifications.");
+private void onSignOut() {
+    setShown(signOutOverlay, true);
+}
 
-        ButtonType signOutButton = new ButtonType("Sign out");
-        ButtonType cancelButton = new ButtonType("Cancel", ButtonType.CANCEL.getButtonData());
-        confirm.getButtonTypes().setAll(signOutButton, cancelButton);
+@FXML
+private void onCloseSignOut() {
+    setShown(signOutOverlay, false);
+}
 
-        Optional<ButtonType> choice = confirm.showAndWait();
-        if (choice.isEmpty() || choice.get() != signOutButton) {
-            return; // user cancelled, stay on the settings screen
+@FXML
+private void onConfirmSignOut() {
+    setShown(signOutOverlay, false);
+
+    try {
+        if (SocketManager.getInstance().isConnected()) {
+            SocketManager.getInstance()
+                    .getRequestHandler()
+                    .sendRequest("LOGOUT", null);
         }
-
-        // Tell the server to forget this connection's session
-        try {
-            if (SocketManager.getInstance().isConnected()) {
-                SocketManager.getInstance().getRequestHandler().sendRequest("LOGOUT", null);
-            }
-        } catch (Exception e) {
-            // Even if this fails, we still close the connection below and go to the login screen
-            e.printStackTrace();
-        }
-
-        // Close the connection and clear local session data
-        SocketManager.getInstance().disconnect();
-        Session.clear();
-
-        try {
-            App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
-        } catch (Exception e) {
-            System.out.println("Login screen not ready yet");
-        }
+    } catch (Exception e) {
+        e.printStackTrace();
     }
+
+    SocketManager.getInstance().disconnect();
+    Session.clear();
+
+    try {
+        App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
+    } catch (Exception e) {
+        System.out.println("Login screen not ready yet");
+    }
+}
 
     // ---------- Edit profile dialog ----------
     @FXML
