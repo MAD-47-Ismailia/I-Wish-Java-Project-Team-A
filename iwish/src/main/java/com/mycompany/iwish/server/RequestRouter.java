@@ -6,6 +6,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.Friendship.FriendHandler;
 import com.mycompany.iwish.database.auth.AuthHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandlerImpl;
 import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
@@ -49,6 +51,8 @@ public class RequestRouter {
 
     // File storage
     private final FileStorageService storageService;
+  
+    private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
 
     // The logged-in user for this connection
     private Integer sessionUserId = null;
@@ -108,15 +112,13 @@ public class RequestRouter {
         try {
             Request request = Request.parse(line);
             return dispatch(request);
-
         } catch (JsonParseException e) {
             return JsonResponseHandler.error("Invalid request format.");
-
         } catch (IllegalArgumentException | IllegalStateException e) {
             return JsonResponseHandler.error(e.getMessage());
-
         } catch (SQLException e) {
-            e.printStackTrace();
+            return JsonResponseHandler.error("Something went wrong. Please try again.");
+        } catch (RuntimeException e) {
             return JsonResponseHandler.error("Something went wrong. Please try again.");
         }
     }
@@ -192,7 +194,52 @@ public class RequestRouter {
                         request.getString("email")
                 );
 
-            // Contributions
+            // ---------- Wishlist ----------
+            case "GET_MY_WISHLIST":
+                return wishlistHandler.getMyWishlist(requireLogin());
+
+            case "GET_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.getAllCatalogItems();
+
+            case "GET_CATALOG_ITEM":
+                requireLogin();
+                return catalogHandler.getCatalogItemById(request.getInt("itemId"));
+
+            case "SEARCH_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.searchCatalog(request.getString("keyword"));
+
+            case "ADD_CATALOG_WISH":
+                return wishlistHandler.addCatalogWish(requireLogin(), request.getInt("itemId"));
+
+            case "GET_FRIENDS":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "GET_FRIEND_WISHLIST":
+                return wishlistHandler.getFriendWishlist(
+                        requireLogin(), request.getInt("friendId"));
+
+            case "SEARCH_MY_WISHLIST":
+                return wishlistHandler.searchMyWishlist(
+                        requireLogin(), request.getString("keyword"));
+
+            case "ADD_WISH":
+                return wishlistHandler.addWish(requireLogin(),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "UPDATE_WISH":
+                return wishlistHandler.updateWish(requireLogin(), request.getInt("wishId"),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "DELETE_WISH":
+                return wishlistHandler.deleteWish(requireLogin(), request.getInt("wishId"));
+
+            // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":
                 return addContribution(request);
 
@@ -204,6 +251,10 @@ public class RequestRouter {
 
             case "GET_CONTRIBUTIONS_BY_WISH":
                 return getContributionsByWish(request);
+
+            case "GET_TOTAL_CONTRIBUTIONS":
+                return JsonResponseHandler.success("Contribution total loaded.",
+                        contributionHandler.getTotalContributions(requireLogin(), request.getInt("wishId")));
 
             case "GET_MY_CONTRIBUTIONS":
                 return JsonResponseHandler.success(
@@ -267,8 +318,7 @@ public class RequestRouter {
         }
     }
 
-    // Auth helpers
-
+    // ---------- Auth helpers ----------
     private String register(Request request) {
         String fullName = request.getString("fullName");
         String email = request.getString("email");
@@ -336,8 +386,7 @@ public class RequestRouter {
         return sessionUserId;
     }
 
-    // Contribution helpers
-
+    // ---------- Contribution helpers ----------
     private String addContribution(Request request) throws SQLException {
         int contributionId = contributionHandler.addContribution(
                 requireLogin(),

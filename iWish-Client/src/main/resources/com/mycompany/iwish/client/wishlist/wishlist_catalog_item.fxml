@@ -12,7 +12,9 @@
         <VBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" spacing="6.0" HBox.hgrow="ALWAYS">
             <children>
                 <Label fx:id="nameLabel" styleClass="iwish-body-large" />
+                <Label fx:id="descriptionLabel" maxWidth="Infinity" styleClass="iwish-body-small" wrapText="true" />
                 <Label fx:id="priceLabel" styleClass="iwish-body-small" />
+                <Label fx:id="productUrlLabel" maxWidth="Infinity" styleClass="iwish-body-small" wrapText="true" />
             </children>
         </VBox>
         <Button fx:id="chooseButton" mnemonicParsing="false" onAction="#onChoose" styleClass="iwish-button-secondary" text="Choose" />

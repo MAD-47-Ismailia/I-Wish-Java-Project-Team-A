@@ -131,6 +131,7 @@ public class FriendHandler {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("userId", userId);
         map.put("fullName", friendshipDAO.getUserName(userId));
+        map.put("profilePicture", friendshipDAO.getUserProfilePicture(userId));
         map.put("wishesCount", friendshipDAO.countWishes(userId));
         map.put("createdAt", f.getCreatedAt() == null ? null : f.getCreatedAt().toString());
         return map;
