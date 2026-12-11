@@ -3,6 +3,8 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Slider?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -11,6 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.media.MediaView?>
 
 <!-- Path: src/main/resources/com/mycompany/iwish/client/notifications/GiftReveal.fxml -->
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -96,26 +99,24 @@
                             <Label fx:id="fromLabel" text="With love from Sophie &amp; Ava" styleClass="iwish-body-small" />
                         </HBox>
 
-                        <!-- Message player (placeholder until the real video is connected) -->
+                            <!-- Existing gift video screen, backed by JavaFX MediaPlayer. -->
                         <VBox style="-fx-border-color: -iwish-border; -fx-border-radius: 20px; -fx-background-radius: 20px; -fx-background-color: white;">
                             <VBox.margin>
                                 <Insets top="4.0" />
                             </VBox.margin>
 
-                            <StackPane fx:id="videoArea" prefHeight="130.0" minHeight="130.0"
+                            <StackPane fx:id="videoArea" prefHeight="190.0" minHeight="190.0"
                                        style="-fx-background-color: -iwish-background-secondary; -fx-background-radius: 18px 18px 0 0;">
-                                <VBox alignment="CENTER" spacing="6.0">
-                                    <SVGPath scaleX="1.6" scaleY="1.6"
-                                             content="M4 8h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M12 8v13 M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7 M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"
-                                             style="-fx-fill: transparent; -fx-stroke: -iwish-primary; -fx-stroke-width: 1; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;" />
-                                    <Label text="A little message for you" styleClass="iwish-body-large"
-                                           style="-fx-text-fill: -iwish-accent;">
-                                        <VBox.margin>
-                                            <Insets top="14.0" />
-                                        </VBox.margin>
-                                    </Label>
-                                </VBox>
-                                <Button onAction="#onPlay" text="▶"
+                                <MediaView fx:id="mediaView" />
+                                <Label fx:id="mediaPlaceholderLabel" text="Your gift video will play here" styleClass="iwish-body-small"
+                                       style="-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.45); -fx-background-radius: 999px; -fx-padding: 7 12;" />
+                                <Label fx:id="mediaErrorLabel" managed="false" visible="false" wrapText="true" maxWidth="280.0"
+                                       text="Could not load this video." styleClass="iwish-error"
+                                       style="-fx-background-color: white; -fx-background-radius: 10px; -fx-padding: 8;"
+                                       StackPane.alignment="BOTTOM_CENTER">
+                                    <StackPane.margin><Insets bottom="8.0" /></StackPane.margin>
+                                </Label>
+                                <Button fx:id="playPauseButton" onAction="#onPlay" text="▶"
                                         style="-fx-background-color: white; -fx-background-radius: 999px; -fx-text-fill: -iwish-primary; -fx-font-size: 14px; -fx-min-width: 38px; -fx-min-height: 38px; -fx-cursor: hand;">
                                     <StackPane.margin>
                                         <Insets bottom="14.0" />
@@ -123,17 +124,12 @@
                                 </Button>
                             </StackPane>
 
-                            <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-padding: 10 14;">
+                            <HBox alignment="CENTER_LEFT" spacing="8.0" style="-fx-padding: 10 12;">
                                 <Label fx:id="currentTimeLabel" text="0:00" styleClass="iwish-body-small" />
-                                <StackPane alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
-                                    <Region prefHeight="5.0" maxHeight="5.0" style="-fx-background-color: -iwish-border; -fx-background-radius: 999px;" />
-                                    <Region fx:id="progressFill" prefHeight="5.0" maxHeight="5.0" prefWidth="10.0" maxWidth="10.0"
-                                            style="-fx-background-color: -iwish-primary; -fx-background-radius: 999px;" />
-                                </StackPane>
+                                <Slider fx:id="timelineSlider" min="0.0" max="1.0" value="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
                                 <Label fx:id="durationLabel" text="0:32" styleClass="iwish-body-small" />
-                                <SVGPath scaleX="0.7" scaleY="0.7"
-                                         content="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z M16 9a5 5 0 0 1 0 6 M19.364 18.364a9 9 0 0 0 0-12.728"
-                                         style="-fx-fill: transparent; -fx-stroke: -iwish-text-secondary; -fx-stroke-width: 1.6; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;" />
+                                <Button fx:id="muteButton" onAction="#onToggleMute" text="🔊" style="-fx-background-color: transparent; -fx-cursor: hand;" />
+                                <Slider fx:id="volumeSlider" min="0.0" max="100.0" value="80.0" prefWidth="64.0" minWidth="54.0" maxWidth="70.0" />
                             </HBox>
                         </VBox>
 

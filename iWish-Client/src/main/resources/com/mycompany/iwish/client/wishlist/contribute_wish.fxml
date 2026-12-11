@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
@@ -11,7 +12,7 @@
 <VBox alignment="TOP_LEFT" prefHeight="512.0" prefWidth="440.0" spacing="12.0" styleClass="iwish-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.ContributeWishController">
     <padding><Insets bottom="24.0" left="24.0" right="24.0" top="24.0" /></padding>
     <children>
-        <HBox alignment="CENTER_RIGHT"><children><Button mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" /></children></HBox>
+        <HBox alignment="CENTER_RIGHT"><children><Button fx:id="closeButton" mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" /></children></HBox>
         <Label styleClass="iwish-label" text="A GIFT, FROM ALL OF US" />
         <Label fx:id="dialogTitle" styleClass="iwish-h2" text="Chip in for your friend" />
         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="iwish-remove-product">
@@ -44,8 +45,9 @@
         <Label maxWidth="Infinity" styleClass="iwish-remove-note" text="No money changes hands here — this just keeps track of everyone's share." wrapText="true" />
         <HBox alignment="CENTER_RIGHT" spacing="8.0" VBox.vgrow="ALWAYS">
             <children>
-                <Button mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Maybe later" />
-                <Button mnemonicParsing="false" onAction="#onAddContribution" styleClass="iwish-button-primary" text="♡  Add my contribution" />
+                <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Maybe later" />
+                <ProgressIndicator fx:id="progressIndicator" maxHeight="18.0" maxWidth="18.0" managed="false" visible="false" />
+                <Button fx:id="addButton" mnemonicParsing="false" onAction="#onAddContribution" styleClass="iwish-button-primary" text="♡  Add my contribution" />
             </children>
         </HBox>
     </children>

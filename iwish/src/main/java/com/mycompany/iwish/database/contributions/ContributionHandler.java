@@ -14,7 +14,7 @@ public interface ContributionHandler {
 
     Contribution getContributionById(int contributorId, int contributionId) throws SQLException;
 
-    double getTotalContributions(int userId, int wishId) throws SQLException;
+    BigDecimal getTotalContributions(int userId, int wishId) throws SQLException;
 
     boolean updateContribution(int contributorId, int contributionId, BigDecimal newAmount) throws SQLException;
 
