@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.server;
 
 import com.mycompany.iwish.storage.FileStorageService;
@@ -16,71 +15,61 @@ import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Vector;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ClientHandler extends Thread {
 
-    // Every connected client
     static Vector<ClientHandler> clients = new Vector<>();
-
+    private static final ConcurrentMap<Integer, Set<ClientHandler>> USER_CLIENTS =
+            new ConcurrentHashMap<>();
     private static final AtomicInteger NEXT_ID = new AtomicInteger(1);
 
     private final ServerListener listener;
     private final int clientId = NEXT_ID.getAndIncrement();
     private final LocalDateTime connectedAt = LocalDateTime.now();
     private final String address;
-
     private final RequestRouter router;
     private final FileStorageService storageService;
     private final Object writeLock = new Object();
-
     final Socket socket;
 
     private DataInputStream in;
     private DataOutputStream out;
+    private volatile Integer registeredUserId;
 
-    // Constructor used by Server
     public ClientHandler(Socket socket, ServerListener listener) {
         this(
-            socket,
-            listener,
-            FileStorageService.getInstance(),
-            new RequestRouter(FileStorageService.getInstance())
+                socket,
+                listener,
+                FileStorageService.getInstance(),
+                new RequestRouter(FileStorageService.getInstance())
         );
     }
 
-    // Constructor without listener
     public ClientHandler(Socket socket) {
         this(socket, FileStorageService.getInstance());
     }
 
-    // Constructor with storage service
     public ClientHandler(Socket socket, FileStorageService storageService) {
-        this(
-            socket,
-            null,
-            storageService,
-            new RequestRouter(storageService)
-        );
+        this(socket, null, storageService, new RequestRouter(storageService));
     }
 
-    // Constructor with custom router
     public ClientHandler(
             Socket socket,
             FileStorageService storageService,
             RequestRouter router) {
-
         this(socket, null, storageService, router);
     }
 
-    // Main constructor
     private ClientHandler(
             Socket socket,
             ServerListener listener,
             FileStorageService storageService,
             RequestRouter router) {
-
         this.socket = socket;
         this.listener = listener;
         this.storageService = storageService;
@@ -88,33 +77,19 @@ public class ClientHandler extends Thread {
         this.address = socket.getInetAddress().getHostAddress();
 
         try {
-            this.in = new DataInputStream(
-                new BufferedInputStream(
-                    socket.getInputStream(),
-                    TcpProtocol.BUFFER_SIZE
-                )
-            );
-
-            this.out = new DataOutputStream(
-                new BufferedOutputStream(
-                    socket.getOutputStream(),
-                    TcpProtocol.BUFFER_SIZE
-                )
-            );
-
+            in = new DataInputStream(new BufferedInputStream(
+                    socket.getInputStream(), TcpProtocol.BUFFER_SIZE));
+            out = new DataOutputStream(new BufferedOutputStream(
+                    socket.getOutputStream(), TcpProtocol.BUFFER_SIZE));
         } catch (IOException ex) {
-            System.out.println(
-                "Could not open streams: " + ex.getMessage()
-            );
+            System.out.println("Could not open streams: " + ex.getMessage());
             return;
         }
 
         clients.add(this);
-
         if (listener != null) {
             listener.onClientConnected(this);
         }
-
         start();
     }
 
@@ -148,17 +123,10 @@ public class ClientHandler extends Thread {
 
     @Override
     public void run() {
-
-        System.out.println(
-            "Client connected: " + socket.getRemoteSocketAddress()
-        );
-
+        System.out.println("Client connected: " + socket.getRemoteSocketAddress());
         try {
-
             while (!socket.isClosed()) {
-
                 TcpProtocol.FrameHeader header;
-
                 try {
                     header = TcpProtocol.readHeader(in);
                 } catch (EOFException eof) {
@@ -166,164 +134,149 @@ public class ClientHandler extends Thread {
                 }
 
                 switch (header.getType()) {
-
                     case TcpProtocol.TYPE_JSON_REQUEST:
-
                         if (header.getPayloadLength() > 0) {
-                            TcpProtocol.drainExact(
-                                in,
-                                header.getPayloadLength()
-                            );
+                            TcpProtocol.drainExact(in, header.getPayloadLength());
                         }
-
-                        String response = handle(
-                            header.getMetadataJson()
-                        );
-
-                        sendJsonResponse(response);
-
+                        sendJsonResponse(handle(header.getMetadataJson()));
+                        updateRegistration();
                         if (listener != null) {
                             listener.onClientUserChanged(this);
                         }
-
                         break;
 
                     case TcpProtocol.TYPE_FILE_UPLOAD:
-
                         handleFileUpload(header);
                         break;
 
                     case TcpProtocol.TYPE_FILE_DOWNLOAD:
-
                         if (header.getPayloadLength() > 0) {
-                            TcpProtocol.drainExact(
-                                in,
-                                header.getPayloadLength()
-                            );
+                            TcpProtocol.drainExact(in, header.getPayloadLength());
                         }
-
                         handleFileDownload(header);
                         break;
 
                     default:
-
                         if (header.getPayloadLength() > 0) {
-                            TcpProtocol.drainExact(
-                                in,
-                                header.getPayloadLength()
-                            );
+                            TcpProtocol.drainExact(in, header.getPayloadLength());
                         }
-
-                        sendJsonResponse(
-                            JsonResponseHandler.error(
-                                "Unsupported message type."
-                            )
-                        );
-
+                        sendJsonResponse(JsonResponseHandler.error(
+                                "Unsupported message type."));
                         break;
                 }
             }
-
         } catch (IOException ex) {
-
-            System.out.println(
-                "Client connection error: " + ex.getMessage()
-            );
-
+            System.out.println("Client connection error: " + ex.getMessage());
         } finally {
-
+            unregisterUser();
             clients.remove(this);
-
             if (listener != null) {
                 listener.onClientDisconnected(this);
             }
+            System.out.println("Client disconnected: " + socket.getRemoteSocketAddress());
+            disconnect();
+        }
+    }
 
-            System.out.println(
-                "Client disconnected: " +
-                socket.getRemoteSocketAddress()
-            );
+    private void updateRegistration() {
+        Integer newUserId = router.getSessionUserId();
+        if (newUserId != null && newUserId <= 0) {
+            newUserId = null;
+        }
+        if (newUserId != null && newUserId.equals(registeredUserId)) {
+            return;
+        }
 
-            try {
-                socket.close();
-            } catch (IOException ignored) {
+        unregisterUser();
+        if (newUserId != null) {
+            registeredUserId = newUserId;
+            USER_CLIENTS.computeIfAbsent(
+                    newUserId, id -> ConcurrentHashMap.newKeySet()).add(this);
+        }
+    }
+
+    private void unregisterUser() {
+        Integer oldUserId = registeredUserId;
+        if (oldUserId == null) {
+            return;
+        }
+        registeredUserId = null;
+
+        Set<ClientHandler> connections = USER_CLIENTS.get(oldUserId);
+        if (connections != null) {
+            connections.remove(this);
+            if (connections.isEmpty()) {
+                USER_CLIENTS.remove(oldUserId, connections);
             }
         }
     }
 
-    private void handleFileUpload(
-            TcpProtocol.FrameHeader header) throws IOException {
+    public static void sendEventToUser(int userId, String event) {
+        Set<ClientHandler> connections = USER_CLIENTS.get(userId);
+        if (connections == null) {
+            return;
+        }
+        for (ClientHandler client : connections) {
+            try {
+                client.sendJsonResponse(event);
+            } catch (IOException ex) {
+                client.disconnect();
+            }
+        }
+    }
 
-        FileStorageService.UploadOutcome outcome =
-            storageService.handleUpload(
+    private void handleFileUpload(TcpProtocol.FrameHeader header) throws IOException {
+        FileStorageService.UploadOutcome outcome = storageService.handleUpload(
                 router.getSessionUserId(),
                 header.getMetadataJson(),
                 header.getPayloadLength(),
                 in
-            );
-
+        );
         synchronized (writeLock) {
             TcpProtocol.writeFrame(
-                out,
-                TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
-                outcome.toMetadataJson()
-            );
-        }
-    }
-
-    private void handleFileDownload(
-            TcpProtocol.FrameHeader header) throws IOException {
-
-        FileStorageService.DownloadOutcome outcome =
-            storageService.prepareDownload(
-                router.getSessionUserId(),
-                header.getMetadataJson()
-            );
-
-        synchronized (writeLock) {
-
-            if (!outcome.isSuccess() || outcome.isNotModified()) {
-
-                TcpProtocol.writeFrame(
                     out,
                     TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
                     outcome.toMetadataJson()
-                );
+            );
+        }
+    }
 
+    private void handleFileDownload(TcpProtocol.FrameHeader header) throws IOException {
+        FileStorageService.DownloadOutcome outcome = storageService.prepareDownload(
+                router.getSessionUserId(),
+                header.getMetadataJson()
+        );
+        synchronized (writeLock) {
+            if (!outcome.isSuccess() || outcome.isNotModified()) {
+                TcpProtocol.writeFrame(
+                        out,
+                        TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
+                        outcome.toMetadataJson()
+                );
                 return;
             }
 
-            try (
-                InputStream fileIn = new BufferedInputStream(
+            try (InputStream fileIn = new BufferedInputStream(
                     Files.newInputStream(outcome.getFilePath()),
-                    TcpProtocol.BUFFER_SIZE
-                )
-            ) {
-
+                    TcpProtocol.BUFFER_SIZE)) {
                 TcpProtocol.writeFileFrame(
-                    out,
-                    TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
-                    outcome.toMetadataJson(),
-                    fileIn,
-                    outcome.getSize()
+                        out,
+                        TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
+                        outcome.toMetadataJson(),
+                        fileIn,
+                        outcome.getSize()
                 );
             }
         }
     }
 
-    // Route JSON requests
     String handle(String line) {
         return router.route(line);
     }
 
-    // Prevent frames from being interleaved
     void sendJsonResponse(String message) throws IOException {
-
         synchronized (writeLock) {
-            TcpProtocol.writeFrame(
-                out,
-                TcpProtocol.TYPE_JSON_RESPONSE,
-                message
-            );
+            TcpProtocol.writeFrame(out, TcpProtocol.TYPE_JSON_RESPONSE, message);
         }
     }
 

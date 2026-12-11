@@ -93,4 +93,29 @@ public class ChatHandler {
         e.printStackTrace();
         return JsonResponseHandler.error("Server error, please try again");
     }
+    
+    public List<Integer> getPushRecipientIds(
+        int conversationId,
+        int senderId
+) throws SQLException {
+
+    List<Integer> recipients = new java.util.ArrayList<>();
+
+    for (int userId : chatDAO.getParticipantIds(conversationId)) {
+
+        // Sender already receives the normal SEND_MESSAGE response.
+        if (userId == senderId) {
+            continue;
+        }
+
+        // Never expose secret gift conversations to the gift owner.
+        if (chatDAO.isGiftOwner(conversationId, userId)) {
+            continue;
+        }
+
+        recipients.add(userId);
+    }
+
+    return recipients;
+}
 }
