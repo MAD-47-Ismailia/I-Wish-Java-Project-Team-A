@@ -48,9 +48,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
-import javafx.util.Duration;
+import java.util.HashSet;
+import java.util.Set;
 
 public class ChatController implements Initializable {
 
@@ -74,10 +73,7 @@ public class ChatController implements Initializable {
     
     
     private boolean firstLoad = true;
-    private Timeline pollingTimeline;
-    private boolean pollInProgress = false;
-    private int displayedMessageCount = 0;
-
+    private final Set<Integer> displayedMessageIds = new HashSet<>();
     @FXML private ToggleGroup chatTabsGroup;
     @FXML private AnchorPane section;
     @FXML private SidebarController sidebarController;
@@ -165,102 +161,12 @@ public class ChatController implements Initializable {
 
         hideChatArea();   // nothing to show until the data arrives
         loadLists();
-        startPolling();
+        SocketManager.getInstance().setEventListener(this::handleSocketEvent);
     }
 
     
-    private void startPolling() {
-    pollingTimeline = new Timeline(
-        new KeyFrame(Duration.seconds(2), event -> {
-            // Stop polling when this screen is no longer displayed.
-            if (section.getScene() == null) {
-                pollingTimeline.stop();
-                return;
-            }
-
-            pollUpdates();
-        })
-    );
-
-    pollingTimeline.setCycleCount(Timeline.INDEFINITE);
-    pollingTimeline.play();
-}
-
-private void pollUpdates() {
-    if (pollInProgress) {
-        return;
-    }
-
-    pollInProgress = true;
-
-    // Keep the chat reference used when this request started.
-    ConversationSummary chatToRefresh = current;
-
-    async(() -> {
-        PollResult result = new PollResult();
-
-        // Refresh both sidebar lists.
-        result.lists = new Lists();
-        result.lists.friends = ChatMapper.toConversations(
-            request(GET_CONVERSATIONS, data("secret", false))
-        );
-
-        result.lists.secrets = ChatMapper.toConversations(
-            request(GET_CONVERSATIONS, data("secret", true))
-        );
-
-        // Refresh the currently opened conversation.
-        if (chatToRefresh != null) {
-            result.messages = ChatMapper.toMessages(
-                request(
-                    GET_MESSAGES,
-                    data("conversationId", chatToRefresh.getConversationId())
-                )
-            );
-        }
-
-        return result;
-
-    }, result -> {
-        pollInProgress = false;
-
-        friends = result.lists.friends;
-        secrets = result.lists.secrets;
-
-        refreshLists();
-
-        // Don't update a different chat if the user switched conversations.
-        if (chatToRefresh != null && current == chatToRefresh) {
-            appendNewMessages(result.messages, currentGift);
-        }
-
-    }, message -> {
-        pollInProgress = false;
-        System.err.println("Chat polling failed: " + message);
-    });
-}
-    
-    private void appendNewMessages(List<ChatMessage> list, GiftInfo gift) {
-    if (list == null) {
-        return;
-    }
-
-    // If the returned list became shorter, rebuild the conversation.
-    if (list.size() < displayedMessageCount) {
-        renderMessages(list, gift);
-        return;
-    }
-
-    // Append only messages that haven't been displayed yet.
-    for (int i = displayedMessageCount; i < list.size(); i++) {
-        ChatMessage message = list.get(i);
-        messagesArea.getChildren().add(
-            buildMessage(message, gift != null)
-        );
-    }
-
-    displayedMessageCount = list.size();
-}
+  
+   
     // ---------------------------------------------------------- talking to the server
 
     /* What one round trip brings for the sidebar. */
@@ -480,10 +386,10 @@ private void pollUpdates() {
     // ---------------------------------------------------------- open chat
 
     private void openConversation(ConversationSummary c) {
-       current = c;
-       currentGift = null;
-       displayedMessageCount = 0;
-       messagesArea.getChildren().clear();
+        current = c;
+        currentGift = null;
+        displayedMessageIds.clear();
+        messagesArea.getChildren().clear();
         refreshLists();
 
         if (c == null) {
@@ -541,24 +447,35 @@ private void pollUpdates() {
     }
 
     /* gift != null means a secret group: the "hidden from" notice goes first. */
-    private void renderMessages(List<ChatMessage> list, GiftInfo gift) {
-        messagesArea.getChildren().clear();
+   private void renderMessages(List<ChatMessage> list, GiftInfo gift) {
 
-        if (gift != null) {
-            Label notice = new Label("This chat is hidden from "
-                    + gift.getOwnerName() + ", the gift recipient");
-            notice.getStyleClass().add("iwish-hidden-notice");
-            HBox noticeBox = new HBox(notice);
-            noticeBox.setAlignment(Pos.CENTER);
-            messagesArea.getChildren().add(noticeBox);
-        }
+    messagesArea.getChildren().clear();
+    displayedMessageIds.clear();
 
-        for (ChatMessage m : list) {
-            messagesArea.getChildren().add(buildMessage(m, gift != null));
-        }
-        displayedMessageCount = list.size();
-        Platform.runLater(() -> messagesScroll.setVvalue(1.0));
+    if (gift != null) {
+
+        Label notice = new Label("This chat is hidden from "
+                + gift.getOwnerName() + ", the gift recipient");
+
+        notice.getStyleClass().add("iwish-hidden-notice");
+
+        HBox noticeBox = new HBox(notice);
+        noticeBox.setAlignment(Pos.CENTER);
+
+        messagesArea.getChildren().add(noticeBox);
     }
+
+    for (ChatMessage m : list) {
+
+        displayedMessageIds.add(m.getMessageId());
+
+        messagesArea.getChildren().add(
+                buildMessage(m, gift != null)
+        );
+    }
+
+    Platform.runLater(() -> messagesScroll.setVvalue(1.0));
+}
 
     // ---------------------------------------------------------- messages
 
@@ -695,12 +612,14 @@ private void pollUpdates() {
                 saved -> {
                     c.setLastMessage(saved.getContent());
                     c.setLastSentAt(saved.getSentAt());
-                    if (current == c) {
-                       messagesArea.getChildren().add(
-                       buildMessage(saved, c.isSecretGroup()));
+                    if (current == c && displayedMessageIds.add(saved.getMessageId())) {
 
-                       displayedMessageCount++;
-                    }
+                         messagesArea.getChildren().add(
+                          buildMessage(saved, c.isSecretGroup())
+                    );
+
+                             messagesScroll.setVvalue(1.0);
+                        }
                     refreshLists();   // new last message + time in the sidebar
                 },
                 message -> {
@@ -709,4 +628,49 @@ private void pollUpdates() {
                     }
                 });
     }
+    
+    
+    
+    
+    private void handleSocketEvent(String eventJson) {
+
+    final ChatMessage message;
+
+    try {
+        message = ChatMapper.toEventMessage(eventJson);
+
+    } catch (RuntimeException ex) {
+        System.err.println("Invalid chat event: " + ex.getMessage());
+        return;
+    }
+
+    Platform.runLater(() -> handleNewMessage(message));
+}
+
+private void handleNewMessage(ChatMessage message) {
+
+    // Refresh sidebar previews.
+    loadLists();
+
+    if (current == null) {
+        return;
+    }
+
+    // Ignore messages belonging to another conversation.
+    if (current.getConversationId() != message.getConversationId()) {
+        return;
+    }
+
+    // Prevent duplicate messages.
+    if (!displayedMessageIds.add(message.getMessageId())) {
+        return;
+    }
+
+    messagesArea.getChildren().add(
+            buildMessage(message, current.isSecretGroup())
+    );
+
+    messagesScroll.setVvalue(1.0);
+}
+    
 }

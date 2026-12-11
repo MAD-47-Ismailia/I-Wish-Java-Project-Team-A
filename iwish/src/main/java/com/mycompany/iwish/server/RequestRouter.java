@@ -163,10 +163,7 @@ public class RequestRouter {
                         request.getInt("conversationId"));
 
             case "SEND_MESSAGE":
-                return chatHandler.sendMessage(
-                        requireLogin(),
-                        request.getInt("conversationId"),
-                        request.getString("content"));    
+                return sendMessageAndPush(request);
 
             default:
                 return JsonResponseHandler.error("Unknown action: " + request.getAction());
@@ -270,4 +267,49 @@ public class RequestRouter {
                         requireLogin(),
                         request.getInt("wishId")));
     } 
+    
+    
+    private String sendMessageAndPush(Request request) throws SQLException {
+
+    int senderId = requireLogin();
+    int conversationId = request.getInt("conversationId");
+
+    // Save the message and keep the normal response.
+    String response = chatHandler.sendMessage(
+            senderId,
+            conversationId,
+            request.getString("content")
+    );
+
+    JsonObject root = JsonParser.parseString(response).getAsJsonObject();
+
+    if (!root.has("success") || !root.get("success").getAsBoolean()) {
+        return response;
+    }
+
+    if (!root.has("data") || !root.get("data").isJsonObject()) {
+        return response;
+    }
+
+    // Build a separate push event using the saved message.
+    JsonObject event = new JsonObject();
+    event.addProperty("event", "NEW_MESSAGE");
+    event.add("data", root.get("data").deepCopy());
+
+    String eventJson = event.toString();
+
+    // Notify all other participants.
+    for (int recipientId : chatHandler.getPushRecipientIds(
+            conversationId,
+            senderId
+    )) {
+        ClientHandler.sendEventToUser(recipientId, eventJson);
+    }
+
+    return response;
+}
+
+public Integer getSessionUserId() {
+    return sessionUserId;
+}
 }
