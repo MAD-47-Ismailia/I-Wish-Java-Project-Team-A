@@ -13,6 +13,7 @@ import com.mycompany.iwish.database.notifications.GiftRevealHandler;
 import com.mycompany.iwish.database.notifications.NotificationHandler;
 import com.mycompany.iwish.database.wishlist.WishlistHandler;
 import com.mycompany.iwish.database.wishlist.WishlistHandlerImpl;
+import com.mycompany.iwish.storage.FileStorageService;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 
 import java.math.BigDecimal;
@@ -21,7 +22,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.logging.Level;
 
 /**
  * One RequestRouter instance belongs to one client connection (ClientHandler
@@ -31,7 +31,7 @@ import java.util.logging.Level;
 public class RequestRouter {
 
     // Auth
-    private final AuthHandler authHandler = new AuthHandler();
+    private final AuthHandler authHandler;
 
     // Notifications
     private final NotificationHandler notificationHandler = new NotificationHandler();
@@ -43,14 +43,49 @@ public class RequestRouter {
     private final ContributionHandler contributionHandler = new ContributionHandlerImpl();
 
     // Gift This and Gift Reveal
-    private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
+    private final GiftRevealHandler giftRevealHandler;
 
     // Wishlist
-    private final WishlistHandler wishlistHandler = new WishlistHandlerImpl();
+    private final WishlistHandler wishlistHandler;
     private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
     private Integer sessionUserId = null;
+
+    public RequestRouter() {
+        this(FileStorageService.getInstance());
+    }
+
+    public RequestRouter(FileStorageService storageService) {
+        this(
+                new AuthHandler(
+                        new com.mycompany.iwish.database.auth.UserDAO(),
+                        new com.mycompany.iwish.database.Friendship.FriendshipDAO(),
+                        storageService),
+                new WishlistHandlerImpl(
+                        new com.mycompany.iwish.database.wishlist.WishlistDAO(),
+                        new com.mycompany.iwish.database.Friendship.FriendshipDAO(),
+                        storageService),
+                new GiftRevealHandler(
+                        new com.mycompany.iwish.database.notifications.GiftRevealDAO(),
+                        new com.mycompany.iwish.database.notifications.NotificationService(),
+                        storageService)
+        );
+    }
+
+    public RequestRouter(
+            AuthHandler authHandler,
+            WishlistHandler wishlistHandler,
+            GiftRevealHandler giftRevealHandler
+    ) {
+        this.authHandler = authHandler;
+        this.wishlistHandler = wishlistHandler;
+        this.giftRevealHandler = giftRevealHandler;
+    }
+
+    public Integer getSessionUserId() {
+        return sessionUserId;
+    }
 
     // Takes one JSON request line and returns one JSON response line
     public String route(String line) {

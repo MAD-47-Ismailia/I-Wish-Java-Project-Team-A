@@ -8,6 +8,8 @@ package com.mycompany.iwish.database.notifications;
  *
  * @author ghadaabdelrahman
  */
+import com.mycompany.iwish.storage.FileCategory;
+import com.mycompany.iwish.storage.FileStorageService;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 
 import java.math.BigDecimal;
@@ -20,26 +22,39 @@ public class GiftRevealHandler {
 
     private final GiftRevealDAO giftRevealDAO;
     private final NotificationService notificationService;
+    private final FileStorageService storageService;
 
     public GiftRevealHandler() {
-        this(new GiftRevealDAO(), new NotificationService());
+        this(new GiftRevealDAO(), new NotificationService(), FileStorageService.getInstance());
     }
 
     public GiftRevealHandler(GiftRevealDAO giftRevealDAO, NotificationService notificationService) {
+        this(giftRevealDAO, notificationService, FileStorageService.getInstance());
+    }
+
+    public GiftRevealHandler(
+            GiftRevealDAO giftRevealDAO,
+            NotificationService notificationService,
+            FileStorageService storageService
+    ) {
         this.giftRevealDAO = giftRevealDAO;
         this.notificationService = notificationService;
+        this.storageService = storageService;
     }
 
     // Gift This: a contributor sends the gift video and message
     public String giftThis(int userId, int wishId, String message, String videoPath) {
         String msg = message == null ? "" : message.trim();
-        String video = videoPath == null ? "" : videoPath.trim();
+        String video = videoPath == null ? "" : videoPath.trim().replace('\\', '/');
 
         if (msg.isEmpty()) {
             return JsonResponseHandler.error("Please write a message for the gift.");
         }
         if (video.isEmpty()) {
             return JsonResponseHandler.error("Please add a video for the gift.");
+        }
+        if (!storageService.existsInCategory(video, FileCategory.GIFT_VIDEO)) {
+            return JsonResponseHandler.error("Invalid gift video path. Please upload the video first.");
         }
 
         try {

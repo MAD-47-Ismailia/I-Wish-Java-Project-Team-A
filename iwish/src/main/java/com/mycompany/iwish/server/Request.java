@@ -85,6 +85,18 @@ public class Request {
         return data.get(key).getAsString();
     }
 
+    // Read an optional int field from data (null if missing)
+    public Integer getOptionalInt(String key) {
+        if (!data.has(key) || data.get(key).isJsonNull()) {
+            return null;
+        }
+        try {
+            return data.get(key).getAsInt();
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(key + " must be a number.");
+        }
+    }
+
     private void requireField(String key) {
         if (!data.has(key) || data.get(key).isJsonNull()) {
             throw new IllegalArgumentException("Missing field: " + key);

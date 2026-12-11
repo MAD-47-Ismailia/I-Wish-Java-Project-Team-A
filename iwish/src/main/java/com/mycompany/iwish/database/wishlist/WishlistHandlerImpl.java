@@ -6,6 +6,8 @@ package com.mycompany.iwish.database.wishlist;
 
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import com.mycompany.iwish.database.Friendship.FriendshipDAO;
+import com.mycompany.iwish.storage.FileCategory;
+import com.mycompany.iwish.storage.FileStorageService;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -16,10 +18,21 @@ import java.util.List;
 public class WishlistHandlerImpl implements WishlistHandler {
 
     private final WishlistDAO wishlistDAO;
-    private final FriendshipDAO friendshipDAO = new FriendshipDAO();
+    private final FriendshipDAO friendshipDAO;
+    private final FileStorageService storageService;
 
     public WishlistHandlerImpl() {
-        this.wishlistDAO = new WishlistDAO();
+        this(new WishlistDAO(), new FriendshipDAO(), FileStorageService.getInstance());
+    }
+
+    public WishlistHandlerImpl(
+            WishlistDAO wishlistDAO,
+            FriendshipDAO friendshipDAO,
+            FileStorageService storageService
+    ) {
+        this.wishlistDAO = wishlistDAO;
+        this.friendshipDAO = friendshipDAO;
+        this.storageService = storageService;
     }
 
     @Override
@@ -73,12 +86,14 @@ public class WishlistHandlerImpl implements WishlistHandler {
                 return JsonResponseHandler.error("Invalid product price");
             }
 
+            String validatedImagePath = normalizeAndValidateImagePath(imagePath);
+
             int wishId = wishlistDAO.addWish(
                     userId,
                     name.trim(),
                     description,
                     price,
-                    imagePath,
+                    validatedImagePath,
                     productUrl
             );
 
@@ -96,7 +111,9 @@ public class WishlistHandlerImpl implements WishlistHandler {
     @Override
     public String addCatalogWish(int userId, int itemId) {
         try {
-            if (itemId <= 0) return JsonResponseHandler.error("Catalog item not found.");
+            if (itemId <= 0) {
+                return JsonResponseHandler.error("Catalog item not found.");
+            }
             int wishId = wishlistDAO.addCatalogWish(userId, itemId);
             if (wishId <= 0) {
                 return JsonResponseHandler.error("Catalog item is unavailable or already in your wishlist.");
@@ -137,13 +154,15 @@ public class WishlistHandlerImpl implements WishlistHandler {
                 return JsonResponseHandler.error("Invalid product price");
             }
 
+            String validatedImagePath = normalizeAndValidateImagePath(imagePath);
+
             boolean updated = wishlistDAO.updateWish(
                     userId,
                     wishId,
                     name.trim(),
                     description,
                     price,
-                    imagePath,
+                    validatedImagePath,
                     productUrl
             );
 
@@ -208,5 +227,19 @@ public class WishlistHandlerImpl implements WishlistHandler {
             e.printStackTrace();
             return JsonResponseHandler.error("Failed to search wishlist");
         }
+    }
+
+    private String normalizeAndValidateImagePath(String imagePath) {
+        if (imagePath == null || imagePath.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = imagePath.trim();
+        if (trimmed.startsWith("/imgs/") || trimmed.startsWith("imgs/")) {
+            return trimmed;
+        }
+        if (storageService.existsInCategory(trimmed, FileCategory.WISHLIST)) {
+            return trimmed.replace('\\', '/');
+        }
+        throw new IllegalArgumentException("Invalid wishlist image path. Please upload the image first.");
     }
 }
