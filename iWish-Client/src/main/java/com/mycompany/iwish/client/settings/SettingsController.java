@@ -73,6 +73,7 @@ public class SettingsController {
 
         fullName = Session.getFullName();
         email = Session.getEmail();
+        bio = Session.getBio() == null ? "" : Session.getBio();
 
         nameField.setText(fullName);
         bioField.setText(bio);
@@ -191,27 +192,77 @@ public class SettingsController {
         return typeOk && f.length() <= MAX_PHOTO_BYTES;
     }
 
+    
     @FXML
     private void onSaveProfile() {
         String newName = editNameField.getText().trim();
-        if (newName.isEmpty()) {
-            return;   // TODO: show a "name is required" message
-        }
-        fullName = newName;
-        bio = editBioField.getText().trim();
-        if (chosenPhoto != null) {
-            savedPhoto = chosenPhoto;   // TODO (next week): upload to the server/database
-        }
-        // TODO (next week): send name + bio (+ photo) to the server
-        nameField.setText(fullName);
-        bioField.setText(bio);
-        updateAvatar();
+        String newBio = editBioField.getText().trim();
 
-        if (photoErrorLabel.isVisible()) {
-            // Photo was rejected: stay open to show both messages (Figma screen 2)
+        // Validate the name
+        if (newName.isEmpty()) {
+            profileSuccessLabel.setText("Please enter your full name.");
             setShown(profileSuccessLabel, true);
-        } else {
-            setShown(profileOverlay, false);   // everything fine: close the dialog
+            return;
+        }
+
+        if (newName.length() > 100) {
+            profileSuccessLabel.setText("Name is too long (100 characters max).");
+            setShown(profileSuccessLabel, true);
+            return;
+        }
+
+        // Profile photo upload is not implemented yet.
+        if (chosenPhoto != null) {
+            photoErrorLabel.setText(
+                    "Profile photo saving is not available yet. Your current photo is unchanged."
+            );
+            setShown(photoErrorLabel, true);
+            return;
+        }
+
+        try {
+            RequestHandler requestHandler =
+                    SocketManager.getInstance().getRequestHandler();
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("fullName", newName);
+            data.put("bio", newBio);
+
+            String responseJson =
+                    requestHandler.sendRequest("UPDATE_PROFILE", data);
+
+            JsonObject response =
+                    JsonParser.parseString(responseJson).getAsJsonObject();
+
+            if (!response.get("success").getAsBoolean()) {
+                profileSuccessLabel.setText(
+                        response.get("message").getAsString()
+                );
+                setShown(profileSuccessLabel, true);
+                return;
+            }
+            // Update local profile data after server confirmation.
+            fullName = newName;
+            bio = newBio;
+            // Update the Session as well.
+            Session.setFullName(newName);
+            Session.setBio(newBio);
+            
+            nameField.setText(fullName);
+            bioField.setText(bio);
+            updateAvatar();
+
+            profileSuccessLabel.setText("Your profile details were saved.");
+            setShown(profileSuccessLabel, true);
+            setShown(profileOverlay, false);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            profileSuccessLabel.setText(
+                    "Could not reach the server. Please try again."
+            );
+            setShown(profileSuccessLabel, true);
         }
     }
 

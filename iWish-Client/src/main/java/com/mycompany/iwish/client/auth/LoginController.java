@@ -80,11 +80,14 @@ private void onSignIn() {
         // Save the logged-in user's data for the UI. The server keeps its own
         // session on this connection, so no userId is sent on later requests.
         JsonObject userData = response.getAsJsonObject("data");
+        String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
+                ? userData.get("bio").getAsString()
+                : "";
         Session.set(
                 userData.get("userId").getAsInt(),
                 userData.get("fullName").getAsString(),
-                userData.get("email").getAsString());
-
+                userData.get("email").getAsString(),
+                bio  );     
         App.setRoot("home");
 
     } catch (Exception e) {
