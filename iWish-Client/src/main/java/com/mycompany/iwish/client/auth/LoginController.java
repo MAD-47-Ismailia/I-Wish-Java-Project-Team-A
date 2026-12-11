@@ -83,11 +83,19 @@ private void onSignIn() {
         String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
                 ? userData.get("bio").getAsString()
                 : "";
+
+        String profilePicture = userData.has("profilePicture")
+                && !userData.get("profilePicture").isJsonNull()
+                ? userData.get("profilePicture").getAsString()
+                : null;
+
         Session.set(
                 userData.get("userId").getAsInt(),
                 userData.get("fullName").getAsString(),
                 userData.get("email").getAsString(),
-                bio  );     
+                bio,
+                profilePicture
+        );
         App.setRoot("home");
 
     } catch (Exception e) {

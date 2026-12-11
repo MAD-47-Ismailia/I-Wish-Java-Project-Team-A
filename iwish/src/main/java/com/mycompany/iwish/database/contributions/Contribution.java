@@ -1,25 +1,22 @@
 package com.mycompany.iwish.database.contributions;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 public class Contribution {
 
     private int contributionId;
     private int contributorId;
     private int wishId;
-    private double amount;
-    private LocalDateTime contributedAt;
+    private BigDecimal amount;
 
     public Contribution() {
     }
 
-    public Contribution(int contributionId, int contributorId, int wishId,
-            double amount, LocalDateTime contributedAt) {
+    public Contribution(int contributionId, int contributorId, int wishId, BigDecimal amount) {
         this.contributionId = contributionId;
         this.contributorId = contributorId;
         this.wishId = wishId;
         this.amount = amount;
-        this.contributedAt = contributedAt;
     }
 
     public int getContributionId() {
@@ -46,19 +43,12 @@ public class Contribution {
         this.wishId = wishId;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 
-    public LocalDateTime getContributedAt() {
-        return contributedAt;
-    }
-
-    public void setContributedAt(LocalDateTime contributedAt) {
-        this.contributedAt = contributedAt;
-    }
 }

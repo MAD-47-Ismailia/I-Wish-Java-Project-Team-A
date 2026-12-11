@@ -280,21 +280,20 @@
 
         <!-- Action buttons -->
         <HBox spacing="12.0" alignment="CENTER">
+           <Button text="Cancel"
+                   styleClass="iwish-button-secondary"
+                   style="-fx-background-color: #F3F0F7; -fx-text-fill: #3C2F52; -fx-border-color: #D8D1E2; -fx-border-width: 1px;"
+                   maxWidth="Infinity"
+                   HBox.hgrow="ALWAYS"
+                   onAction="#onCloseSignOut" />
 
-            <Button text="Cancel"
-                    styleClass="iwish-button-secondary"
-                    maxWidth="Infinity"
-                    HBox.hgrow="ALWAYS"
-                    onAction="#onCloseSignOut" />
-
-            <Button text="Sign out"
-                    styleClass="iwish-button-primary"
-                    maxWidth="Infinity"
-                    HBox.hgrow="ALWAYS"
-                    onAction="#onConfirmSignOut" />
-
+           <Button text="Sign out"
+                   styleClass="iwish-button-primary"
+                   style="-fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52;"
+                   maxWidth="Infinity"
+                   HBox.hgrow="ALWAYS"
+                   onAction="#onConfirmSignOut" />
         </HBox>
-
     </VBox>
 </StackPane>
 </StackPane>

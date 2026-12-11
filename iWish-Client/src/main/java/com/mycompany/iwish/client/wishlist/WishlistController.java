@@ -2,6 +2,7 @@ package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import com.mycompany.iwish.client.utils.Session;
 import dashboard.SidebarController;
 import java.io.IOException;
 import java.io.File;
@@ -9,6 +10,9 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ResourceBundle;
+import java.util.List;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -19,7 +23,11 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -30,135 +38,156 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 public class WishlistController implements Initializable {
-    @FXML private BorderPane rootPane;
-    @FXML private VBox mainContent;
-    @FXML private SidebarController sidebarController;
-    @FXML 
+
+    @FXML
+    private BorderPane rootPane;
+    @FXML
+    private VBox mainContent;
+    @FXML
+    private SidebarController sidebarController;
+    @FXML
     private Button addWishBtn;
-    @FXML 
+    @FXML
     private Button myWishListBtn;
-    @FXML 
+    @FXML
     private Button friendsWishlists;
-    @FXML 
+    @FXML
     private TextField searchTextField;
-    @FXML 
+    @FXML
     private GridPane gridPane;
-    @FXML 
+    @FXML
     private VBox emptyState;
-    @FXML 
+    @FXML
     private Label emptyTitle;
-    @FXML 
+    @FXML
     private Label emptyDescription;
-    @FXML 
+    @FXML
     private Label countLabel;
-    @FXML 
+    @FXML
+    private ProgressIndicator loadingIndicator;
+    @FXML
     private Label noticeLabel;
-    @FXML 
+    @FXML
     private Button emptyStateActionBtn;
-    @FXML 
+    @FXML
     private Button friendBackBtn;
-    @FXML 
+    @FXML
     private HBox friendBackRow;
-    @FXML 
+    @FXML
     private Label pageTitle;
-    @FXML 
+    @FXML
     private Label pageSubtitle;
 
-    private FriendModel[] friends = WishlistMockData.FRIENDS.toArray(new FriendModel[0]);
-    private WishlistItemModel[] wishlist = WishlistMockData.MY_WISHES.toArray(new WishlistItemModel[0]);
+    private FriendModel[] friends = new FriendModel[0];
+    private WishlistItemModel[] wishlist = new WishlistItemModel[0];
     private boolean isCurrentMyWishlist = true;
     private FriendModel selectedFriend;
     private static String pendingFriendName;
     private static boolean pendingFriendsTab;
+    private final AtomicInteger searchRequest = new AtomicInteger();
+    private final AtomicInteger friendRequest = new AtomicInteger();
+    private final AtomicInteger activeRequests = new AtomicInteger();
 
     public static void openFriend(String friendName) {
-        if (friendName == null || friendName.isBlank()) return;
+        if (friendName == null || friendName.isBlank()) {
+            return;
+        }
         pendingFriendName = friendName.trim();
         dashboard.Navigator.go("wishlist");
     }
+
     public static void openFriendsTab() {
-    pendingFriendsTab = true;
-    dashboard.Navigator.go("wishlist");
+        pendingFriendsTab = true;
+        dashboard.Navigator.go("wishlist");
     }
 
-    @Override public void initialize(URL url, ResourceBundle rb) { 
+    @Override
+    public void initialize(URL url, ResourceBundle rb) {
         sidebarController.setActive("wishlist");
         sidebarController.setNotificationCount(2);
-        Platform.runLater(() -> { 
-            noticeLabel.getParent().setVisible(false); 
-            noticeLabel.getParent().setManaged(false); 
-            refresh(); 
+        Platform.runLater(() -> {
+            noticeLabel.getParent().setVisible(false);
+            noticeLabel.getParent().setManaged(false);
+            refresh();
+            loadMyWishlist();
             if (pendingFriendsTab) {
-               pendingFriendsTab = false;
-               onFriendsWishlists(null);
-        }
-            
+                pendingFriendsTab = false;
+                onFriendsWishlists(null);
+            }
+
             String requestedFriend = pendingFriendName;
             pendingFriendName = null;
             if (requestedFriend != null) {
-                Arrays.stream(friends)
+                loadFriends(() -> Arrays.stream(friends)
                         .filter(friend -> friend.getId().equalsIgnoreCase(requestedFriend)
                                 || friend.name.equalsIgnoreCase(requestedFriend))
-                        .findFirst()
-                        .ifPresent(this::showFriendWishlist);
+                        .findFirst().ifPresent(this::showFriendWishlist));
             }
-        }); 
+        });
     }
 
-    @FXML private void onAddWishBtn(ActionEvent event) {
+    @FXML
+    private void onAddWishBtn(ActionEvent event) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/add_new_wish_popup.fxml"));
             Parent root = loader.load();
-            
-            Stage stage = new Stage(); 
-            stage.initOwner(addWishBtn.getScene().getWindow()); 
-            stage.initModality(Modality.APPLICATION_MODAL); 
+
+            Stage stage = new Stage();
+            stage.initOwner(addWishBtn.getScene().getWindow());
+            stage.initModality(Modality.APPLICATION_MODAL);
             stage.initStyle(StageStyle.UNDECORATED);
-            stage.setScene(new Scene(root)); 
-            stage.setResizable(false); 
+            stage.setScene(new Scene(root));
+            stage.setResizable(false);
             stage.showAndWait();
-            
+
             WishlistItemModel added = loader.<Add_new_wish_popupController>getController().getNewWish();
-            if (added != null) { 
-                WishlistMockData.MY_WISHES.add(0, added);
-                wishlist = WishlistMockData.MY_WISHES.toArray(new WishlistItemModel[0]);
-                noticeLabel.setText(added.title + " was added to My Wishlist."); 
-                noticeLabel.getParent().setVisible(true); 
-                noticeLabel.getParent().setManaged(true); 
-                noticeLabel.setVisible(true); 
-                noticeLabel.setManaged(true); 
-                refresh(); 
+            if (added != null) {
+                track(WishlistApi.addWish(added)).whenComplete((ignored, error) -> Platform.runLater(() -> {
+                    if (error != null) {
+                        showApiError("Could not add your wish.", error);
+                    } else {
+                        refreshAfterMutation(added.title + " was added to My Wishlist.",
+                                "Your wish was added, but your wishlist could not refresh.");
+                    }
+                }));
             }
-        } catch (IOException ex) { 
-            showError("Could not open the add wish form.", ex); 
+        } catch (IOException ex) {
+            showError("Could not open the add wish form.", ex);
         }
     }
 
-    @FXML 
-    private void onMyWishListBtn(ActionEvent event) { 
+    @FXML
+    private void onMyWishListBtn(ActionEvent event) {
+        friendRequest.incrementAndGet();
         selectedFriend = null;
-        isCurrentMyWishlist = true; 
-        searchTextField.setPromptText("Search your wishes..."); 
-        refresh(); 
+        isCurrentMyWishlist = true;
+        searchTextField.clear();
+        searchTextField.setPromptText("Search your wishes...");
+        refresh();
         updateTabSelection();
+        loadMyWishlist();
     }
 
     @FXML
     private void onDashboard() {
         dashboard.Navigator.go("dashboard");
     }
-    
-    @FXML 
-    private void onFriendsWishlists(ActionEvent event) { 
+
+    @FXML
+    private void onFriendsWishlists(ActionEvent event) {
+        friendRequest.incrementAndGet();
         selectedFriend = null;
-        isCurrentMyWishlist = false; 
-        searchTextField.setPromptText("Search friends by name..."); 
-        refresh(); 
+        isCurrentMyWishlist = false;
+        searchTextField.clear();
+        searchTextField.setPromptText("Search friends by name...");
+        refresh();
         updateTabSelection();
+        loadFriends(null);
     }
 
-    @FXML 
+    @FXML
     private void onBackToFriends() {
+        friendRequest.incrementAndGet();
         selectedFriend = null;
         isCurrentMyWishlist = false;
         searchTextField.clear();
@@ -167,17 +196,31 @@ public class WishlistController implements Initializable {
     }
 
     private void showFriendWishlist(FriendModel friend) {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml"));
-            Parent friendPage = loader.load();
-            FriendsWishlistController controller = loader.getController();
-            controller.setData(friend, this);
-            selectedFriend = friend;
-            isCurrentMyWishlist = false;
-            rootPane.setCenter(friendPage);
-        } catch (IOException ex) {
-            showError("Could not open this friend’s wishlist.", ex);
-        }
+        int requestNumber = friendRequest.incrementAndGet();
+        track(WishlistApi.getFriendWishlist(friend)).whenComplete((items, error) -> Platform.runLater(() -> {
+            if (requestNumber != friendRequest.get()) {
+                return;
+            }
+            if (error != null) {
+                showApiError("Could not load this friend’s wishlist.", error);
+                return;
+            }
+            friend.wishes.clear();
+            for (WishlistItemModel item : items) {
+                friend.addWish(item);
+            }
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml"));
+                Parent friendPage = loader.load();
+                FriendsWishlistController controller = loader.getController();
+                controller.setData(friend, this);
+                selectedFriend = friend;
+                isCurrentMyWishlist = false;
+                rootPane.setCenter(friendPage);
+            } catch (IOException ex) {
+                showError("Could not open this friend’s wishlist.", ex);
+            }
+        }));
     }
 
     void showFriendsList() {
@@ -204,65 +247,76 @@ public class WishlistController implements Initializable {
     private void updateTabSelection() {
         myWishListBtn.getStyleClass().remove("iwish-tab-active");
         friendsWishlists.getStyleClass().remove("iwish-tab-active");
-        
-        if (selectedFriend == null && isCurrentMyWishlist) 
+
+        if (selectedFriend == null && isCurrentMyWishlist) {
             myWishListBtn.getStyleClass().add("iwish-tab-active");
-        if (selectedFriend == null && !isCurrentMyWishlist) 
+        }
+        if (selectedFriend == null && !isCurrentMyWishlist) {
             friendsWishlists.getStyleClass().add("iwish-tab-active");
+        }
     }
-    
-    @FXML 
-    private void onSearchKeyPressed(KeyEvent event) { 
-        refresh(); 
+
+    @FXML
+    private void onSearchKeyPressed(KeyEvent event) {
+        searchWishlist();
     }
-    
-    @FXML 
-    private void onSearchTextField(ActionEvent event) { 
-        refresh(); 
+
+    @FXML
+    private void onSearchTextField(ActionEvent event) {
+        searchWishlist();
     }
-    
-    @FXML 
-    private void clearNotice() { 
-        noticeLabel.getParent().setVisible(false); 
-        noticeLabel.getParent().setManaged(false); 
+
+    @FXML
+    private void clearNotice() {
+        noticeLabel.getParent().setVisible(false);
+        noticeLabel.getParent().setManaged(false);
     }
-    
-    @FXML 
-    private void onClearSearch() { 
-        searchTextField.clear(); 
-        refresh(); 
+
+    @FXML
+    private void onClearSearch() {
+        searchTextField.clear();
+        searchWishlist();
     }
-    
-    @FXML 
-    private void onEmptyStateAction() { 
-        if (searchTextField.getText() != null && !searchTextField.getText().isBlank()) 
-            onClearSearch(); 
-        else 
-            onAddWishBtn(null); 
+
+    @FXML
+    private void onEmptyStateAction() {
+        if (searchTextField.getText() != null && !searchTextField.getText().isBlank()) {
+            onClearSearch();
+        } else {
+            onAddWishBtn(null);
+        }
     }
 
     void editWish(WishlistItemModel item) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/add_new_wish_popup.fxml"));
-            Parent root = loader.load(); 
-            Add_new_wish_popupController controller = loader.getController(); 
+            Parent root = loader.load();
+            Add_new_wish_popupController controller = loader.getController();
             controller.setWishToEdit(item);
-            
-            Stage stage = new Stage(); 
-            stage.initOwner(addWishBtn.getScene().getWindow()); 
-            stage.initModality(Modality.APPLICATION_MODAL); 
-            stage.initStyle(StageStyle.UNDECORATED); stage.setScene(new Scene(root)); 
-            stage.setWidth(510); 
-            stage.setHeight(670); 
-            stage.setResizable(false); 
+
+            Stage stage = new Stage();
+            stage.initOwner(addWishBtn.getScene().getWindow());
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.initStyle(StageStyle.UNDECORATED);
+            stage.setScene(new Scene(root));
+            stage.setWidth(510);
+            stage.setHeight(670);
+            stage.setResizable(false);
             stage.showAndWait();
-            
+
             WishlistItemModel edited = controller.getNewWish();
-            if (edited != null) { 
-                refresh(); 
+            if (edited != null) {
+                track(WishlistApi.updateWish(edited)).whenComplete((ignored, error) -> Platform.runLater(() -> {
+                    if (error != null) {
+                        showApiError("Could not save your changes.", error);
+                    } else {
+                        refreshAfterMutation(edited.title + " was updated.",
+                                "Your changes were saved, but your wishlist could not refresh.");
+                    }
+                }));
             }
-        } catch (IOException ex) { 
-            showError("Could not open the edit wish form.", ex); 
+        } catch (IOException ex) {
+            showError("Could not open the edit wish form.", ex);
         }
     }
 
@@ -280,15 +334,14 @@ public class WishlistController implements Initializable {
             ConfirmRemoveWishController controller = loader.getController();
             controller.setItem(item, () -> {
                 stage.close();
-                noticeLabel.setText(item.title + " was removed from your wishlist."); 
-                noticeLabel.setVisible(true); 
-                noticeLabel.setManaged(true); 
-                noticeLabel.getParent().setVisible(true); 
-                noticeLabel.getParent().setManaged(true); 
-                refresh(); 
-                
-                
-                
+                track(WishlistApi.deleteWish(item)).whenComplete((ignored, error) -> Platform.runLater(() -> {
+                    if (error != null) {
+                        showApiError("Could not remove this wish.", error);
+                    } else {
+                        refreshAfterMutation(item.title + " was removed from your wishlist.",
+                                "Your wish was removed, but your wishlist could not refresh.");
+                    }
+                }));
             });
             controller.setStage(stage);
             stage.showAndWait();
@@ -296,34 +349,58 @@ public class WishlistController implements Initializable {
             showError("Could not open the remove wish confirmation.", ex);
         }
     }
-    
+
     void contributeToWish(WishlistItemModel item, FriendModel friend, Runnable onUpdated) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/contribute_wish.fxml"));
             Parent root = loader.load();
             Stage stage = createModal(root, 440, 512);
             ContributeWishController controller = loader.getController();
-            controller.setData(item, friend, amount -> {
-                if (item.addContribution(amount)) {
-                    if (onUpdated != null) onUpdated.run();
-                    showNotice(String.format(java.util.Locale.US, "EGP %.2f was added to %s’s gift.", amount, friend.name));
-                }
-            });
+            controller.setData(item, friend, amount
+                    -> ContributionApi.add(item.getBackendWishId(), amount).thenApply(result -> {
+                        Platform.runLater(() -> {
+                            if (result.total != null) {
+                                item.setTotalContributions(result.total.doubleValue());
+                            }
+                            item.setHasContributions(true);
+                            if (onUpdated != null) {
+                                onUpdated.run();
+                            }
+                            if (result.refreshError == null) {
+                                showNotice(String.format(java.util.Locale.US,
+                                        "EGP %s was added to %s’s gift.", amount.toPlainString(), friend.name));
+                            } else {
+                                showNotice("Your contribution was saved. Refresh the wishlist to see the updated total.");
+                            }
+                        });
+                        return result;
+                    }));
             stage.showAndWait();
         } catch (IOException ex) {
             showError("Could not open the contribution form.", ex);
         }
     }
 
-    void deliverWish(WishlistItemModel item, FriendModel friend) {
-        if (!item.isFullyFunded()) return;
+    void deliverWish(WishlistItemModel item, FriendModel friend, Runnable onDelivered) {
+        if (!item.isFullyFunded()) {
+            return;
+        }
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/deliver_gift.fxml"));
             Parent root = loader.load();
             Stage stage = createModal(root, 620, 586);
             DeliverGiftController controller = loader.getController();
-            controller.setData(item, friend, (File video, String message) ->
-                    showNotice("Your gift video for " + friend.name + " is ready to send."));
+            controller.setData(item, friend, (String message, File videoFile)
+                    -> GiftApi.deliverWithVideoFile(item.getBackendWishId(), message, videoFile).thenApply(deliveryId -> {
+                        Platform.runLater(() -> {
+                            item.setDeliveryId(deliveryId > 0 ? deliveryId : null).setDelivered(true);
+                            if (onDelivered != null) {
+                                onDelivered.run();
+                            }
+                            showNotice("Your gift for " + friend.name + " was delivered.");
+                        });
+                        return deliveryId;
+                    }));
             stage.showAndWait();
         } catch (IOException ex) {
             showError("Could not open the gift delivery form.", ex);
@@ -353,163 +430,171 @@ public class WishlistController implements Initializable {
     }
 
     private void refresh() {
-        if (gridPane == null) 
+        if (gridPane == null) {
             return;
-        
-        gridPane.getChildren().clear(); 
+        }
+
+        gridPane.getChildren().clear();
         String query = searchTextField.getText() == null ? "" : searchTextField.getText().trim().toLowerCase();
-        
+
         int shown;
         if (selectedFriend != null) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
-            for (WishlistItemModel item : selectedFriend.wishes)
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) 
+            for (WishlistItemModel item : selectedFriend.wishes) {
+                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
                     matches.add(item);
-            
+                }
+            }
+
             shown = matches.size();
             loadFriendWishItems(matches.toArray(new WishlistItemModel[0]));
-            
+
             pageTitle.setText(selectedFriend.name + "’s Wishlist");
             pageSubtitle.setText("A few things " + selectedFriend.name + " would love.");
-            
-            friendBackBtn.setVisible(true); 
+
+            friendBackBtn.setVisible(true);
             friendBackBtn.setManaged(true);
-            
-            friendBackRow.setVisible(true); 
+
+            friendBackRow.setVisible(true);
             friendBackRow.setManaged(true);
-            
-            myWishListBtn.setVisible(false); 
+
+            myWishListBtn.setVisible(false);
             myWishListBtn.setManaged(false);
-            
-            friendsWishlists.setVisible(false); 
+
+            friendsWishlists.setVisible(false);
             friendsWishlists.setManaged(false);
-            
-            addWishBtn.setVisible(false); 
+
+            addWishBtn.setVisible(false);
             addWishBtn.setManaged(false);
-            
+
             searchTextField.setPromptText("Search " + selectedFriend.name + "’s wishes...");
             emptyTitle.setText("No wishes found");
             emptyDescription.setText(query.isEmpty() ? selectedFriend.name + " hasn’t added any wishes yet." : "Try another name to find a wish.");
-        } else if (isCurrentMyWishlist) { 
-            ArrayList<WishlistItemModel> matches = new ArrayList<>(); 
-            for (WishlistItemModel item : wishlist) 
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query)))
-                    matches.add(item); 
+        } else if (isCurrentMyWishlist) {
+            ArrayList<WishlistItemModel> matches = new ArrayList<>();
+            for (WishlistItemModel item : wishlist) {
+                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
+                    matches.add(item);
+                }
+            }
 
             // Keep delivered gifts at the front while preserving the order of all other wishes.
             matches.sort((first, second) -> Boolean.compare(second.isDelivered(), first.isDelivered()));
-            
-            shown = matches.size(); 
-            loadMyWishlistItems(matches.toArray(new WishlistItemModel[0])); 
-            
+
+            shown = matches.size();
+            loadMyWishlistItems(matches.toArray(new WishlistItemModel[0]));
+
             pageTitle.setText("Wishlist");
             pageSubtitle.setText("Keep your wishes close, and help make your friends' wishes come true.");
-            
-            friendBackBtn.setVisible(false); 
+
+            friendBackBtn.setVisible(false);
             friendBackBtn.setManaged(false);
-            
-            friendBackRow.setVisible(false); 
+
+            friendBackRow.setVisible(false);
             friendBackRow.setManaged(false);
-            
-            myWishListBtn.setVisible(true); 
+
+            myWishListBtn.setVisible(true);
             myWishListBtn.setManaged(true);
-            
-            friendsWishlists.setVisible(true); 
+
+            friendsWishlists.setVisible(true);
             friendsWishlists.setManaged(true);
-            
-            addWishBtn.setVisible(true); 
+
+            addWishBtn.setVisible(true);
             addWishBtn.setManaged(true);
-            
-            emptyTitle.setText(query.isEmpty() ? "Your wishlist is waiting" : "No wishes found just yet"); 
-            emptyDescription.setText(query.isEmpty() ? "Add a wish to start collecting the little things you love." : "We couldn’t find anything named “" + searchTextField.getText().trim() + "”. Try another name or explore all items."); 
-            
-            searchTextField.setVisible(true); 
-            searchTextField.setManaged(true); 
-        } else { 
-            ArrayList<FriendModel> matches = new ArrayList<>(); 
-            for (FriendModel friend : friends) 
-                if (friend.name.toLowerCase().contains(query)) 
+
+            emptyTitle.setText(query.isEmpty() ? "Your wishlist is waiting" : "No wishes found just yet");
+            emptyDescription.setText(query.isEmpty() ? "Add a wish to start collecting the little things you love." : "We couldn’t find anything named “" + searchTextField.getText().trim() + "”. Try another name or explore all items.");
+
+            searchTextField.setVisible(true);
+            searchTextField.setManaged(true);
+        } else {
+            ArrayList<FriendModel> matches = new ArrayList<>();
+            for (FriendModel friend : friends) {
+                if (friend.name.toLowerCase().contains(query)) {
                     matches.add(friend);
-            
-            shown=matches.size();
+                }
+            }
+
+            shown = matches.size();
             loadMyFriendsWishlists(matches.toArray(new FriendModel[0]));
             pageTitle.setText("Wishlist");
             pageSubtitle.setText("Keep your wishes close, and help make your friends' wishes come true.");
-            
-            friendBackBtn.setVisible(false); 
+
+            friendBackBtn.setVisible(false);
             friendBackBtn.setManaged(false);
-            
-            friendBackRow.setVisible(false); 
+
+            friendBackRow.setVisible(false);
             friendBackRow.setManaged(false);
-            
-            myWishListBtn.setVisible(true); 
+
+            myWishListBtn.setVisible(true);
             myWishListBtn.setManaged(true);
-            
-            friendsWishlists.setVisible(true); 
+
+            friendsWishlists.setVisible(true);
             friendsWishlists.setManaged(true);
-            
-            addWishBtn.setVisible(false); 
+
+            addWishBtn.setVisible(false);
             addWishBtn.setManaged(false);
-            
+
             emptyTitle.setText("No friends found");
             emptyDescription.setText("Try another name to find a friend’s wishlist.");
         }
-        
-        emptyState.setVisible(shown == 0); 
-        emptyState.setManaged(shown == 0); 
+
+        emptyState.setVisible(shown == 0);
+        emptyState.setManaged(shown == 0);
         updateTabSelection();
         countLabel.setText(selectedFriend != null ? shown + (shown == 1 ? " wish" : " wishes") : isCurrentMyWishlist ? shown + (shown == 1 ? " wish" : " wishes") + " · Scroll to see all" : shown + " friends");
-        
+
         boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && Arrays.stream(wishlist).noneMatch(item -> true);
-        searchTextField.setVisible(!firstWish); 
-        searchTextField.setManaged(!firstWish); 
-        countLabel.setVisible(!firstWish); 
-        countLabel.setManaged(!firstWish); 
-        
+        searchTextField.setVisible(!firstWish);
+        searchTextField.setManaged(!firstWish);
+        countLabel.setVisible(!firstWish);
+        countLabel.setManaged(!firstWish);
+
         boolean showAddButton = selectedFriend == null && isCurrentMyWishlist && !firstWish;
         addWishBtn.setVisible(showAddButton);
         addWishBtn.setManaged(showAddButton);
-        
-        if (emptyStateActionBtn != null) { 
-            emptyStateActionBtn.setText(firstWish ? "Add your first wish" : "Clear search"); 
-            emptyStateActionBtn.getStyleClass().removeAll("iwish-button-primary", "iwish-button-secondary"); 
-            emptyStateActionBtn.getStyleClass().add(firstWish ? "iwish-button-primary" : "iwish-button-secondary"); 
+
+        if (emptyStateActionBtn != null) {
+            emptyStateActionBtn.setText(firstWish ? "Add your first wish" : "Clear search");
+            emptyStateActionBtn.getStyleClass().removeAll("iwish-button-primary", "iwish-button-secondary");
+            emptyStateActionBtn.getStyleClass().add(firstWish ? "iwish-button-primary" : "iwish-button-secondary");
             boolean showEmptyAction = firstWish || !query.isEmpty();
             emptyStateActionBtn.setVisible(showEmptyAction);
             emptyStateActionBtn.setManaged(showEmptyAction);
         }
-        
-        Label emptyIcon = (Label) emptyState.getChildren().get(0); 
-        emptyIcon.setVisible(!firstWish); 
-        emptyIcon.setManaged(!firstWish); 
-        
+
+        Label emptyIcon = (Label) emptyState.getChildren().get(0);
+        emptyIcon.setVisible(!firstWish);
+        emptyIcon.setManaged(!firstWish);
+
         emptyState.getStyleClass().remove("iwish-empty-panel");
-        
-        if (firstWish) 
+
+        if (firstWish) {
             emptyState.getStyleClass().add("iwish-empty-panel");
+        }
     }
-    
-    private void loadMyWishlistItems(WishlistItemModel[] items) { 
+
+    private void loadMyWishlistItems(WishlistItemModel[] items) {
         loadWishlistItems(items, true);
     }
 
     private void loadWishlistItems(WishlistItemModel[] items, boolean editable) {
-        for (int i=0;i<items.length;i++)
-            try { 
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/wishlist_item.fxml")); 
-                VBox card = loader.load(); 
-                
-                Wishlist_itemController controller = loader.getController(); 
-                controller.setItem(items[i]); 
-                controller.setParent(editable ? this : null); 
-                controller.setEditable(editable);
+        for (int i = 0; i < items.length; i++)
+            try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/wishlist_item.fxml"));
+            VBox card = loader.load();
 
-                GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-                GridPane.setFillWidth(card, true);
-                gridPane.add(card, i % 3, i / 3);
-            } catch(IOException ex) { 
-                showError("Could not display a wishlist item.",ex); 
-            } 
+            Wishlist_itemController controller = loader.getController();
+            controller.setItem(items[i]);
+            controller.setParent(editable ? this : null);
+            controller.setEditable(editable);
+
+            GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
+            GridPane.setFillWidth(card, true);
+            gridPane.add(card, i % 3, i / 3);
+        } catch (IOException ex) {
+            showError("Could not display a wishlist item.", ex);
+        }
     }
 
     private void loadFriendWishItems(WishlistItemModel[] items) {
@@ -527,38 +612,154 @@ public class WishlistController implements Initializable {
             }
         }
     }
-    
-    private void loadMyFriendsWishlists(FriendModel[] items) { 
-        for (int i=0;i<items.length;i++) 
-            try { 
-                FXMLLoader loader=new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlists_item.fxml")); 
-                HBox card=loader.load(); 
-                
-                Friends_wishlists_itemController controller = loader.getController();
-                controller.setItem(items[i]); 
-                controller.setOnOpen(this::showFriendWishlist);
 
-                GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-                GridPane.setFillWidth(card, true);
-                GridPane.setColumnSpan(card, 3);
-                gridPane.add(card, 0, i);
-            } catch(IOException ex) { 
-                showError("Could not display a friend’s wishlist.",ex); 
-            } 
-    }
-    
-    private void showError(String message, Exception ex) { 
-        System.getLogger(getClass().getName()).log(System.Logger.Level.ERROR,message,ex); 
-        new Alert(Alert.AlertType.ERROR,message).show(); 
-    }
-    
-    public void setWishlistItems(java.util.List<WishlistItemModel> items) { 
-        wishlist = items == null ? new WishlistItemModel[0] : items.toArray(new WishlistItemModel[0]); 
-        refresh(); 
+    private void loadMyFriendsWishlists(FriendModel[] items) {
+        for (int i = 0; i < items.length; i++) 
+            try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlists_item.fxml"));
+            HBox card = loader.load();
+
+            Friends_wishlists_itemController controller = loader.getController();
+            controller.setItem(items[i]);
+            controller.setOnOpen(this::showFriendWishlist);
+
+            GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
+            GridPane.setFillWidth(card, true);
+            GridPane.setColumnSpan(card, 3);
+            gridPane.add(card, 0, i);
+        } catch (IOException ex) {
+            showError("Could not display a friend’s wishlist.", ex);
+        }
     }
 
-    public void setFriends(java.util.List<FriendModel> items) { 
-        friends = items == null ? new FriendModel[0] : items.toArray(new FriendModel[0]); 
-        refresh(); 
+    private void showError(String message, Exception ex) {
+        System.getLogger(getClass().getName()).log(System.Logger.Level.ERROR, message, ex);
+        showStyledError("Wishlist", message, "Please try again.");
+    }
+
+    public void setWishlistItems(java.util.List<WishlistItemModel> items) {
+        wishlist = items == null ? new WishlistItemModel[0] : items.toArray(new WishlistItemModel[0]);
+        refresh();
+    }
+
+    public void setFriends(java.util.List<FriendModel> items) {
+        friends = items == null ? new FriendModel[0] : items.toArray(new FriendModel[0]);
+        refresh();
+    }
+
+    private void loadMyWishlist() {
+        if (!Session.isLoggedIn()) {
+            return;
+        }
+        track(WishlistApi.getMyWishlist()).whenComplete((items, error) -> Platform.runLater(() -> {
+            if (error != null) {
+                showApiError("Could not load your wishlist.", error);
+                return;
+            }
+            wishlist = items.toArray(new WishlistItemModel[0]);
+            refresh();
+        }));
+    }
+
+    private void loadFriends(Runnable afterLoad) {
+        track(WishlistApi.getFriends()).whenComplete((items, error) -> Platform.runLater(() -> {
+            if (error != null) {
+                showApiError("Could not load your accepted friends.", error);
+                return;
+            }
+            friends = items.toArray(new FriendModel[0]);
+            refresh();
+            if (afterLoad != null) {
+                afterLoad.run();
+            }
+        }));
+    }
+
+    private void searchWishlist() {
+        if (selectedFriend != null || !isCurrentMyWishlist) {
+            refresh();
+            return;
+        }
+        String keyword = searchTextField.getText() == null ? "" : searchTextField.getText().trim();
+        int requestNumber = searchRequest.incrementAndGet();
+        java.util.concurrent.CompletableFuture<List<WishlistItemModel>> request = keyword.isEmpty()
+                ? WishlistApi.getMyWishlist() : WishlistApi.searchMyWishlist(keyword);
+        track(request).whenComplete((items, error) -> Platform.runLater(() -> {
+            if (requestNumber != searchRequest.get()) {
+                return;
+            }
+            if (error != null) {
+                showApiError("Could not search your wishlist.", error);
+                return;
+            }
+            wishlist = items.toArray(new WishlistItemModel[0]);
+            refresh();
+        }));
+    }
+
+    private void showApiError(String heading, Throwable error) {
+        Throwable cause = error;
+        while ((cause instanceof CompletionException) && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        System.getLogger(getClass().getName()).log(System.Logger.Level.ERROR,
+                "Wishlist request failed: " + heading, cause);
+        String detail;
+        if (cause instanceof WishlistApiException) {
+            detail = ((WishlistApiException) cause).getUserMessage();
+        } else if (cause instanceof IOException) {
+            detail = "Please check that the server is running and try again.";
+        } else {
+            detail = "An unexpected problem occurred. Please try again.";
+        }
+        showStyledError("Wishlist request", heading, detail);
+    }
+
+    private void refreshAfterMutation(String successMessage, String refreshFailureMessage) {
+        track(WishlistApi.getMyWishlist()).whenComplete((items, error) -> Platform.runLater(() -> {
+            if (error != null) {
+                showApiError(refreshFailureMessage, error);
+                return;
+            }
+            wishlist = items.toArray(new WishlistItemModel[0]);
+            refresh();
+            showNotice(successMessage);
+        }));
+    }
+
+    private <T> java.util.concurrent.CompletableFuture<T> track(
+            java.util.concurrent.CompletableFuture<T> request) {
+        activeRequests.incrementAndGet();
+        updateLoadingIndicator();
+        return request.whenComplete((result, error) -> Platform.runLater(() -> {
+            activeRequests.decrementAndGet();
+            updateLoadingIndicator();
+        }));
+    }
+
+    private void updateLoadingIndicator() {
+        if (loadingIndicator == null) {
+            return;
+        }
+        boolean loading = activeRequests.get() > 0;
+        loadingIndicator.setVisible(loading);
+        loadingIndicator.setManaged(loading);
+    }
+
+    private void showStyledError(String title, String header, String content) {
+        Alert alert = new Alert(AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(header);
+        alert.setContentText(content);
+        alert.getButtonTypes().setAll(new ButtonType("Got it", ButtonBar.ButtonData.OK_DONE));
+        alert.getDialogPane().getStyleClass().add("iwish-dialog");
+        java.net.URL stylesheet = getClass().getResource("/css/style.css");
+        if (stylesheet != null) {
+            alert.getDialogPane().getStylesheets().add(stylesheet.toExternalForm());
+        }
+        if (rootPane != null && rootPane.getScene() != null) {
+            alert.initOwner(rootPane.getScene().getWindow());
+        }
+        alert.show();
     }
 }

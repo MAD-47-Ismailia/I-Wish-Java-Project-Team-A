@@ -127,6 +127,17 @@ public class FriendshipDAO {
         }
     }
 
+    public String getUserProfilePicture(int userId) throws SQLException {
+        String sql = "SELECT profile_picture FROM Users WHERE user_id = ?";
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
     public int countWishes(int userId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM Wishes WHERE user_id = ?";
         try (Connection c = DatabaseConnection.getConnection();

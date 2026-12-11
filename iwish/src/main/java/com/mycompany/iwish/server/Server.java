@@ -1,6 +1,7 @@
 
 package com.mycompany.iwish.server;
 
+import com.mycompany.iwish.storage.FileStorageService;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -30,7 +31,9 @@ public class Server {
         if (serverSocket != null && !serverSocket.isClosed()) {
             throw new IllegalStateException("Server is already running");
         }
-        
+
+        FileStorageService.getInstance().ensureDirectories();
+
         ServerSocket listening = new ServerSocket(port);
         serverSocket = listening;
 

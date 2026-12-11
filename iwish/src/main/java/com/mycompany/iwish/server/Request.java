@@ -32,9 +32,14 @@ public class Request {
             throw new IllegalArgumentException("Missing action.");
         }
 
-        JsonObject data = (root.has("data") && root.get("data").isJsonObject())
-                ? root.getAsJsonObject("data")
-                : new JsonObject();
+        JsonObject data;
+        if (!root.has("data") || root.get("data").isJsonNull()) {
+            data = new JsonObject();
+        } else if (root.get("data").isJsonObject()) {
+            data = root.getAsJsonObject("data");
+        } else {
+            throw new IllegalArgumentException("Request data must be a JSON object.");
+        }
 
         return new Request(action, data);
     }
@@ -53,6 +58,19 @@ public class Request {
         }
     }
 
+    public double getDouble(String key) {
+        requireField(key);
+        try {
+            double value = data.get(key).getAsDouble();
+            if (!Double.isFinite(value)) {
+                throw new NumberFormatException();
+            }
+            return value;
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(key + " must be a number.");
+        }
+    }
+
     // Read a required string field from data
     public String getString(String key) {
         requireField(key);
@@ -65,6 +83,18 @@ public class Request {
             return null;
         }
         return data.get(key).getAsString();
+    }
+
+    // Read an optional int field from data (null if missing)
+    public Integer getOptionalInt(String key) {
+        if (!data.has(key) || data.get(key).isJsonNull()) {
+            return null;
+        }
+        try {
+            return data.get(key).getAsInt();
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(key + " must be a number.");
+        }
     }
 
     private void requireField(String key) {

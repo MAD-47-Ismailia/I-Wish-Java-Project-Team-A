@@ -9,9 +9,8 @@ package com.mycompany.iwish.database.wishlist;
  * @author engmg
  */
 public interface WishlistHandler {
-    String getMyWishlist(int userId);
 
-//    String getFriends(int userId);
+    String getMyWishlist(int userId);
 
     String getFriendWishlist(int userId, int friendId);
 
@@ -23,6 +22,8 @@ public interface WishlistHandler {
             String imagePath,
             String productUrl
     );
+
+    String addCatalogWish(int userId, int itemId);
 
     String updateWish(
             int userId,

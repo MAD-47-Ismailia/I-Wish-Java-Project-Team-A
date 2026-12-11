@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.ImageView?>
@@ -37,6 +38,7 @@
          </VBox.margin>
       </Label>
       <Button mnemonicParsing="false" onAction="#onBrowseCatalog" styleClass="iwish-button-outline" text="Browse thoughtful finds" />
+      <Button fx:id="clearCatalogSelectionBtn" managed="false" mnemonicParsing="false" onAction="#onUseCustomItem" styleClass="iwish-button-outline" text="Use these details as a custom wish" visible="false" />
       <StackPane fx:id="productImgArea" onMouseClicked="#onProductImgAreaMouseClicked" prefHeight="124.0" prefWidth="449.0" styleClass="iwish-text-area">
          <VBox.margin>
             <Insets top="12.0" />
@@ -100,6 +102,7 @@
          </VBox.margin>
          <children>
             <Button fx:id="cancelBtn" mnemonicParsing="false" onAction="#onCancelBtn" styleClass="iwish-button-secondary" text="Cancel" />
+            <ProgressIndicator fx:id="uploadProgress" managed="false" maxHeight="18.0" maxWidth="18.0" visible="false" />
             <Button fx:id="addToWishlistBtn" mnemonicParsing="false" onAction="#onaddToWishlistBtn" styleClass="iwish-button-primary" text="Add to wishlist" />
          </children>
       </HBox>
