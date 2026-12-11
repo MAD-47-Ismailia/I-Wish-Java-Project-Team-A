@@ -4,7 +4,6 @@ import com.mycompany.iwish.client.App;
 import java.io.IOException;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -22,7 +21,6 @@ public class LoginController {
     @FXML private PasswordField passwordField;
     @FXML private TextField visiblePasswordField;
     @FXML private Button togglePasswordButton;
-    @FXML private CheckBox rememberMeCheck;
     @FXML private Label errorLabel;
     @FXML private Button signInButton;
 
@@ -82,11 +80,14 @@ private void onSignIn() {
         // Save the logged-in user's data for the UI. The server keeps its own
         // session on this connection, so no userId is sent on later requests.
         JsonObject userData = response.getAsJsonObject("data");
+        String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
+                ? userData.get("bio").getAsString()
+                : "";
         Session.set(
                 userData.get("userId").getAsInt(),
                 userData.get("fullName").getAsString(),
-                userData.get("email").getAsString());
-
+                userData.get("email").getAsString(),
+                bio  );     
         App.setRoot("home");
 
     } catch (Exception e) {

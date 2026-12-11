@@ -156,6 +156,82 @@ public class AuthHandler {
             return false;   // stored hash is not a valid BCrypt hash
         }
     }
+    
+    // Update profile (Settings screen)
+
+    public String updateProfile(int userId, String fullName, String bio) {
+        String name = fullName == null ? "" : fullName.trim();
+        String userBio = bio == null ? "" : bio.trim();
+
+        if (name.isEmpty()) {
+            return JsonResponseHandler.error("Please enter your full name.");
+        }
+
+        if (name.length() > 100) {
+            return JsonResponseHandler.error("Name is too long (100 characters max).");
+        }
+
+        try {
+            User user = userDAO.findById(userId);
+
+            if (user == null) {
+                return serverError();
+            }
+
+            // Keep the current profile picture unchanged.
+            userDAO.updateProfile(
+                    userId,
+                    name,
+                    userBio,
+                    user.getProfilePicture()
+            );
+
+            User updatedUser = userDAO.findById(userId);
+
+            if (updatedUser == null) {
+                return serverError();
+            }
+
+            return JsonResponseHandler.success(
+                    "Profile updated successfully.",
+                    userToMap(updatedUser)
+            );
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
+    }
+
+        // change password (Settings screen)
+
+    public String changePassword(int userId, String currentPassword, String newPassword) {
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            return JsonResponseHandler.error("Please enter your current password.");
+        }
+        if (!isValidPassword(newPassword)) {
+            return JsonResponseHandler.error("New password must be 8 to 72 characters.");
+        }
+
+        try {
+            User user = userDAO.findById(userId);
+            if (user == null) {
+                return serverError();
+            }
+            if (!passwordMatches(currentPassword, user.getPasswordHash())) {
+                return JsonResponseHandler.error("Your current password isn't correct.");
+            }
+
+            String newHash = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+            userDAO.updatePasswordHash(userId, newHash);
+
+            return JsonResponseHandler.success("Password updated.", null);
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return serverError();
+        }
+    }
 
     private String emailTaken() {
         return JsonResponseHandler.error("An account with this email already exists.");

@@ -192,8 +192,7 @@
             </HBox>
         </VBox>
     </StackPane>
-
-    <!-- ============ PASSWORD DIALOG (screen 4) ============ -->
+    <!-- PASSWORD DIALOG -->
     <StackPane fx:id="passwordOverlay" visible="false" managed="false"
                style="-fx-background-color: rgba(60, 47, 82, 0.35);">
         <VBox styleClass="iwish-dialog" spacing="10.0" maxWidth="560.0" maxHeight="-Infinity">
@@ -206,6 +205,7 @@
                 <Button text="✕" onAction="#onClosePassword"
                         style="-fx-background-color: transparent; -fx-cursor: hand;" />
             </HBox>
+
             <Label text="A little peace of mind for your account." styleClass="iwish-body"
                    style="-fx-text-fill: -iwish-text-secondary;" />
 
@@ -236,4 +236,65 @@
             </HBox>
         </VBox>
     </StackPane>
+
+
+<!--  SIGN OUT DIALOG  -->
+<StackPane fx:id="signOutOverlay"
+           visible="false"
+           managed="false"
+           style="-fx-background-color: rgba(60, 47, 82, 0.35);">
+
+    <VBox styleClass="iwish-dialog"
+          spacing="20.0"
+          maxWidth="420.0"
+          maxHeight="-Infinity">
+
+        <!-- Icon and message -->
+        <VBox alignment="CENTER" spacing="12.0">
+
+            <StackPane minWidth="64.0"
+                      minHeight="64.0"
+                      prefWidth="64.0"
+                      prefHeight="64.0"
+                      maxWidth="64.0"
+                      maxHeight="64.0"
+                      style="-fx-background-color: -iwish-background-secondary;
+                             -fx-background-radius: 50%;">
+
+               <Label text="♡"
+                      style="-fx-font-size: 34px;
+                             -fx-text-fill: -iwish-primary;" />
+
+           </StackPane>
+
+            <Label text="Heading out?"
+                   styleClass="iwish-h2" />
+
+            <Label text="Your wishes will be right here when you come back."
+                   styleClass="iwish-body"
+                   wrapText="true"
+                   textAlignment="CENTER"
+                   style="-fx-text-fill: -iwish-text-secondary;" />
+
+        </VBox>
+
+        <!-- Action buttons -->
+        <HBox spacing="12.0" alignment="CENTER">
+
+            <Button text="Cancel"
+                    styleClass="iwish-button-secondary"
+                    maxWidth="Infinity"
+                    HBox.hgrow="ALWAYS"
+                    onAction="#onCloseSignOut" />
+
+            <Button text="Sign out"
+                    styleClass="iwish-button-primary"
+                    maxWidth="Infinity"
+                    HBox.hgrow="ALWAYS"
+                    onAction="#onConfirmSignOut" />
+
+        </HBox>
+
+    </VBox>
+</StackPane>
 </StackPane>

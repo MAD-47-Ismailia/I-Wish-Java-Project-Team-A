@@ -5,10 +5,15 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mycompany.iwish.database.Friendship.FriendHandler;
 import com.mycompany.iwish.database.auth.AuthHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandler;
+import com.mycompany.iwish.database.catalog.CatalogHandlerImpl;
 import com.mycompany.iwish.database.contributions.ContributionHandler;
 import com.mycompany.iwish.database.contributions.ContributionHandlerImpl;
 import com.mycompany.iwish.database.notifications.GiftRevealHandler;
 import com.mycompany.iwish.database.notifications.NotificationHandler;
+import com.mycompany.iwish.database.wishlist.WishlistHandler;
+import com.mycompany.iwish.database.wishlist.WishlistHandlerImpl;
+import com.mycompany.iwish.storage.FileStorageService;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import com.mycompany.iwish.database.DashboardService.DashboardHandler;
 import java.math.BigDecimal;
@@ -20,13 +25,13 @@ import java.util.Map;
 
 /**
  * One RequestRouter instance belongs to one client connection (ClientHandler
- * creates its own). sessionUserId holds the logged-in user for that
- * connection, set by LOGIN/REGISTER and never taken from the request JSON.
+ * creates its own). sessionUserId holds the logged-in user for that connection,
+ * set by LOGIN/REGISTER and never taken from the request JSON.
  */
 public class RequestRouter {
 
     // Auth
-    private final AuthHandler authHandler = new AuthHandler();
+    private final AuthHandler authHandler;
 
     // Notifications
     private final NotificationHandler notificationHandler = new NotificationHandler();
@@ -41,7 +46,11 @@ public class RequestRouter {
     private final ContributionHandler contributionHandler = new ContributionHandlerImpl();
 
     // Gift This and Gift Reveal
-    private final GiftRevealHandler giftRevealHandler = new GiftRevealHandler();
+    private final GiftRevealHandler giftRevealHandler;
+
+    // Wishlist
+    private final WishlistHandler wishlistHandler;
+    private final CatalogHandler catalogHandler = new CatalogHandlerImpl();
 
     // The logged-in user for this connection. Null until LOGIN/REGISTER succeeds.
 //    private Integer sessionUserId = null;
@@ -53,20 +62,50 @@ public class RequestRouter {
         return sessionUserId;
     }
 
+    public RequestRouter() {
+        this(FileStorageService.getInstance());
+    }
+
+    public RequestRouter(FileStorageService storageService) {
+        this(
+                new AuthHandler(new com.mycompany.iwish.database.auth.UserDAO()),
+                new WishlistHandlerImpl(
+                        new com.mycompany.iwish.database.wishlist.WishlistDAO(),
+                        new com.mycompany.iwish.database.Friendship.FriendshipDAO(),
+                        storageService),
+                new GiftRevealHandler(
+                        new com.mycompany.iwish.database.notifications.GiftRevealDAO(),
+                        new com.mycompany.iwish.database.notifications.NotificationService(),
+                        storageService)
+        );
+    }
+
+    public RequestRouter(
+            AuthHandler authHandler,
+            WishlistHandler wishlistHandler,
+            GiftRevealHandler giftRevealHandler
+    ) {
+        this.authHandler = authHandler;
+        this.wishlistHandler = wishlistHandler;
+        this.giftRevealHandler = giftRevealHandler;
+    }
+
+    public Integer getSessionUserId() {
+        return sessionUserId;
+    }
+
     // Takes one JSON request line and returns one JSON response line
     public String route(String line) {
         try {
             Request request = Request.parse(line);
             return dispatch(request);
-
         } catch (JsonParseException e) {
             return JsonResponseHandler.error("Invalid request format.");
-
         } catch (IllegalArgumentException | IllegalStateException e) {
             return JsonResponseHandler.error(e.getMessage());
-
         } catch (SQLException e) {
-            e.printStackTrace();
+            return JsonResponseHandler.error("Something went wrong. Please try again.");
+        } catch (RuntimeException e) {
             return JsonResponseHandler.error("Something went wrong. Please try again.");
         }
     }
@@ -84,8 +123,19 @@ public class RequestRouter {
             case "LOGOUT":
                 sessionUserId = null;
                 return JsonResponseHandler.success("Logged out.", null);
-
-            // ---------- Notifications ----------
+                
+            case "CHANGE_PASSWORD":
+                return authHandler.changePassword(
+                        requireLogin(),
+                        request.getString("currentPassword"),
+                        request.getString("newPassword"));
+  
+            case "UPDATE_PROFILE":
+                return authHandler.updateProfile(
+                        requireLogin(),
+                        request.getString("fullName"),
+                        request.getOptionalString("bio"));
+            //  Notifications 
             case "GET_NOTIFICATIONS":
                 return notificationHandler.getNotifications(requireLogin());
 
@@ -131,6 +181,51 @@ public class RequestRouter {
                         requireLogin(),
                         request.getInt("friendId"));
 
+            // ---------- Wishlist ----------
+            case "GET_MY_WISHLIST":
+                return wishlistHandler.getMyWishlist(requireLogin());
+
+            case "GET_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.getAllCatalogItems();
+
+            case "GET_CATALOG_ITEM":
+                requireLogin();
+                return catalogHandler.getCatalogItemById(request.getInt("itemId"));
+
+            case "SEARCH_CATALOG_ITEMS":
+                requireLogin();
+                return catalogHandler.searchCatalog(request.getString("keyword"));
+
+            case "ADD_CATALOG_WISH":
+                return wishlistHandler.addCatalogWish(requireLogin(), request.getInt("itemId"));
+
+            case "GET_FRIENDS":
+                return friendHandler.getFriendsPage(requireLogin());
+
+            case "GET_FRIEND_WISHLIST":
+                return wishlistHandler.getFriendWishlist(
+                        requireLogin(), request.getInt("friendId"));
+
+            case "SEARCH_MY_WISHLIST":
+                return wishlistHandler.searchMyWishlist(
+                        requireLogin(), request.getString("keyword"));
+
+            case "ADD_WISH":
+                return wishlistHandler.addWish(requireLogin(),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "UPDATE_WISH":
+                return wishlistHandler.updateWish(requireLogin(), request.getInt("wishId"),
+                        request.getString("name"), request.getOptionalString("description"),
+                        request.getDouble("price"), request.getOptionalString("imagePath"),
+                        request.getOptionalString("productUrl"));
+
+            case "DELETE_WISH":
+                return wishlistHandler.deleteWish(requireLogin(), request.getInt("wishId"));
+
             // ---------- Contributions ----------
             case "ADD_CONTRIBUTION":
                 return addContribution(request);
@@ -143,6 +238,10 @@ public class RequestRouter {
 
             case "GET_CONTRIBUTIONS_BY_WISH":
                 return getContributionsByWish(request);
+
+            case "GET_TOTAL_CONTRIBUTIONS":
+                return JsonResponseHandler.success("Contribution total loaded.",
+                        contributionHandler.getTotalContributions(requireLogin(), request.getInt("wishId")));
 
             case "GET_MY_CONTRIBUTIONS":
                 return JsonResponseHandler.success(
@@ -168,7 +267,6 @@ public class RequestRouter {
     }
 
     // ---------- Auth helpers ----------
-
     private String register(Request request) {
         String fullName = request.getString("fullName");
         String email = request.getString("email");
@@ -223,7 +321,6 @@ public class RequestRouter {
     }
 
     // ---------- Contribution helpers ----------
-
     private String addContribution(Request request) throws SQLException {
         int contributionId = contributionHandler.addContribution(
                 requireLogin(),

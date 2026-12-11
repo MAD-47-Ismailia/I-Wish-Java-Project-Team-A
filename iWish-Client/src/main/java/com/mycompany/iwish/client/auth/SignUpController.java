@@ -76,10 +76,16 @@ private void onCreateAccount() {
         }
 
         JsonObject userData = response.getAsJsonObject("data");
+        String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
+                ? userData.get("bio").getAsString() : null;
+        String profilePicture = userData.has("profilePicture") && !userData.get("profilePicture").isJsonNull()
+                ? userData.get("profilePicture").getAsString() : null;
         Session.set(
                 userData.get("userId").getAsInt(),
                 userData.get("fullName").getAsString(),
-                userData.get("email").getAsString());
+                userData.get("email").getAsString(),
+                bio,
+                profilePicture);
 
         App.setRoot("home");
 
