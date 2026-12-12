@@ -318,7 +318,7 @@ public class NotificationsController {
                 GiftRevealController.open(n.wishId,
                         "/com/mycompany/iwish/client/notifications/Notifications.fxml");
             } else if (UI_GIFT_FUNDED.equals(n.type)) {
-                WishlistController.openFriendsTab();
+                WishlistController.openFriendWish(n.wishId);
             } else if (UI_FRIEND_REQUEST.equals(n.type)) {
                 App.setRootResource(FRIENDS_FXML);
             } else {
@@ -332,7 +332,7 @@ public class NotificationsController {
         }
     }
 
-    // ---------- FXML handlers ----------
+    //  FXML handlers 
     @FXML
     private void onMarkAllRead() {
         items.forEach(n -> n.read = true);
