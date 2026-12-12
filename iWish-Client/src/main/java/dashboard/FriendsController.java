@@ -29,6 +29,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javafx.scene.Scene;
+import javafx.scene.paint.Color;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.stage.Window;
 
 public class FriendsController {
 
@@ -399,13 +405,59 @@ public class FriendsController {
                 "iwish-card", "iwish-shadow-subtle", "friends-card");
     }
 
-    private static void showAlert(Alert.AlertType type, String title, String message) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
+//    private static void showAlert(Alert.AlertType type, String title, String message) {
+//        Alert alert = new Alert(type);
+//        alert.setTitle(title);
+//        alert.setHeaderText(null);
+//        alert.setContentText(message);
+//        alert.showAndWait();
+//    }
+      private static void showAlert(Alert.AlertType type, String title, String message) {
+            boolean success = type == Alert.AlertType.INFORMATION;
+
+            Stage stage = new Stage(StageStyle.TRANSPARENT);
+            stage.initModality(Modality.APPLICATION_MODAL);
+            Window.getWindows().stream()
+                    .filter(Window::isFocused)
+                    .findFirst()
+                    .ifPresent(stage::initOwner);
+
+            Label icon = new Label(success ? "✓" : "!");
+            icon.setMinSize(52, 52);
+            icon.setAlignment(Pos.CENTER);
+            icon.setStyle("-fx-background-color: #FFEEF0; -fx-background-radius: 999px; "
+                    + "-fx-text-fill: #FF8F9C; -fx-font-size: 22px; -fx-font-weight: bold;");
+
+            Label heading = new Label(title);
+            heading.setStyle("-fx-font-family: 'DM Serif Display', 'Georgia', serif; "
+                    + "-fx-font-size: 22px; -fx-text-fill: #3C2F52;");
+
+            Label body = new Label(message);
+            body.setWrapText(true);
+            body.setStyle("-fx-font-size: 12px; -fx-text-fill: #7E6F96; -fx-text-alignment: center;");
+
+            Button ok = new Button("Got it");
+            ok.setDefaultButton(true);
+            ok.setCancelButton(true);
+            ok.setStyle("-fx-background-color: #FF8F9C; -fx-background-radius: 999px; -fx-text-fill: white; "
+                    + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 10 36 10 36; -fx-cursor: hand;");
+            ok.setOnAction(e -> stage.close());
+
+            VBox card = new VBox(12, icon, heading, body, ok);
+            card.setAlignment(Pos.CENTER);
+            card.setPrefWidth(340);
+            card.setStyle("-fx-background-color: #FFFDFA; -fx-background-radius: 24px; "
+                    + "-fx-border-color: #F0E9FB; -fx-border-radius: 24px; -fx-padding: 28; "
+                    + "-fx-effect: dropshadow(gaussian, rgba(60,47,82,0.25), 24, 0, 0, 6);");
+
+            StackPane root = new StackPane(card);
+            root.setPadding(new Insets(30));
+            root.setStyle("-fx-background-color: transparent;");
+
+            Scene scene = new Scene(root, Color.TRANSPARENT);
+            stage.setScene(scene);
+            stage.showAndWait();
+}
 
     private static String initialsOf(String fullName) {
         if (fullName == null || fullName.isBlank()) return "?";
