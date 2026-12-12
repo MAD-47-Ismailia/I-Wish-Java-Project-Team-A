@@ -407,7 +407,7 @@ public class ChatController implements Initializable {
         preview.setWrapText(true);
         preview.setMinHeight(Region.USE_PREF_SIZE);
         preview.setPrefHeight(32);
-        preview.setMaxHeight(32);       
+        preview.setMaxHeight(32);
 
         VBox texts = new VBox(3, name, preview);
         texts.setMinWidth(0);
@@ -430,7 +430,7 @@ public class ChatController implements Initializable {
         return item;
     }
 
-    
+
     private String formatChatTime(LocalDateTime dateTime) {
     LocalDateTime now = LocalDateTime.now();
 
@@ -448,8 +448,8 @@ public class ChatController implements Initializable {
 
     return dateTime.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 }
-    
-    
+
+
     private void addMessageWithDate(ChatMessage m, boolean isSecretGift) {
     LocalDate messageDate = m.getSentAt().toLocalDate();
 
@@ -467,7 +467,7 @@ public class ChatController implements Initializable {
 
     messagesArea.getChildren().add(buildMessage(m, isSecretGift));
 }
-    
+
     private String formatMessageDate(LocalDate date) {
     LocalDate today = LocalDate.now();
 
@@ -481,8 +481,8 @@ public class ChatController implements Initializable {
 
     return date.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy"));
 }
-    
-    
+
+
     // ---------------------------------------------------------- show / hide areas
 
     private void show(Node n, boolean visible) {
@@ -721,9 +721,9 @@ public class ChatController implements Initializable {
         return s.toUpperCase();
     }
 
-    
+
     //-------------------------- pics
-    
+
     private ImageView addPicture(StackPane holder, String path, double size, double radius) {
     if (path == null || path.trim().isEmpty()) {
         return null;
@@ -774,8 +774,8 @@ public class ChatController implements Initializable {
     double s = Math.min(w, h);
     view.setViewport(new Rectangle2D((w - s) / 2, (h - s) / 2, s, s));
 }
-    
-    
+
+
     // ---------------------------------------------------------- sending
 
     private void sendMessage() {
