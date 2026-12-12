@@ -458,3 +458,11 @@
     -fx-hbar-policy: never;
     -fx-vbar-policy: as-needed;
 }
+
+.iwish-date-separator {
+    -fx-background-color: #F0EAF5;
+    -fx-background-radius: 12;
+    -fx-text-fill: #7E6F96;
+    -fx-font-size: 11px;
+    -fx-padding: 6px 14px;
+}

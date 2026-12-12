@@ -51,6 +51,8 @@ import javafx.scene.shape.StrokeLineJoin;
 import java.util.HashSet;
 import java.util.Set;
 import com.mycompany.iwish.client.utils.MediaLoader;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import javafx.geometry.Rectangle2D;
@@ -71,6 +73,7 @@ public class ChatController implements Initializable {
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
     private static boolean openSecretGiftsOnNextLoad;
     private static Integer pendingSecretWishId;
+    private LocalDate lastDisplayedMessageDate;
 
     // One background thread: requests go out one at a time, in order
     // (RequestHandler waits for each reply before the next one).
@@ -399,7 +402,7 @@ public class ChatController implements Initializable {
         } else {
             avatar = buildAvatar(initials(c.getOtherFullName()), c.getOtherProfilePicture(), false);
             previewText = c.getLastMessage() == null ? "" : c.getLastMessage();
-            timeText = c.getLastSentAt() == null ? "" : c.getLastSentAt().format(TIME);
+            timeText = c.getLastSentAt() == null ? "" : formatChatTime(c.getLastSentAt());
         }
 
         Label name = new Label(c.getDisplayName());
@@ -408,6 +411,9 @@ public class ChatController implements Initializable {
         Label preview = new Label(previewText);
         preview.getStyleClass().add("iwish-body-small");
         preview.setWrapText(true);
+        preview.setMinHeight(Region.USE_PREF_SIZE);
+        preview.setPrefHeight(32);
+        preview.setMaxHeight(32);       
 
         VBox texts = new VBox(3, name, preview);
         texts.setMinWidth(0);
@@ -430,6 +436,59 @@ public class ChatController implements Initializable {
         return item;
     }
 
+    
+    private String formatChatTime(LocalDateTime dateTime) {
+    LocalDateTime now = LocalDateTime.now();
+
+    if (dateTime.toLocalDate().equals(now.toLocalDate())) {
+        return dateTime.format(TIME);
+    }
+
+    if (dateTime.toLocalDate().equals(now.toLocalDate().minusDays(1))) {
+        return "Yesterday";
+    }
+
+    if (dateTime.isAfter(now.minusDays(7))) {
+        return dateTime.format(DateTimeFormatter.ofPattern("EEEE"));
+    }
+
+    return dateTime.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+}
+    
+    
+    private void addMessageWithDate(ChatMessage m, boolean isSecretGift) {
+    LocalDate messageDate = m.getSentAt().toLocalDate();
+
+    if (!messageDate.equals(lastDisplayedMessageDate)) {
+        Label dateLabel = new Label(formatMessageDate(messageDate));
+        dateLabel.getStyleClass().add("iwish-date-separator");
+
+        HBox dateContainer = new HBox(dateLabel);
+        dateContainer.setAlignment(Pos.CENTER);
+
+        messagesArea.getChildren().add(dateContainer);
+
+        lastDisplayedMessageDate = messageDate;
+    }
+
+    messagesArea.getChildren().add(buildMessage(m, isSecretGift));
+}
+    
+    private String formatMessageDate(LocalDate date) {
+    LocalDate today = LocalDate.now();
+
+    if (date.equals(today)) {
+        return "Today";
+    }
+
+    if (date.equals(today.minusDays(1))) {
+        return "Yesterday";
+    }
+
+    return date.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy"));
+}
+    
+    
     // ---------------------------------------------------------- show / hide areas
 
     private void show(Node n, boolean visible) {
@@ -531,7 +590,7 @@ public class ChatController implements Initializable {
 
     messagesArea.getChildren().clear();
     displayedMessageIds.clear();
-
+        lastDisplayedMessageDate = null;
     if (gift != null) {
 
         Label notice = new Label("Secret chat for contributors to "
@@ -546,12 +605,8 @@ public class ChatController implements Initializable {
     }
 
     for (ChatMessage m : list) {
-
         displayedMessageIds.add(m.getMessageId());
-
-        messagesArea.getChildren().add(
-                buildMessage(m, gift != null)
-        );
+        addMessageWithDate(m, gift != null);
     }
 
     Platform.runLater(() -> messagesScroll.setVvalue(1.0));
@@ -750,9 +805,7 @@ public class ChatController implements Initializable {
                     c.setLastSentAt(saved.getSentAt());
                     if (current == c && displayedMessageIds.add(saved.getMessageId())) {
 
-                         messagesArea.getChildren().add(
-                          buildMessage(saved, c.isSecretGroup())
-                    );
+                         addMessageWithDate(saved, c.isSecretGroup());
 
                              messagesScroll.setVvalue(1.0);
                         }
@@ -802,9 +855,7 @@ private void handleNewMessage(ChatMessage message) {
         return;
     }
 
-    messagesArea.getChildren().add(
-            buildMessage(message, current.isSecretGroup())
-    );
+   addMessageWithDate(message, current.isSecretGroup());
 
     messagesScroll.setVvalue(1.0);
 }
