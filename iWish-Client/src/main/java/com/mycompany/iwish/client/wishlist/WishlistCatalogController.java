@@ -25,7 +25,6 @@ import javafx.util.Duration;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 /**
  * FXML Controller class
  *
@@ -47,7 +46,7 @@ public class WishlistCatalogController implements Initializable {
     @FXML private ProgressIndicator loadingIndicator;
     @FXML private Label errorLabel;
     
-    private Stage pickerStage;
+    private WishlistDialogSupport.ModalDialog pickerDialog;
     private WishlistItemModel selectedItem;
     private final AtomicInteger requestNumber = new AtomicInteger();
     private PauseTransition searchDelay;
@@ -59,8 +58,8 @@ public class WishlistCatalogController implements Initializable {
         load(WishlistApi.getCatalogItems());
     }    
 
-    public void setPickerStage(Stage pickerStage) {
-        this.pickerStage = pickerStage;
+    public void setPickerDialog(WishlistDialogSupport.ModalDialog pickerDialog) {
+        this.pickerDialog = pickerDialog;
     }
 
     public WishlistItemModel getSelectedItem() {
@@ -76,7 +75,7 @@ public class WishlistCatalogController implements Initializable {
 
     @FXML 
     private void onBack() {
-        pickerStage.close();
+        pickerDialog.close();
     }
 
     @FXML
@@ -154,7 +153,7 @@ public class WishlistCatalogController implements Initializable {
 
     private void select(WishlistItemModel item) {
         selectedItem = item;
-        pickerStage.close();
+        pickerDialog.close();
     }
 }
 

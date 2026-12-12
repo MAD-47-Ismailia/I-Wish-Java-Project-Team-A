@@ -11,6 +11,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -33,6 +34,7 @@ import javafx.util.Duration;
 public class GiftRevealController {
 
     private static final String DEFAULT_RETURN_ROUTE = "/com/mycompany/iwish/client/notifications/Notifications.fxml";
+    private static final System.Logger LOG = System.getLogger(GiftRevealController.class.getName());
     private static int pendingWishId;
     private static String pendingReturnRoute;
     private static String pendingVideoPath;
@@ -80,7 +82,10 @@ public class GiftRevealController {
     private MediaPlayer mediaPlayer;
     private Path activeCachedVideoPath;
     private String currentServerVideoPath;
+    private String currentLocalVideoPath;
+    private String currentPlaybackRequestId;
     private boolean disposed;
+    private boolean playbackFailureHandled;
     private double lastNonZeroVolume = 0.8;
 
     public static void open(int wishId, String returnRoute) {
@@ -237,10 +242,17 @@ public class GiftRevealController {
             return;
         }
         String trimmed = videoPath.trim();
+        String requestId = UUID.randomUUID().toString();
+        currentPlaybackRequestId = requestId;
         currentServerVideoPath = trimmed;
+        LOG.log(System.Logger.Level.INFO,
+                "Gift video playback requested: requestId={0}, serverPath={1}, serverRelative={2}, "
+                + "otherPlaybackActive={3}", requestId, trimmed,
+                ClientCacheManager.isServerRelativePath(trimmed),
+                ClientCacheManager.getInstance().hasActiveMedia() || mediaPlayer != null);
 
         if (!ClientCacheManager.isServerRelativePath(trimmed)) {
-            loadVideo(trimmed, null);
+            loadVideo(trimmed, null, requestId);
             return;
         }
 
@@ -248,8 +260,9 @@ public class GiftRevealController {
         mediaPlaceholderLabel.setVisible(true);
         mediaPlaceholderLabel.setManaged(true);
 
-        FileTransferService.getOrDownloadFile(trimmed).whenComplete((cachedFile, error) -> Platform.runLater(() -> {
-            if (disposed) {
+        FileTransferService.getOrDownloadFileForPlayback(trimmed, requestId).whenComplete((cachedFile, error) -> Platform.runLater(() -> {
+            if (disposed || !requestId.equals(currentPlaybackRequestId)) {
+                if (cachedFile != null) ClientCacheManager.getInstance().releaseActiveMedia(cachedFile);
                 return;
             }
             if (error != null || cachedFile == null) {
@@ -261,12 +274,25 @@ public class GiftRevealController {
                 showMediaError(message);
                 return;
             }
-            loadVideo(cachedFile.toAbsolutePath().toString(), cachedFile);
+            try {
+                LOG.log(System.Logger.Level.INFO,
+                        "Gift video verified for playback: requestId={0}, serverPath={1}, cachePath={2}, "
+                        + "bytes={3}, sha256={4}", requestId, trimmed, cachedFile,
+                        java.nio.file.Files.size(cachedFile), ClientCacheManager.sha256(cachedFile));
+            } catch (java.io.IOException ex) {
+                ClientCacheManager.getInstance().releaseActiveMedia(cachedFile);
+                showMediaError("Could not verify the downloaded gift video.");
+                LOG.log(System.Logger.Level.WARNING,
+                        "Playback integrity recheck failed: requestId=" + requestId, ex);
+                return;
+            }
+            loadVideo(cachedFile.toAbsolutePath().toString(), cachedFile, requestId);
         }));
     }
 
-    private void loadVideo(String localOrUriPath, Path cachedFile) {
-        if (disposed) {
+    private void loadVideo(String localOrUriPath, Path cachedFile, String requestId) {
+        if (disposed || !requestId.equals(currentPlaybackRequestId)) {
+            if (cachedFile != null) ClientCacheManager.getInstance().releaseActiveMedia(cachedFile);
             return;
         }
         if (localOrUriPath == null || localOrUriPath.trim().isEmpty()) {
@@ -274,27 +300,57 @@ public class GiftRevealController {
             return;
         }
         disposeMedia();
+        playbackFailureHandled = false;
+        currentLocalVideoPath = localOrUriPath;
         try {
             if (cachedFile != null) {
-                ClientCacheManager.getInstance().acquireActiveMedia(cachedFile);
                 activeCachedVideoPath = cachedFile;
             }
             String uri = toMediaUri(localOrUriPath.trim());
-            media = new Media(uri);
-            media.errorProperty().addListener((observable, previous, error) -> {
+            long initializationStarted = System.nanoTime();
+            LOG.log(System.Logger.Level.INFO,
+                    "Initializing gift video media: requestId={0}, serverPath={1}, localPath={2}, "
+                    + "extension={3}, mediaUri={4}",
+                    requestId, currentServerVideoPath, currentLocalVideoPath,
+                    new File(localOrUriPath).getName(), uri);
+            Media requestedMedia = new Media(uri);
+            media = requestedMedia;
+            requestedMedia.errorProperty().addListener((observable, previous, error) -> {
                 if (error != null) {
-                    Platform.runLater(() -> handleMediaPlaybackFailure(error.getMessage()));
+                    Platform.runLater(() -> {
+                        if (disposed || media != requestedMedia || !requestId.equals(currentPlaybackRequestId)) {
+                            return;
+                        }
+                        handleMediaPlaybackFailure(error);
+                    });
                 }
             });
-            mediaPlayer = new MediaPlayer(media);
-            mediaView.setMediaPlayer(mediaPlayer);
+            MediaPlayer requestedPlayer = new MediaPlayer(requestedMedia);
+            mediaPlayer = requestedPlayer;
+            int playerId = System.identityHashCode(requestedPlayer);
+            LOG.log(System.Logger.Level.INFO,
+                    "Gift video MediaPlayer created: requestId={0}, playerId={1}, initMs={2}",
+                    requestId, playerId, (System.nanoTime() - initializationStarted) / 1_000_000L);
+            requestedPlayer.statusProperty().addListener((observable, previous, status) -> {
+                if (disposed || mediaPlayer != requestedPlayer
+                        || !requestId.equals(currentPlaybackRequestId)) return;
+                    LOG.log(System.Logger.Level.INFO,
+                            "Gift video player status: requestId={0}, playerId={1}, serverPath={2}, "
+                            + "previous={3}, current={4}",
+                            requestId, playerId, currentServerVideoPath, previous, status);
+            });
+            mediaView.setMediaPlayer(requestedPlayer);
             mediaView.setPreserveRatio(true);
-            mediaPlayer.setVolume(volumeSlider.getValue() / 100.0);
-            mediaPlayer.setOnReady(() -> {
-                if (disposed || mediaPlayer == null) {
+            requestedPlayer.setVolume(volumeSlider.getValue() / 100.0);
+            requestedPlayer.setOnReady(() -> {
+                if (disposed || mediaPlayer != requestedPlayer || !requestId.equals(currentPlaybackRequestId)
+                        || requestedPlayer.getStatus() != MediaPlayer.Status.READY) {
                     return;
                 }
-                Duration duration = mediaPlayer.getTotalDuration();
+                LOG.log(System.Logger.Level.INFO,
+                        "Gift video player ready: requestId={0}, playerId={1}, serverPath={2}, localPath={3}",
+                        requestId, playerId, currentServerVideoPath, localOrUriPath);
+                Duration duration = requestedPlayer.getTotalDuration();
                 double seconds = duration == null || duration.isUnknown() ? 0 : duration.toSeconds();
                 timelineSlider.setMin(0);
                 timelineSlider.setMax(Math.max(0.1, seconds));
@@ -304,33 +360,58 @@ public class GiftRevealController {
                 mediaErrorLabel.setVisible(false);
                 mediaErrorLabel.setManaged(false);
                 playPauseButton.setDisable(false);
-                mediaPlayer.currentTimeProperty().addListener((observable, oldTime, newTime) -> {
+                requestedPlayer.currentTimeProperty().addListener((observable, oldTime, newTime) -> {
                     currentTimeLabel.setText(formatTime(newTime.toSeconds()));
                     if (!timelineSlider.isValueChanging()) {
                         timelineSlider.setValue(newTime.toSeconds());
                     }
                 });
-                mediaPlayer.setOnEndOfMedia(() -> {
+                requestedPlayer.setOnEndOfMedia(() -> {
+                    if (disposed || mediaPlayer != requestedPlayer
+                            || !requestId.equals(currentPlaybackRequestId)) return;
                     playPauseButton.setText("▶");
                     timelineSlider.setValue(0);
                 });
-                mediaPlayer.play();
+                requestedPlayer.play();
+                LOG.log(System.Logger.Level.INFO,
+                        "Gift video playback started: requestId={0}, playerId={1}", requestId, playerId);
                 playPauseButton.setText("❚❚");
             });
-            mediaPlayer.setOnError(() -> {
-                MediaException error = mediaPlayer == null ? null : mediaPlayer.getError();
-                handleMediaPlaybackFailure(error == null ? "Could not play this video." : error.getMessage());
+            requestedPlayer.setOnError(() -> {
+                if (disposed || mediaPlayer != requestedPlayer || !requestId.equals(currentPlaybackRequestId)) {
+                    return;
+                }
+                handleMediaPlaybackFailure(requestedPlayer.getError());
             });
         } catch (RuntimeException ex) {
-            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
-                    "Could not initialize gift video playback", ex);
-            handleMediaPlaybackFailure(ex.getMessage() == null ? "Could not load this video." : ex.getMessage());
+            LOG.log(System.Logger.Level.WARNING,
+                    "Could not initialize gift video: serverPath=" + currentServerVideoPath
+                    + ", localPath=" + localOrUriPath, ex);
+            if (ex instanceof MediaException) {
+                handleMediaPlaybackFailure((MediaException) ex);
+            } else {
+                playbackFailureHandled = true;
+                showMediaError("Could not open this video. The file may be incomplete or use an unsupported format.");
+            }
         }
     }
 
-    private void handleMediaPlaybackFailure(String message) {
+    private void handleMediaPlaybackFailure(MediaException error) {
+        if (disposed || playbackFailureHandled) {
+            return;
+        }
+        playbackFailureHandled = true;
         String serverPath = currentServerVideoPath;
-        showMediaError(message);
+        String type = error == null || error.getType() == null ? "UNKNOWN" : error.getType().toString();
+        String technicalMessage = error == null ? "No error details supplied." : error.getMessage();
+        LOG.log(System.Logger.Level.WARNING,
+                "Gift video playback failed: requestId={0}, playerId={1}, serverPath={2}, localPath={3}, "
+                + "cachePath={4}, status={5}, errorType={6}, errorMessage={7}",
+                currentPlaybackRequestId, mediaPlayer == null ? null : System.identityHashCode(mediaPlayer),
+                serverPath, currentLocalVideoPath, activeCachedVideoPath,
+                mediaPlayer == null ? null : mediaPlayer.getStatus(),
+                type, technicalMessage);
+        showMediaError("Could not play this gift video. Please try again later.");
         if (serverPath != null && ClientCacheManager.isServerRelativePath(serverPath)) {
             ClientCacheManager.getInstance().invalidate(serverPath);
         }
@@ -352,6 +433,11 @@ public class GiftRevealController {
             mediaPlayer.pause();
             playPauseButton.setText("▶");
         } else {
+            if (mediaPlayer.getStatus() != MediaPlayer.Status.READY
+                    && mediaPlayer.getStatus() != MediaPlayer.Status.PAUSED
+                    && mediaPlayer.getStatus() != MediaPlayer.Status.STOPPED) {
+                return;
+            }
             if (mediaPlayer.getStatus() == MediaPlayer.Status.STOPPED) {
                 mediaPlayer.seek(Duration.ZERO);
             }

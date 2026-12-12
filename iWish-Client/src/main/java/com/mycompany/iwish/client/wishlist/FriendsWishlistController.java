@@ -7,7 +7,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 public class FriendsWishlistController {
@@ -18,7 +18,7 @@ public class FriendsWishlistController {
     @FXML 
     private Label friendSubtitle;
     @FXML
-    private GridPane friendWishesGrid;
+    private FlowPane friendWishesGrid;
 
     private FriendModel friend;
     private WishlistController parent;
@@ -59,9 +59,7 @@ public class FriendsWishlistController {
                 VBox card = loader.load();
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(item, friend, parent);
-                GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-                GridPane.setFillWidth(card, true);
-                friendWishesGrid.add(card, index % 3, index / 3);
+                friendWishesGrid.getChildren().add(card);
             } catch (IOException exception) {
                 new Alert(Alert.AlertType.ERROR, "Could not display a friend’s wish.").show();
             }

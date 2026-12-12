@@ -5,44 +5,35 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="TOP_LEFT" prefHeight="365.0" prefWidth="510.0" spacing="12.0" styleClass="iwish-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.ConfirmRemoveWishController">
-    <padding>
-        <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
-    </padding>
+<VBox alignment="CENTER" maxHeight="540.0" maxWidth="510.0" prefHeight="500.0" prefWidth="510.0" spacing="12.0" styleClass="iwish-dialog, iwish-wishlist-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.ConfirmRemoveWishController">
     <children>
-        <HBox alignment="CENTER_RIGHT">
-            <children>
-              <Label prefHeight="15.0" prefWidth="454.0" styleClass="iwish-label" text="A QUICK DOUBLE-CHECK" />
-                <Button mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" />
-            </children>
-        </HBox>
+        <StackPane minHeight="64.0" minWidth="64.0" prefHeight="64.0" prefWidth="64.0" styleClass="iwish-dialog-icon">
+            <children><Label styleClass="iwish-dialog-icon-glyph" text="♡" /></children>
+        </StackPane>
+        <Label styleClass="iwish-label" text="A QUICK DOUBLE-CHECK" />
         <Label styleClass="iwish-h2" text="Remove this wish?" />
-        <Label fx:id="confirmationMessage" styleClass="iwish-body-small" wrapText="true" />
-        <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="iwish-remove-product">
-            <padding>
-                <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-            </padding>
+        <Label fx:id="confirmationMessage" maxWidth="420.0" styleClass="iwish-dialog-subtitle" textAlignment="CENTER" wrapText="true" />
+        <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="16.0" styleClass="iwish-remove-product">
             <children>
-                <ImageView fx:id="itemImage" fitHeight="68.0" fitWidth="68.0" preserveRatio="false" />
-                <VBox alignment="CENTER_LEFT" spacing="8.0">
+                <ImageView fx:id="itemImage" fitHeight="68.0" fitWidth="68.0" preserveRatio="true" />
+                <VBox alignment="CENTER_LEFT" spacing="8.0" HBox.hgrow="ALWAYS">
                     <children>
-                        <Label fx:id="itemName" />
+                        <Label fx:id="itemName" styleClass="iwish-h3" wrapText="true" />
                         <Label fx:id="itemPrice" styleClass="iwish-body-small" />
                     </children>
                 </VBox>
             </children>
         </HBox>
-        <Label maxWidth="1.7976931348623157E308" styleClass="iwish-remove-note" text="Shared wishlist links won’t show this wish. Gifts already delivered to you remain in your gift history." wrapText="true" />
-        <HBox alignment="CENTER_RIGHT" spacing="8.0" VBox.vgrow="ALWAYS">
+        <Label maxWidth="Infinity" styleClass="iwish-remove-note" text="Shared wishlist links won’t show this wish. Gifts already delivered to you remain in your gift history." textAlignment="CENTER" wrapText="true" />
+        <HBox alignment="CENTER" maxWidth="Infinity" spacing="12.0">
             <children>
-                <Button mnemonicParsing="false" onAction="#onKeepWish" styleClass="iwish-button-secondary" text="Keep wish" />
-                <Button mnemonicParsing="false" onAction="#onRemoveWish" styleClass="iwish-button-primary" text="Remove wish" />
+                <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onKeepWish" styleClass="iwish-button-secondary" text="Keep wish" HBox.hgrow="ALWAYS" />
+                <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onRemoveWish" styleClass="iwish-button-primary" text="Remove wish" HBox.hgrow="ALWAYS" />
             </children>
-            <VBox.margin>
-                <Insets top="4.0" />
-            </VBox.margin>
+            <VBox.margin><Insets top="4.0" /></VBox.margin>
         </HBox>
     </children>
 </VBox>

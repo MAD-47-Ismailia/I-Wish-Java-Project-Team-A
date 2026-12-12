@@ -8,7 +8,7 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
-<HBox alignment="CENTER_LEFT" maxHeight="80.0" maxWidth="Infinity" minHeight="66.0" minWidth="0.0" onMouseClicked="#openFriend" prefHeight="66.0" prefWidth="321.0" spacing="16.0" styleClass="iwish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Friends_wishlists_itemController">
+<HBox alignment="CENTER_LEFT" maxHeight="Infinity" maxWidth="Infinity" minHeight="66.0" minWidth="0.0" onMouseClicked="#openFriend" prefHeight="74.0" spacing="16.0" styleClass="iwish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Friends_wishlists_itemController">
    <children>
       <ImageView fx:id="friendImg" fitHeight="45.0" fitWidth="45.0" pickOnBounds="true">
          <image>
@@ -18,13 +18,13 @@
             <javafx.scene.shape.Circle centerX="22.0" centerY="22.0" radius="22.0" />
         </clip>
       </ImageView>
-      <VBox alignment="CENTER_LEFT" maxWidth="Infinity" prefHeight="45.0" prefWidth="243.0" spacing="8.0" HBox.hgrow="ALWAYS">
+      <VBox alignment="CENTER_LEFT" maxWidth="Infinity" minWidth="0.0" prefHeight="45.0" spacing="8.0" HBox.hgrow="ALWAYS">
          <children>
-            <Label fx:id="friendName" styleClass="iwish-body-large" text="Sophie Chen" />
-            <HBox prefHeight="22.0" prefWidth="613.0">
+            <Label fx:id="friendName" maxWidth="Infinity" styleClass="iwish-body-large" text="Sophie Chen" wrapText="true" />
+            <HBox maxHeight="Infinity" maxWidth="Infinity" minWidth="0.0">
                <children>
                   <Label fx:id="friendWhishesNumber" styleClass="iwish-body" text="1" />
-                  <Label maxWidth="Infinity" prefHeight="18.0" styleClass="iwish-body" text=" wishes · Birthday wishes &amp; life joys" textOverrun="ELLIPSIS" HBox.hgrow="ALWAYS" />
+                  <Label maxWidth="Infinity" minWidth="0.0" prefHeight="18.0" styleClass="iwish-body" text=" wishes · Birthday wishes &amp; life joys" wrapText="true" HBox.hgrow="ALWAYS" />
                </children>
             </HBox>
          </children>

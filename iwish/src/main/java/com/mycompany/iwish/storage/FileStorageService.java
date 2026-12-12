@@ -12,11 +12,17 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -264,23 +270,58 @@ public class FileStorageService {
             return DownloadOutcome.error("You are not authorized to access this file.");
         }
 
+        FileChannel downloadChannel = null;
         try {
-            long size = Files.size(filePath);
+            downloadChannel = FileChannel.open(filePath, StandardOpenOption.READ);
+            long size = downloadChannel.size();
             long lastModified = Files.getLastModifiedTime(filePath).toMillis();
+            String sha256 = sha256(downloadChannel);
             String filename = filePath.getFileName().toString();
             String ext = extractExtension(filename);
             String contentType = FileCategory.contentTypeForExtension(ext);
 
             Long cachedSize = getOptionalLong(meta, "cachedSize");
             Long cachedLastModified = getOptionalLong(meta, "cachedLastModified");
+            String cachedSha256 = getString(meta, "cachedSha256");
             if (cachedSize != null && cachedLastModified != null
-                    && cachedSize == size && cachedLastModified == lastModified) {
-                return DownloadOutcome.notModified(relativePath, category.name(), filename, size, contentType, lastModified);
+                    && cachedSize == size && cachedLastModified == lastModified
+                    && sha256.equalsIgnoreCase(cachedSha256 == null ? "" : cachedSha256)) {
+                downloadChannel.close();
+                return DownloadOutcome.notModified(relativePath, category.name(), filename, size, contentType, lastModified, sha256);
             }
 
-            return DownloadOutcome.ready(filePath, relativePath, category.name(), filename, size, contentType, lastModified);
+            downloadChannel.position(0);
+            InputStream stream = Channels.newInputStream(downloadChannel);
+            downloadChannel = null;
+            return DownloadOutcome.ready(filePath, relativePath, category.name(), filename, size,
+                    contentType, lastModified, sha256, stream);
         } catch (IOException ex) {
             return DownloadOutcome.error("Could not read requested file.");
+        } finally {
+            if (downloadChannel != null) {
+                try { downloadChannel.close(); } catch (IOException ignored) { }
+            }
+        }
+    }
+
+    private static String sha256(FileChannel channel) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            ByteBuffer buffer = ByteBuffer.allocate(TcpProtocol.BUFFER_SIZE);
+            channel.position(0);
+            while (channel.read(buffer) != -1) {
+                buffer.flip();
+                digest.update(buffer);
+                buffer.clear();
+            }
+            channel.position(0);
+            StringBuilder result = new StringBuilder(64);
+            for (byte value : digest.digest()) {
+                result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
         }
     }
 
@@ -625,6 +666,8 @@ public class FileStorageService {
         private final long size;
         private final String contentType;
         private final long lastModified;
+        private final String sha256;
+        private final InputStream stream;
 
         private DownloadOutcome(
                 boolean success,
@@ -636,7 +679,9 @@ public class FileStorageService {
                 String filename,
                 long size,
                 String contentType,
-                long lastModified
+                long lastModified,
+                String sha256,
+                InputStream stream
         ) {
             this.success = success;
             this.notModified = notModified;
@@ -648,6 +693,8 @@ public class FileStorageService {
             this.size = size;
             this.contentType = contentType;
             this.lastModified = lastModified;
+            this.sha256 = sha256;
+            this.stream = stream;
         }
 
         public static DownloadOutcome ready(
@@ -657,9 +704,11 @@ public class FileStorageService {
                 String filename,
                 long size,
                 String contentType,
-                long lastModified
+                long lastModified,
+                String sha256,
+                InputStream stream
         ) {
-            return new DownloadOutcome(true, false, "File ready.", filePath, relativePath, category, filename, size, contentType, lastModified);
+            return new DownloadOutcome(true, false, "File ready.", filePath, relativePath, category, filename, size, contentType, lastModified, sha256, stream);
         }
 
         public static DownloadOutcome notModified(
@@ -668,13 +717,14 @@ public class FileStorageService {
                 String filename,
                 long size,
                 String contentType,
-                long lastModified
+                long lastModified,
+                String sha256
         ) {
-            return new DownloadOutcome(true, true, "Cached file is up to date.", null, relativePath, category, filename, size, contentType, lastModified);
+            return new DownloadOutcome(true, true, "Cached file is up to date.", null, relativePath, category, filename, size, contentType, lastModified, sha256, null);
         }
 
         public static DownloadOutcome error(String message) {
-            return new DownloadOutcome(false, false, message, null, null, null, null, 0L, null, 0L);
+            return new DownloadOutcome(false, false, message, null, null, null, null, 0L, null, 0L, null, null);
         }
 
         public boolean isSuccess() {
@@ -693,8 +743,20 @@ public class FileStorageService {
             return size;
         }
 
+        public String getRelativePath() {
+            return relativePath;
+        }
+
+        public String getSha256() {
+            return sha256;
+        }
+
         public String getMessage() {
             return message;
+        }
+
+        public InputStream getStream() {
+            return stream;
         }
 
         public String toMetadataJson() {
@@ -709,6 +771,7 @@ public class FileStorageService {
                 map.put("size", size);
                 map.put("contentType", contentType);
                 map.put("lastModified", lastModified);
+                map.put("sha256", sha256);
             }
             return GSON.toJson(map);
         }

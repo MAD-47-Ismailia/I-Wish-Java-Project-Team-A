@@ -5,7 +5,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.Stage;
 
 public class ConfirmRemoveWishController {
 
@@ -18,7 +17,7 @@ public class ConfirmRemoveWishController {
     @FXML
     private Label confirmationMessage;
 
-    private Stage stage;
+    private WishlistDialogSupport.ModalDialog dialog;
     private Runnable onRemove;
 
     @FXML
@@ -38,18 +37,18 @@ public class ConfirmRemoveWishController {
         this.onRemove = onRemove;
     }
 
-    public void setStage(Stage stage) {
-        this.stage = stage;
+    public void setDialog(WishlistDialogSupport.ModalDialog dialog) {
+        this.dialog = dialog;
     }
 
     @FXML
     private void onClose() {
-        stage.close();
+        dialog.close();
     }
 
     @FXML
     private void onKeepWish() {
-        stage.close();
+        dialog.close();
     }
 
     @FXML

@@ -68,6 +68,11 @@ public class ChatMapper {
         return readList(dataOf(response), CONVERSATIONS);
     }
 
+    /* ENSURE_SECRET_GIFT_CONVERSATION -> the group selected after initialization. */
+    public static ConversationSummary toConversation(String response) {
+        return readObject(dataOf(response), ConversationSummary.class);
+    }
+
     /* GET_MESSAGES -> the messages of one chat, oldest first. */
     public static List<ChatMessage> toMessages(String response) {
         return readList(dataOf(response), MESSAGES);
@@ -126,4 +131,30 @@ public class ChatMapper {
             throw new ResponseException(UNEXPECTED);
         }
     }
+    
+    
+    
+    
+    public static ChatMessage toEventMessage(String eventJson) {
+
+    try {
+
+        JsonObject root = JsonParser.parseString(eventJson).getAsJsonObject();
+
+        if (!root.has("event")
+                || !"NEW_MESSAGE".equals(root.get("event").getAsString())) {
+            throw new ResponseException(UNEXPECTED);
+        }
+
+        return readObject(root.get("data"), ChatMessage.class);
+
+    } catch (ResponseException ex) {
+
+        throw ex;
+
+    } catch (RuntimeException ex) {
+
+        throw new ResponseException(UNEXPECTED);
+    }
+}
 }

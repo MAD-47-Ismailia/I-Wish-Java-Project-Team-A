@@ -13,7 +13,7 @@
     <children>
         <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxHeight="112.0" maxWidth="Infinity" minHeight="112.0" minWidth="0.0" prefHeight="112.0" prefWidth="315.0" styleClass="iwish-card-image">
             <children>
-                <ImageView fx:id="itemImage" fitHeight="112.0" fitWidth="312.0" preserveRatio="false" />
+                <ImageView fx:id="itemImage" fitHeight="112.0" fitWidth="312.0" preserveRatio="true" />
             </children>
         </StackPane>
         <VBox spacing="8.0" styleClass="iwish-friend-wish-content" VBox.vgrow="ALWAYS">

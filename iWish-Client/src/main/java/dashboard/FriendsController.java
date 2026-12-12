@@ -1,95 +1,315 @@
 package dashboard;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.Session;
+import com.mycompany.iwish.client.utils.SocketManager;
+import com.mycompany.iwish.client.wishlist.WishlistController;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class FriendsController {
 
-    @FXML private SidebarController sidebarController;
+    private static final String[] TONES = {"purple", "green", "gold", "rose"};
 
+    private static class FriendItem {
+        final int userId;
+        final String name, initials, tone, since;
+        final boolean online;
+        final int wishes;
+
+        FriendItem(int userId, String name, String initials, String tone,
+                   boolean online, int wishes, String since) {
+            this.userId = userId;
+            this.name = name;
+            this.initials = initials;
+            this.tone = tone;
+            this.online = online;
+            this.wishes = wishes;
+            this.since = since;
+        }
+    }
+
+    private static class RequestItem {
+        final int userId;
+        final String name, initials, initialsColor, avatarBg, message;
+
+        RequestItem(int userId, String name, String initials,
+                    String initialsColor, String avatarBg, String message) {
+            this.userId = userId;
+            this.name = name;
+            this.initials = initials;
+            this.initialsColor = initialsColor;
+            this.avatarBg = avatarBg;
+            this.message = message;
+        }
+    }
+
+    @FXML private SidebarController sidebarController;
     @FXML private GridPane friendsGrid;
     @FXML private VBox requestsList;
     @FXML private TextField searchField;
     @FXML private Label friendsCountLabel;
     @FXML private Label circleCountLabel;
     @FXML private Label requestsCountLabel;
-
     @FXML private StackPane addFriendDialog;
     @FXML private AddFriendDialogController addFriendDialogController;
+
+    private final List<FriendItem> friends = new ArrayList<>();
+    private final List<RequestItem> requests = new ArrayList<>();
 
     @FXML
     private void initialize() {
         sidebarController.setActive("friends");
-        sidebarController.setNotificationCount(FriendsData.SIDEBAR_NOTIFICATIONS);
-
-        renderRequests();
-        renderFriends("");
         searchField.textProperty().addListener((o, a, b) -> renderFriends(b));
-        addFriendDialogController.setOnSend(email -> System.out.println("Friend request to: " + email));
+        addFriendDialogController.setOnSend(this::onSendFriendRequest);
+
+        if (Session.isLoggedIn() && SocketManager.getInstance().isConnected()) {
+            loadFromServer();
+        } else {
+            loadMock();
+        }
+    }
+
+    // ===================== Data Loading =====================
+
+    private void loadFromServer() {
+        try {
+            RequestHandler rh = SocketManager.getInstance().getRequestHandler();
+            String resJson = rh.sendRequest("GET_FRIENDS_PAGE", null);
+            JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+
+            if (!res.get("success").getAsBoolean()) {
+                showAlert(Alert.AlertType.ERROR, "Error", res.get("message").getAsString());
+                return;
+            }
+
+            JsonObject data = res.getAsJsonObject("data");
+            friends.clear();
+            JsonArray friendsArr = data.getAsJsonArray("friends");
+            if (friendsArr != null) {
+                for (int i = 0; i < friendsArr.size(); i++) {
+                    JsonObject f = friendsArr.get(i).getAsJsonObject();
+                    String name = f.get("fullName").getAsString();
+                    String createdAt = f.has("createdAt") && !f.get("createdAt").isJsonNull()
+                            ? f.get("createdAt").getAsString()
+                            : "";
+                    String since = createdAt.length() >= 10
+                            ? "Friends since " + createdAt.substring(0, 10)
+                            : "Friends";
+                    friends.add(new FriendItem(
+                            f.get("userId").getAsInt(),
+                            name,
+                            initialsOf(name),
+                            TONES[i % TONES.length],
+                            false,
+                            f.get("wishesCount").getAsInt(),
+                            since
+                    ));
+                }
+            }
+
+            requests.clear();
+            JsonArray reqArr = data.getAsJsonArray("requests");
+            if (reqArr != null) {
+                for (JsonElement el : reqArr) {
+                    JsonObject r = el.getAsJsonObject();
+                    String name = r.get("fullName").getAsString();
+                    requests.add(new RequestItem(
+                            r.get("userId").getAsInt(),
+                            name,
+                            initialsOf(name),
+                            "#6B5B95",
+                            "#EFE7FF",
+                            "Would love to be friends"
+                    ));
+                }
+            }
+
+            renderRequests();
+            renderFriends(searchField.getText());
+            loadUnreadCount(rh);
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Connection Error", "Could not load friends from server.");
+        }
+    }
+
+    private void loadUnreadCount(RequestHandler rh) {
+        try {
+            String unreadJson = rh.sendRequest("GET_UNREAD_COUNT", null);
+            JsonObject unreadRes = JsonParser.parseString(unreadJson).getAsJsonObject();
+            if (unreadRes.get("success").getAsBoolean()) {
+                int count = unreadRes.getAsJsonObject("data").get("unreadCount").getAsInt();
+                sidebarController.setNotificationCount(count);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadMock() {
+        sidebarController.setNotificationCount(FriendsData.SIDEBAR_NOTIFICATIONS);
+        friends.clear();
+        for (FriendsData.Friend f : FriendsData.FRIENDS) {
+            friends.add(new FriendItem(-1, f.name(), f.initials(), f.tone(), f.online(), f.wishes(), f.since()));
+        }
+        requests.clear();
+        for (FriendsData.FriendRequest r : FriendsData.REQUESTS) {
+            requests.add(new RequestItem(-1, r.name(), r.initials(), r.initialsColor(), r.avatarBg(), r.message()));
+        }
+        renderRequests();
+        renderFriends(searchField.getText());
     }
 
     // ===================== Actions =====================
 
-    @FXML private void onAddFriend(ActionEvent e) {
-       
+    @FXML
+    private void onAddFriend(ActionEvent e) {
         addFriendDialogController.show();
     }
 
-    private void onAccept(ActionEvent e) {
-        // TODO: ابعتي accept للسيرفر وضيفي الصديق للقايمة
-        removeRequestRow((Node) e.getSource());
+    private void onSendFriendRequest(String email) {
+        if (!Session.isLoggedIn() || !SocketManager.getInstance().isConnected()) {
+            showAlert(Alert.AlertType.INFORMATION, "Friend Request", "Friend request sent to " + email);
+            return;
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("email", email);
+            String resJson = SocketManager.getInstance().getRequestHandler()
+                    .sendRequest("SEND_FRIEND_REQUEST", payload);
+            JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+            boolean ok = res.get("success").getAsBoolean();
+            showAlert(ok ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING,
+                    "Friend Request", res.get("message").getAsString());
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Error", "Failed to send friend request.");
+        }
     }
 
-    private void onDecline(ActionEvent e) {
-        removeRequestRow((Node) e.getSource());
+    private void onAccept(RequestItem r) {
+        if (Session.isLoggedIn() && SocketManager.getInstance().isConnected() && r.userId > 0) {
+            try {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("requesterId", r.userId);
+                String resJson = SocketManager.getInstance().getRequestHandler()
+                        .sendRequest("ACCEPT_FRIEND_REQUEST", payload);
+                JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+                if (res.get("success").getAsBoolean()) {
+                    loadFromServer();
+                } else {
+                    showAlert(Alert.AlertType.WARNING, "Accept Request", res.get("message").getAsString());
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Error", "Could not accept request.");
+            }
+            return;
+        }
+
+        requests.remove(r);
+        friends.add(0, new FriendItem(-1, r.name, r.initials, "purple", false, 0, "Friends since today"));
+        renderRequests();
+        renderFriends(searchField.getText());
     }
 
-    private void removeRequestRow(Node source) {
-        Node row = source;
-        while (row != null && row.getParent() != requestsList) row = row.getParent();
-        if (row != null) requestsList.getChildren().remove(row);
-        updateRequestsCount();
+    private void onDecline(RequestItem r) {
+        if (Session.isLoggedIn() && SocketManager.getInstance().isConnected() && r.userId > 0) {
+            try {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("requesterId", r.userId);
+                String resJson = SocketManager.getInstance().getRequestHandler()
+                        .sendRequest("DECLINE_FRIEND_REQUEST", payload);
+                JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+                if (res.get("success").getAsBoolean()) {
+                    loadFromServer();
+                } else {
+                    showAlert(Alert.AlertType.WARNING, "Decline Request", res.get("message").getAsString());
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Error", "Could not decline request.");
+            }
+            return;
+        }
+
+        requests.remove(r);
+        renderRequests();
+    }
+
+    private void onRemoveFriend(FriendItem f) {
+        if (Session.isLoggedIn() && SocketManager.getInstance().isConnected() && f.userId > 0) {
+            try {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("friendId", f.userId);
+                String resJson = SocketManager.getInstance().getRequestHandler()
+                        .sendRequest("REMOVE_FRIEND", payload);
+                JsonObject res = JsonParser.parseString(resJson).getAsJsonObject();
+                if (res.get("success").getAsBoolean()) {
+                    loadFromServer();
+                } else {
+                    showAlert(Alert.AlertType.WARNING, "Remove Friend", res.get("message").getAsString());
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Error", "Could not remove friend.");
+            }
+            return;
+        }
+
+        friends.remove(f);
+        renderFriends(searchField.getText());
     }
 
     private void updateRequestsCount() {
-        requestsCountLabel.setText(String.valueOf(requestsList.getChildren().size()));
+        requestsCountLabel.setText(String.valueOf(requests.size()));
     }
 
     // ===================== Requests =====================
 
     private void renderRequests() {
         requestsList.getChildren().clear();
-        List<FriendsData.FriendRequest> reqs = FriendsData.REQUESTS;
-        for (int i = 0; i < reqs.size(); i++) {
-            requestsList.getChildren().add(buildRequestRow(reqs.get(i), i == reqs.size() - 1));
+        for (int i = 0; i < requests.size(); i++) {
+            requestsList.getChildren().add(buildRequestRow(requests.get(i), i == requests.size() - 1));
         }
         updateRequestsCount();
     }
 
-    private HBox buildRequestRow(FriendsData.FriendRequest r, boolean last) {
+    private HBox buildRequestRow(RequestItem r, boolean last) {
         StackPane avatar = new StackPane();
         fixSize(avatar, 36);
-        avatar.setStyle("-fx-background-color: " + r.avatarBg() + "; -fx-background-radius: 999px;");
-        Label ini = new Label(r.initials());
-        ini.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + r.initialsColor() + ";");
+        avatar.setStyle("-fx-background-color: " + r.avatarBg + "; -fx-background-radius: 999px;");
+        Label ini = new Label(r.initials);
+        ini.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + r.initialsColor + ";");
         avatar.getChildren().add(ini);
 
-        Label name = new Label(r.name());
+        Label name = new Label(r.name);
         name.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;");
-        Label msg = new Label(r.message());
+        Label msg = new Label(r.message);
         msg.setStyle("-fx-font-size: 8px; -fx-text-fill: #A296B7;");
         VBox info = new VBox(2, name, msg);
         HBox.setHgrow(info, Priority.ALWAYS);
@@ -97,12 +317,12 @@ public class FriendsController {
         Button accept = new Button("\u2713  Accept");
         accept.setStyle("-fx-background-color: #FF8F9C; -fx-background-radius: 999px; -fx-text-fill: white; "
                 + "-fx-font-size: 9px; -fx-font-weight: bold; -fx-padding: 7 18 7 18; -fx-cursor: hand;");
-        accept.setOnAction(this::onAccept);
+        accept.setOnAction(e -> onAccept(r));
 
         Button decline = new Button("Decline");
         decline.setStyle("-fx-background-color: transparent; -fx-text-fill: #5B4B73; "
                 + "-fx-font-size: 9px; -fx-font-weight: bold; -fx-cursor: hand;");
-        decline.setOnAction(this::onDecline);
+        decline.setOnAction(e -> onDecline(r));
 
         HBox row = new HBox(12, avatar, info, accept, decline);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -116,9 +336,9 @@ public class FriendsController {
     private void renderFriends(String filter) {
         friendsGrid.getChildren().clear();
         String q = filter == null ? "" : filter.trim().toLowerCase();
-        List<FriendsData.Friend> shown = new ArrayList<>();
-        for (FriendsData.Friend f : FriendsData.FRIENDS) {
-            if (f.name().toLowerCase().contains(q)) shown.add(f);
+        List<FriendItem> shown = new ArrayList<>();
+        for (FriendItem f : friends) {
+            if (f.name.toLowerCase().contains(q)) shown.add(f);
         }
 
         for (int i = 0; i < shown.size(); i++) {
@@ -126,41 +346,49 @@ public class FriendsController {
             GridPane.setHgrow(card, Priority.ALWAYS);
             friendsGrid.add(card, i % 3, i / 3);
         }
-        int total = FriendsData.FRIENDS.size();
+        int total = friends.size();
         friendsCountLabel.setText(total + " friends");
         circleCountLabel.setText(String.valueOf(total));
     }
 
-    private VBox buildCard(FriendsData.Friend f) {
-        // avatar + online dot
-        Label initials = styled(new Label(f.initials()), "friends-initials", "friends-initials-" + f.tone());
+    private VBox buildCard(FriendItem f) {
+        Label initials = styled(new Label(f.initials), "friends-initials", "friends-initials-" + f.tone);
         StackPane avatar = styled(new StackPane(initials), "friends-avatar");
         fixSize(avatar, 54);
-        if (f.online()) {
+        if (f.online) {
             Circle dot = styled(new Circle(4), "friends-online-dot");
             StackPane.setAlignment(dot, Pos.BOTTOM_RIGHT);
             StackPane.setMargin(dot, new Insets(0, 3, 3, 0));
             avatar.getChildren().add(dot);
         }
+
         Label more = styled(new Label("•••"), "friends-more");
-        Region sp = new Region(); HBox.setHgrow(sp, Priority.ALWAYS);
+        more.setOnMouseClicked(e -> {
+            ContextMenu menu = new ContextMenu();
+            MenuItem removeItem = new MenuItem("Remove friend");
+            removeItem.setOnAction(ev -> onRemoveFriend(f));
+            menu.getItems().add(removeItem);
+            menu.show(more, Side.BOTTOM, 0, 4);
+        });
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
         HBox top = new HBox(avatar, sp, more);
         top.setAlignment(Pos.TOP_LEFT);
 
-        Label name  = styled(new Label(f.name()), "iwish-body-large", "friends-strong");
-        Label since = styled(new Label(f.since()), "iwish-body-small");
+        Label name  = styled(new Label(f.name), "iwish-body-large", "friends-strong");
+        Label since = styled(new Label(f.since), "iwish-body-small");
 
-        // wishes row
         StackPane bookBox = icon("M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20M10 2v8l3-3 3 3V2", 14, 0.55);
-        Label wishes = styled(new Label(f.wishes() + " wishes on their list"), "iwish-body-small");
-        Region sp2 = new Region(); HBox.setHgrow(sp2, Priority.ALWAYS);
+        Label wishes = styled(new Label(f.wishes + " wishes on their list"), "iwish-body-small");
+        Region sp2 = new Region();
+        HBox.setHgrow(sp2, Priority.ALWAYS);
         HBox dots = new HBox(-6);
         for (int i = 0; i < 3; i++) dots.getChildren().add(styled(new Circle(7), "friends-wish-dot"));
         HBox wishRow = styled(new HBox(8, bookBox, wishes, sp2, dots), "friends-wish-row");
         wishRow.setAlignment(Pos.CENTER_LEFT);
-        wishRow.setOnMouseClicked(e -> Navigator.go("friend-wishes"));
+        wishRow.setOnMouseClicked(e -> WishlistController.openFriend(f.name));
 
-        // message button
         Button msg = styled(new Button("Message"), "friends-message-btn");
         msg.setMaxWidth(Double.MAX_VALUE);
         msg.setGraphic(icon("M7.9 20A9 9 0 1 0 4 16.1L2 22z", 12, 0.5));
@@ -171,17 +399,35 @@ public class FriendsController {
                 "iwish-card", "iwish-shadow-subtle", "friends-card");
     }
 
+    private static void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private static String initialsOf(String fullName) {
+        if (fullName == null || fullName.isBlank()) return "?";
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
     private static StackPane icon(String path, double box, double scale) {
         SVGPath p = styled(new SVGPath(), "friends-icon");
         p.setContent(path);
-        p.setScaleX(scale); p.setScaleY(scale);
+        p.setScaleX(scale);
+        p.setScaleY(scale);
         StackPane sp = new StackPane(new Group(p));
         fixSize(sp, box);
         return sp;
     }
 
     private static void fixSize(Region r, double s) {
-        r.setMinSize(s, s); r.setPrefSize(s, s); r.setMaxSize(s, s);
+        r.setMinSize(s, s);
+        r.setPrefSize(s, s);
+        r.setMaxSize(s, s);
     }
 
     private static <T extends Node> T styled(T node, String... classes) {

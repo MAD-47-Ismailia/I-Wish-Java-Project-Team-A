@@ -7,25 +7,24 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane fx:id="rootPane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="800.0" prefWidth="1280.0" styleClass="root" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.WishlistController">
+<BorderPane fx:id="rootPane" maxHeight="Infinity" maxWidth="Infinity" minHeight="0.0" minWidth="0.0" styleClass="root" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.WishlistController">
    <left>
       <fx:include fx:id="sidebar" source="../../../../../dashboard/sidebar.fxml" />
    </left>
    <center>
-      <VBox fx:id="mainContent" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="800.0" prefWidth="1040.0" BorderPane.alignment="CENTER_RIGHT">
+      <VBox fx:id="mainContent" maxHeight="Infinity" maxWidth="Infinity" minHeight="0.0" minWidth="0.0" BorderPane.alignment="CENTER_RIGHT">
          <children>
             <HBox alignment="CENTER_LEFT" prefHeight="100.0" prefWidth="200.0" spacing="24.0">
                <children>
                   <VBox alignment="BOTTOM_LEFT" maxWidth="Infinity" prefHeight="88.0" prefWidth="853.0" spacing="6.0" HBox.hgrow="ALWAYS">
                      <children>
                         <Label styleClass="iwish-label" text="YOUR WISHES, YOUR PEOPLE" textFill="#a14f6a" />
-                        <Label fx:id="pageTitle" styleClass="iwish-h1" text="Wishlist" textFill="#3c2f52" />
-                        <Label fx:id="pageSubtitle" styleClass="iwish-body-large" text="Keep your wishes close, and help make your friends' wishes come true." textFill="#7e6f96" />
+                        <Label fx:id="pageTitle" styleClass="iwish-h1" text="Wishlist" textFill="#3c2f52" wrapText="true" />
+                        <Label fx:id="pageSubtitle" maxWidth="Infinity" styleClass="iwish-body-large" text="Keep your wishes close, and help make your friends' wishes come true." textFill="#7e6f96" wrapText="true" />
                      </children>
                      <opaqueInsets>
                         <Insets />
@@ -37,7 +36,7 @@
                         <Insets top="12.0" />
                      </HBox.margin>
                   </VBox>
-                  <Button fx:id="addWishBtn" alignment="CENTER" mnemonicParsing="false" onAction="#onAddWishBtn" styleClass="iwish-button-primary" text="+ Add a wish" textFill="#3c2f52">
+                  <Button fx:id="addWishBtn" alignment="CENTER" minWidth="0.0" mnemonicParsing="false" onAction="#onAddWishBtn" styleClass="iwish-button-primary" text="+ Add a wish" textFill="#3c2f52">
                      <padding>
                         <Insets right="12.0" />
                      </padding>
@@ -63,7 +62,7 @@
                <padding><Insets left="32.0" /></padding>
                <VBox.margin><Insets top="12.0" /></VBox.margin>
             </HBox>
-            <TextField fx:id="searchTextField" maxWidth="320.0" onAction="#onSearchTextField" onKeyReleased="#onSearchKeyPressed" promptText="Search your wishes..." styleClass="iwish-text-area">
+            <TextField fx:id="searchTextField" maxWidth="Infinity" minWidth="0.0" onAction="#onSearchTextField" onKeyReleased="#onSearchKeyPressed" prefWidth="320.0" promptText="Search your wishes..." styleClass="iwish-text-area">
                <VBox.margin>
                   <Insets left="32.0" top="12.0" />
                </VBox.margin>
@@ -79,18 +78,12 @@
                </children>
                <VBox.margin><Insets left="32.0" top="8.0" /></VBox.margin>
             </HBox>
-            <ScrollPane fitToHeight="false" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll-pane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+            <ScrollPane fitToHeight="false" fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" minWidth="0.0" styleClass="iwish-scroll-pane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
               <content>
                   <VBox alignment="TOP_CENTER">
                      <children>
-                        <GridPane fx:id="gridPane" hgap="18.0" maxWidth="Infinity" prefWidth="996.0" styleClass="iwish-scroll-content" vgap="16.0">
-                          <columnConstraints>
-                            <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" percentWidth="33.3333" />
-                            <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" percentWidth="33.3333" />
-                            <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" percentWidth="33.3334" />
-                          </columnConstraints>
-                        </GridPane>
-                        <VBox fx:id="emptyState" alignment="CENTER" managed="false" maxWidth="724.0" minHeight="370.0" prefWidth="724.0" spacing="12.0" visible="false">
+                        <FlowPane fx:id="gridPane" alignment="TOP_LEFT" columnHalignment="CENTER" hgap="18.0" maxWidth="Infinity" minWidth="0.0" styleClass="iwish-scroll-content" vgap="16.0" />
+                        <VBox fx:id="emptyState" alignment="CENTER" managed="false" maxWidth="724.0" minHeight="240.0" minWidth="0.0" prefWidth="724.0" spacing="12.0" visible="false">
                            <children><Label styleClass="iwish-empty-icon" text="⌕" /><Label fx:id="emptyTitle" styleClass="iwish-h2" text="No wishes found just yet" /><Label fx:id="emptyDescription" styleClass="iwish-body-large" text="Try another name or explore all items." wrapText="true" /><Button fx:id="emptyStateActionBtn" onAction="#onEmptyStateAction" styleClass="iwish-button-secondary" text="Clear search" /></children>
                         </VBox>
                      </children>
@@ -100,9 +93,9 @@
                   <Insets left="30.0" right="12.0" top="12.0" />
                </VBox.margin>
             </ScrollPane>
-            <HBox alignment="CENTER_LEFT" prefHeight="26.0" prefWidth="1040.0" spacing="8.0">
+            <HBox alignment="CENTER_LEFT" prefHeight="26.0" spacing="8.0">
                <children>
-                  <Label styleClass="iwish-label" text="🔒 Your wishlist is yours. Secret gift conversations and participants stay private from you.">
+                  <Label maxWidth="Infinity" styleClass="iwish-label" text="🔒 Your wishlist is yours. Secret gift conversations and participants stay private from you." wrapText="true">
                      <HBox.margin>
                         <Insets bottom="6.0" top="6.0" />
                      </HBox.margin></Label>

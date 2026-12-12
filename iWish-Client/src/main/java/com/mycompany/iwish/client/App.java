@@ -26,7 +26,9 @@ public class App extends Application {
                 App.class.getResource("/css/style.css").toExternalForm());
         stage.setTitle("i-Wish");
         stage.setScene(scene);
-        stage.setResizable(false);
+        stage.setMinWidth(820);
+        stage.setMinHeight(620);
+        stage.setResizable(true);
         stage.show();
     }
 

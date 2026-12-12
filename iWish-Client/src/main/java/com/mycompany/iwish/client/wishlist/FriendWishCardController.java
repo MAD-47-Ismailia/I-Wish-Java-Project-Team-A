@@ -1,8 +1,10 @@
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
+import com.mycompany.iwish.client.utils.Session;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -90,6 +92,7 @@ public class FriendWishCardController {
         itemDescription.setText(item.description);
 
         updateFundingState();
+        updateSecretChatEligibility();
     }
 
     private void updateFundingState() {
@@ -107,10 +110,43 @@ public class FriendWishCardController {
         deliverButton.setManaged(canDeliver);
     }
 
+    private void updateSecretChatEligibility() {
+        if (item == null || friend == null || item.getBackendWishId() <= 0) {
+            secretChatButton.setDisable(true);
+            return;
+        }
+
+        int currentUserId = Session.isLoggedIn() ? Session.getUserId() : -1;
+        if (currentUserId <= 0 || friend.getUserId() == currentUserId) {
+            secretChatButton.setVisible(false);
+            secretChatButton.setManaged(false);
+            secretChatButton.setDisable(true);
+            return;
+        }
+
+        WishlistItemModel requestedItem = item;
+        secretChatButton.setVisible(true);
+        secretChatButton.setManaged(true);
+        secretChatButton.setDisable(true);
+        ContributionApi.getByWish(requestedItem.getBackendWishId()).whenComplete((records, error)
+                -> Platform.runLater(() -> {
+                    if (item != requestedItem) {
+                        return;
+                    }
+                    boolean eligible = error == null && records.stream().anyMatch(record ->
+                            record.contributorId == currentUserId
+                            && record.contributorId != friend.getUserId());
+                    secretChatButton.setDisable(!eligible);
+                }));
+    }
+
     @FXML
     private void onContribute() {
         if (parent != null) {
-            parent.contributeToWish(item, friend, this::updateFundingState);
+            parent.contributeToWish(item, friend, () -> {
+                updateFundingState();
+                updateSecretChatEligibility();
+            });
         }
     }
 

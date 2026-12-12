@@ -17,6 +17,6 @@
                 <Label fx:id="productUrlLabel" maxWidth="Infinity" styleClass="iwish-body-small" wrapText="true" />
             </children>
         </VBox>
-        <Button fx:id="chooseButton" mnemonicParsing="false" onAction="#onChoose" styleClass="iwish-button-secondary" text="Choose" />
+        <Button fx:id="chooseButton" mnemonicParsing="false" onAction="#onChoose" styleClass="iwish-button-primary" text="Choose" />
     </children>
 </HBox>

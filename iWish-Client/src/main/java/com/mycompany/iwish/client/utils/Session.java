@@ -1,7 +1,7 @@
 
 package com.mycompany.iwish.client.utils;
 
-// Holds the logged-in user's data on the client, for display only.
+// Holds the logged-in user's data on the client.
 public class Session {
 
     private static Integer userId;

@@ -1,22 +1,57 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.mycompany.iwish.database.DashboardService;
 
-/**
- *
- * @author COMPUMARTS
- */
-
-
+import com.mycompany.iwish.utils.JsonResponseHandler;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.sql.SQLException;
 
 public class DashboardHandler {
 
     private final DashboardService service = new DashboardService();
 
-    public DashboardService.DashboardData getDashboard(int myId) throws SQLException {
+    // Method 1: Returns DashboardData
+    public DashboardService.DashboardData getDashboard(int myId)
+            throws SQLException {
+
         return service.load(myId);
+    }
+
+    // Method 2: Returns JSON String
+    public String getDashboardJson(int myId) {
+
+        try {
+            DashboardService.DashboardData d = service.load(myId);
+
+            Map<String, Object> data = new LinkedHashMap<>();
+
+            data.put("userName", d.userName);
+            data.put("friendsCount", d.friendsCount);
+            data.put("wishesCount", d.wishesCount);
+            data.put("totalContributed", d.totalContributed);
+            data.put("unreadNotifications", d.unreadNotifications);
+            data.put("friendNames", d.friendNames);
+            data.put("upcomingBirthday", toMap(d.upcomingBirthday));
+
+            return JsonResponseHandler.success("Dashboard loaded.", data);
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return JsonResponseHandler.error("Failed to load dashboard.");
+        }
+    }
+
+    private Map<String, Object> toMap(DashboardService.UpcomingBirthday b) {
+        if (b == null) {
+            return null;
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("userId", b.userId);
+        map.put("fullName", b.fullName);
+        map.put("month", b.month);
+        map.put("day", b.day);
+        map.put("daysUntil", b.daysUntil);
+        map.put("wishesCount", b.wishesCount);
+        return map;
     }
 }

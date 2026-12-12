@@ -1,0 +1,309 @@
+.root {
+    -iwish-primary: #FF8F9C;
+    -iwish-secondary: #FFB7A8;
+    -iwish-accent: #A14E69;
+
+    -iwish-background: #FCF8F2;
+    -iwish-background-lavender: #F8F5FF;
+    -iwish-background-secondary: #FFF9F4;
+    -iwish-surface: #FFFFFF;
+
+    -iwish-text-primary: #3C2F52;
+    -iwish-text-secondary: #7E6F96;
+    -iwish-text-muted: #A296B7;
+
+    -iwish-border: #E7DDF8;
+    -iwish-border-soft: #EFE7FF;
+    -iwish-success: #547463;
+    -iwish-error: #B2384D;
+
+    -fx-font-family: "Nunito Sans", "Arial";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-background-color: -iwish-background;
+}
+
+/* Header & Cards */
+.server-header {
+    -fx-background-color: -iwish-surface;
+    -fx-border-color: transparent transparent -iwish-border-soft transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 16px 24px 14px 24px;
+}
+
+.server-card {
+    -fx-background-color: -iwish-surface;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-padding: 16px 18px;
+    -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.06), 20, 0, 0, 6);
+}
+
+.server-form-card {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 18px;
+    -fx-border-radius: 18px;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-padding: 14px 16px;
+}
+
+/* Typography */
+.server-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -iwish-text-primary;
+}
+
+.server-eyebrow {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -iwish-text-muted;
+}
+
+.server-section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -iwish-text-primary;
+}
+
+.server-muted {
+    -fx-font-size: 11px;
+    -fx-text-fill: -iwish-text-secondary;
+}
+
+/* Status & Metric Pills */
+.server-pill {
+    -fx-background-color: -iwish-background-lavender;
+    -fx-border-color: -iwish-border-soft;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 5px 12px;
+}
+
+.server-pill-text {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -iwish-text-secondary;
+}
+
+/* Buttons */
+.server-btn-primary {
+    -fx-background-color: -iwish-primary;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999px;
+    -fx-padding: 8px 18px;
+    -fx-cursor: hand;
+}
+.server-btn-primary:hover {
+    -fx-background-color: derive(-iwish-primary, -8%);
+}
+.server-btn-primary:disabled {
+    -fx-opacity: 0.5;
+    -fx-cursor: default;
+}
+
+.server-btn-peach {
+    -fx-background-color: -iwish-secondary;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999px;
+    -fx-padding: 8px 18px;
+    -fx-cursor: hand;
+}
+.server-btn-peach:hover {
+    -fx-background-color: derive(-iwish-secondary, -8%);
+}
+.server-btn-peach:disabled {
+    -fx-opacity: 0.5;
+    -fx-cursor: default;
+}
+
+.server-btn-secondary {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+.server-btn-secondary:hover {
+    -fx-background-color: -iwish-background-lavender;
+}
+.server-btn-secondary:disabled {
+    -fx-opacity: 0.5;
+    -fx-cursor: default;
+}
+
+.server-btn-danger {
+    -fx-background-color: #FFEEF0;
+    -fx-text-fill: -iwish-error;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-border-color: #FAD2D8;
+    -fx-border-width: 1px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+.server-btn-danger:hover {
+    -fx-background-color: #FFE3E7;
+}
+.server-btn-danger:disabled {
+    -fx-opacity: 0.5;
+    -fx-cursor: default;
+}
+
+/* Inputs */
+.server-input,
+.server-text-area {
+    -fx-background-color: -iwish-surface;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-prompt-text-fill: -iwish-text-muted;
+    -fx-font-size: 12px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-padding: 7px 12px;
+}
+.server-input:focused,
+.server-text-area:focused {
+    -fx-border-color: -iwish-primary;
+    -fx-border-width: 1.5px;
+}
+.server-text-area .content {
+    -fx-background-color: -iwish-surface;
+    -fx-background-radius: 12px;
+}
+
+.server-log-area {
+    -fx-font-family: "Consolas", "Monospaced";
+    -fx-font-size: 12px;
+    -fx-background-color: -iwish-background-lavender;
+    -fx-text-fill: -iwish-text-primary;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-padding: 8px;
+}
+.server-log-area .content {
+    -fx-background-color: -iwish-background-lavender;
+    -fx-background-radius: 14px;
+}
+
+/* TabPane (pill tabs) */
+.server-tabs {
+    -fx-background-color: transparent;
+    -fx-tab-min-height: 34px;
+}
+.server-tabs .tab-header-area {
+    -fx-padding: 4px 0 10px 0;
+}
+.server-tabs .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+.server-tabs .tab {
+    -fx-background-color: -iwish-surface;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 4px 18px;
+    -fx-cursor: hand;
+}
+.server-tabs .tab .tab-label {
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.server-tabs .tab:selected {
+    -fx-background-color: #FFEEF0;
+    -fx-border-color: #FFD5DC;
+}
+.server-tabs .tab:selected .tab-label {
+    -fx-text-fill: -iwish-primary;
+}
+.server-tabs .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+.server-tabs > .tab-content-area {
+    -fx-background-color: transparent;
+}
+
+/* TableView */
+.server-table {
+    -fx-background-color: -iwish-surface;
+    -fx-border-color: -iwish-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
+    -fx-padding: 4px;
+}
+.server-table .column-header-background {
+    -fx-background-color: -iwish-background-lavender;
+    -fx-background-radius: 12px 12px 0 0;
+}
+.server-table .column-header,
+.server-table .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -iwish-border transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-size: 36px;
+}
+.server-table .column-header .label {
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+.server-table .table-row-cell {
+    -fx-background-color: -iwish-surface;
+    -fx-border-color: transparent transparent #F3EEFB transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-cell-size: 36px;
+}
+.server-table .table-row-cell:odd {
+    -fx-background-color: #FFFDFB;
+}
+.server-table .table-row-cell:selected {
+    -fx-background-color: #FFEEF0;
+}
+.server-table .table-row-cell:selected .text {
+    -fx-fill: -iwish-text-primary;
+}
+
+/* CheckBox & Bottom Bar */
+.check-box {
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-font-size: 11px;
+}
+.check-box .box {
+    -fx-background-color: -iwish-surface;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.check-box:selected .mark {
+    -fx-background-color: -iwish-primary;
+}
+
+.server-footer {
+    -fx-background-color: -iwish-background-lavender;
+    -fx-border-color: -iwish-border-soft transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 8px 24px;
+}

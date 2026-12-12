@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.ImageView?>
@@ -11,100 +12,86 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="650.0" prefWidth="510.0" styleClass="iwish-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Add_new_wish_popupController">
-   <children>
-      <HBox alignment="CENTER_LEFT" prefHeight="34.0" prefWidth="450.0">
-         <children>
-            <VBox prefHeight="50.0" prefWidth="429.0">
-               <children>
-                  <Label fx:id="popupEyebrow" prefHeight="17.0" prefWidth="439.0" styleClass="iwish-label" text="A LITTLE SOMETHING FOR YOU">
-                     <VBox.margin>
-                        <Insets />
-                     </VBox.margin>
-                  </Label>
-                  <Label fx:id="popupTitle" styleClass="iwish-h2" text="Add a new wish">
-                     <VBox.margin>
-                        <Insets top="6.0" />
-                     </VBox.margin>
-                  </Label>
-               </children>
-            </VBox>
-            <Button fx:id="closeBtn" mnemonicParsing="false" onAction="#onCloseBtn" prefWidth="72.0" styleClass="iwish-button-outline" text="❌" />
-         </children>
-      </HBox>
-      <Label styleClass="iwish-body-small" text="What would make your day a little brighter?">
-         <VBox.margin>
-            <Insets top="6.0" />
-         </VBox.margin>
-      </Label>
-      <Button mnemonicParsing="false" onAction="#onBrowseCatalog" styleClass="iwish-button-outline" text="Browse thoughtful finds" />
-      <Button fx:id="clearCatalogSelectionBtn" managed="false" mnemonicParsing="false" onAction="#onUseCustomItem" styleClass="iwish-button-outline" text="Use these details as a custom wish" visible="false" />
-      <StackPane fx:id="productImgArea" onMouseClicked="#onProductImgAreaMouseClicked" prefHeight="124.0" prefWidth="449.0" styleClass="iwish-text-area">
-         <VBox.margin>
-            <Insets top="12.0" />
-         </VBox.margin>
-         <children>
-            <ImageView fx:id="productImg" fitHeight="120.0" fitWidth="388.0" pickOnBounds="true" preserveRatio="true" visible="false" />
-            <VBox alignment="CENTER" prefHeight="200.0" prefWidth="100.0">
-               <children>
-                  <Label fx:id="addProductText" styleClass="iwish-body-large" text="Add a product photo" />
-                  <Label fx:id="addProductTextDescription" styleClass="iwish-body-small" text="Click to choose from your computer" />
-               </children>
-            </VBox>
-         </children>
-      </StackPane>
-      <Label styleClass="iwish-label" text="Wish name">
-         <VBox.margin>
-            <Insets top="12.0" />
-         </VBox.margin>
-      </Label>
-      <TextField fx:id="productNameTextField" promptText="e.g. A lovely new camera" styleClass="iwish-text-area">
-         <VBox.margin>
-            <Insets top="4.0" />
-         </VBox.margin>
-      </TextField>
-      <HBox prefHeight="59.0" prefWidth="450.0" spacing="12.0">
-         <children>
-            <VBox prefHeight="59.0" prefWidth="223.0">
-               <children>
-                  <Label styleClass="iwish-label" text="Price" />
-                  <TextField fx:id="productPriceTextField" prefHeight="43.0" prefWidth="125.0" promptText="EGP 0.00" styleClass="iwish-text-area" />
-               </children>
-               <HBox.margin>
-                  <Insets />
-               </HBox.margin>
-            </VBox>
-            <VBox prefHeight="59.0" prefWidth="230.0">
-               <children>
-                  <Label styleClass="iwish-label" text="Product link (Optional)" />
-                  <TextField fx:id="productLinkTextField" promptText="https://" styleClass="iwish-text-area" />
-               </children>
-            </VBox>
-         </children>
-         <VBox.margin>
-            <Insets top="12.0" />
-         </VBox.margin>
-      </HBox>
-      <Label styleClass="iwish-label" text="A little description">
-         <VBox.margin>
-            <Insets top="12.0" />
-         </VBox.margin>
-      </Label>
-      <TextArea fx:id="productDescriptionTextField" prefHeight="80.0" prefWidth="450.0" promptText="Tell your friends why you love it..." styleClass="iwish-text-area" wrapText="true" />
-      <Label fx:id="errorMsg" styleClass="iwish-error" text="There are missing data, please enter all required data!!" visible="false">
-         <VBox.margin>
-            <Insets top="6.0" />
-         </VBox.margin>
-      </Label>
-      <HBox alignment="CENTER_RIGHT" prefHeight="44.0" prefWidth="450.0" spacing="12.0">
-         <VBox.margin>
-            <Insets top="12.0" />
-         </VBox.margin>
-         <children>
-            <Button fx:id="cancelBtn" mnemonicParsing="false" onAction="#onCancelBtn" styleClass="iwish-button-secondary" text="Cancel" />
-            <ProgressIndicator fx:id="uploadProgress" managed="false" maxHeight="18.0" maxWidth="18.0" visible="false" />
-            <Button fx:id="addToWishlistBtn" mnemonicParsing="false" onAction="#onaddToWishlistBtn" styleClass="iwish-button-primary" text="Add to wishlist" />
-         </children>
-      </HBox>
-   </children>
+<VBox alignment="TOP_CENTER" maxHeight="Infinity" maxWidth="510.0" minHeight="0.0" prefHeight="670.0" prefWidth="510.0" spacing="16.0" styleClass="iwish-dialog, iwish-wishlist-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Add_new_wish_popupController">
+    <children>
+        <HBox alignment="CENTER_RIGHT" maxWidth="Infinity">
+            <children>
+                <VBox alignment="CENTER" spacing="8.0" HBox.hgrow="ALWAYS">
+                    <children>
+                        <StackPane minHeight="52.0" minWidth="52.0" prefHeight="52.0" prefWidth="52.0" styleClass="iwish-dialog-icon-small">
+                            <children><Label styleClass="iwish-dialog-icon-glyph" text="♡" /></children>
+                        </StackPane>
+                        <Label fx:id="popupEyebrow" styleClass="iwish-label" text="A LITTLE SOMETHING FOR YOU" />
+                        <Label fx:id="popupTitle" styleClass="iwish-h2" text="Add a new wish" />
+                        <Label styleClass="iwish-dialog-subtitle" text="What would make your day a little brighter?" textAlignment="CENTER" wrapText="true" />
+                    </children>
+                </VBox>
+                <Button fx:id="closeBtn" mnemonicParsing="false" onAction="#onCloseBtn" styleClass="iwish-modal-close" text="×" />
+            </children>
+        </HBox>
+
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" styleClass="iwish-dialog-scrollpane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox spacing="10.0" styleClass="iwish-dialog-form">
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <children>
+                                <Button mnemonicParsing="false" onAction="#onBrowseCatalog" styleClass="iwish-button-secondary" text="Browse thoughtful finds" />
+                                <Button fx:id="clearCatalogSelectionBtn" managed="false" mnemonicParsing="false" onAction="#onUseCustomItem" styleClass="iwish-button-outline" text="Use as a custom wish" visible="false" />
+                            </children>
+                        </HBox>
+                        <StackPane fx:id="productImgArea" minHeight="112.0" onMouseClicked="#onProductImgAreaMouseClicked" prefHeight="112.0" styleClass="iwish-product-image-picker">
+                            <children>
+                                <ImageView fx:id="productImg" fitHeight="104.0" fitWidth="420.0" pickOnBounds="true" preserveRatio="true" visible="false" />
+                                <VBox alignment="CENTER" mouseTransparent="true" spacing="4.0">
+                                    <children>
+                                        <Label fx:id="addProductText" styleClass="iwish-body-large" text="Add a product photo" />
+                                        <Label fx:id="addProductTextDescription" styleClass="iwish-body-small" text="Click to choose from your computer" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </StackPane>
+                        <VBox spacing="5.0">
+                            <children>
+                                <Label styleClass="iwish-label" text="Wish name" />
+                                <TextField fx:id="productNameTextField" promptText="e.g. A lovely new camera" styleClass="iwish-text-area" />
+                            </children>
+                        </VBox>
+                        <HBox spacing="12.0">
+                            <children>
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label styleClass="iwish-label" text="Price" />
+                                        <TextField fx:id="productPriceTextField" promptText="EGP 0.00" styleClass="iwish-text-area" />
+                                    </children>
+                                </VBox>
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label styleClass="iwish-label" text="Product link (optional)" />
+                                        <TextField fx:id="productLinkTextField" promptText="https://" styleClass="iwish-text-area" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+                        <VBox spacing="5.0">
+                            <children>
+                                <Label styleClass="iwish-label" text="A little description" />
+                                <TextArea fx:id="productDescriptionTextField" minHeight="72.0" prefHeight="82.0" promptText="Tell your friends why you love it..." styleClass="iwish-text-area" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <Label fx:id="errorMsg" managed="false" styleClass="iwish-error" text="There are missing data, please enter all required data!" visible="false" wrapText="true" />
+                    </children>
+                    <padding><Insets bottom="4.0" left="2.0" right="8.0" top="2.0" /></padding>
+                </VBox>
+            </content>
+        </ScrollPane>
+
+        <HBox alignment="CENTER" spacing="12.0">
+            <children>
+                <Button fx:id="cancelBtn" maxWidth="Infinity" mnemonicParsing="false" onAction="#onCancelBtn" styleClass="iwish-button-secondary" text="Cancel" HBox.hgrow="ALWAYS" />
+                <ProgressIndicator fx:id="uploadProgress" maxHeight="20.0" maxWidth="20.0" managed="false" visible="false" />
+                <Button fx:id="addToWishlistBtn" maxWidth="Infinity" mnemonicParsing="false" onAction="#onaddToWishlistBtn" styleClass="iwish-button-primary" text="Add to wishlist" HBox.hgrow="ALWAYS" />
+            </children>
+        </HBox>
+    </children>
 </VBox>
