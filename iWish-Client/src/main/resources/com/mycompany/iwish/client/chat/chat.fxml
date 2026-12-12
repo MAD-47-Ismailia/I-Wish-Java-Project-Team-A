@@ -127,7 +127,7 @@
                                 </padding>
 
                                 <StackPane fx:id="giftThumb" styleClass="iwish-gift-thumb" />
-                                    
+
 
                                 <VBox alignment="CENTER_LEFT" spacing="0">
                                     <Label styleClass="iwish-body-small" text="THE SURPRISE" />
@@ -141,7 +141,7 @@
                             </HBox>
 
                             <!-- Messages (scrollable) -->
-                            <ScrollPane fx:id="messagesScroll" minHeight="0.0" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll" VBox.vgrow="ALWAYS">    
+                            <ScrollPane fx:id="messagesScroll" minHeight="0.0" fitToWidth="true" hbarPolicy="NEVER" styleClass="iwish-scroll" VBox.vgrow="ALWAYS">
                                 <content>
                                     <VBox fx:id="messagesArea" spacing="16" styleClass="iwish-messages-area">
                                         <padding>
