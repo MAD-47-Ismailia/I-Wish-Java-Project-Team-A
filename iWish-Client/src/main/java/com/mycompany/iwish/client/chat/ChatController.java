@@ -58,10 +58,12 @@ public class ChatController implements Initializable {
     private static final String GET_MESSAGES = "GET_MESSAGES";
     private static final String GET_GIFT_INFO = "GET_GIFT_INFO";
     private static final String SEND_MESSAGE = "SEND_MESSAGE";
+    private static final String ENSURE_SECRET_GIFT_CONVERSATION = "ENSURE_SECRET_GIFT_CONVERSATION";
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
     private static boolean openSecretGiftsOnNextLoad;
+    private static Integer pendingSecretWishId;
 
     // One background thread: requests go out one at a time, in order
     // (RequestHandler waits for each reply before the next one).
@@ -106,10 +108,12 @@ public class ChatController implements Initializable {
     private List<ConversationSummary> secrets = new ArrayList<>();
     private ConversationSummary current;
     private GiftInfo currentGift;      // set when the open chat is a secret group
+    private Integer initialSecretWishId;
 
 
     public static void openSecretGiftsTab() {
         openSecretGiftsOnNextLoad = true;
+        pendingSecretWishId = null;
         try {
             App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
         } catch (java.io.IOException exception) {
@@ -119,11 +123,30 @@ public class ChatController implements Initializable {
         }
     }
 
+    /** Opens or initializes the persistent group chat associated with a wish. */
+    public static void openSecretGiftForWish(int wishId) {
+        if (wishId <= 0) {
+            return;
+        }
+        pendingSecretWishId = wishId;
+        openSecretGiftsOnNextLoad = true;
+        try {
+            App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
+        } catch (IOException exception) {
+            pendingSecretWishId = null;
+            openSecretGiftsOnNextLoad = false;
+            System.err.println("Could not open the Secret Gifts conversation.");
+            exception.printStackTrace();
+        }
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         sidebarController.setActive("messages");
         sidebarController.setNotificationCount(2);
-        if (openSecretGiftsOnNextLoad) {
+        initialSecretWishId = pendingSecretWishId;
+        pendingSecretWishId = null;
+        if (openSecretGiftsOnNextLoad || initialSecretWishId != null) {
             openSecretGiftsOnNextLoad = false;
             secretGiftsTab.setSelected(true);
         }
@@ -173,6 +196,8 @@ public class ChatController implements Initializable {
     private static class Lists {
         List<ConversationSummary> friends;
         List<ConversationSummary> secrets;
+        ConversationSummary requestedSecret;
+        String secretOpenError;
     }
 
     /* What one round trip brings when a chat is opened. */
@@ -188,8 +213,19 @@ public class ChatController implements Initializable {
 
     /* Sidebar: both tabs at once. */
     private void loadLists() {
+        Integer requestedWishId = initialSecretWishId;
+        initialSecretWishId = null;
         async(() -> {
                     Lists l = new Lists();
+                    if (requestedWishId != null) {
+                        try {
+                            l.requestedSecret = ChatMapper.toConversation(request(
+                                    ENSURE_SECRET_GIFT_CONVERSATION,
+                                    data("wishId", requestedWishId)));
+                        } catch (RuntimeException ex) {
+                            l.secretOpenError = errorText(ex);
+                        }
+                    }
                     l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
                     l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
                     return l;
@@ -199,7 +235,27 @@ public class ChatController implements Initializable {
                     secrets = l.secrets;
                     if (firstLoad) {
                         firstLoad = false;
-                        switchTab();
+                        if (requestedWishId != null) {
+                            showConversationList(true);
+                            ConversationSummary requested = l.requestedSecret == null ? null
+                                    : secrets.stream()
+                                            .filter(c -> c.getConversationId()
+                                                    == l.requestedSecret.getConversationId())
+                                            .findFirst().orElse(null);
+                            if (requested != null) {
+                                openConversation(requested);
+                            } else {
+                                current = null;
+                                currentGift = null;
+                                refreshLists();
+                                showEmpty(true);
+                                showError(l.secretOpenError == null
+                                        ? "The Secret Gifts conversation could not be found."
+                                        : l.secretOpenError);
+                            }
+                        } else {
+                            switchTab();
+                        }
                     } else {
                         refreshLists();
                     }
@@ -266,13 +322,17 @@ public class ChatController implements Initializable {
     private void switchTab() {
         boolean secret = isSecretTab();
 
+        showConversationList(secret);
+
+        List<ConversationSummary> list = secret ? secrets : friends;
+        openConversation(list.isEmpty() ? null : list.get(0));
+    }
+
+    private void showConversationList(boolean secret) {
         friendsList.setVisible(!secret);
         friendsList.setManaged(!secret);
         secretGiftsList.setVisible(secret);
         secretGiftsList.setManaged(secret);
-
-        List<ConversationSummary> list = secret ? secrets : friends;
-        openConversation(list.isEmpty() ? null : list.get(0));
     }
 
     // ---------------------------------------------------------- sidebar lists
@@ -454,8 +514,8 @@ public class ChatController implements Initializable {
 
     if (gift != null) {
 
-        Label notice = new Label("This chat is hidden from "
-                + gift.getOwnerName() + ", the gift recipient");
+        Label notice = new Label("Secret chat for contributors to "
+                + gift.getItemName());
 
         notice.getStyleClass().add("iwish-hidden-notice");
 

@@ -270,6 +270,12 @@ public class RequestRouter {
                         "Contributions loaded.",
                         contributionHandler.getMyContributions(requireLogin()));
 
+            case "GET_TOTAL_CONTRIBUTIONS":
+                return JsonResponseHandler.success(
+                        "Contribution total loaded.",
+                        contributionHandler.getTotalContributions(
+                                requireLogin(), request.getInt("wishId")));
+
             // ---------- Gifts ----------
             case "GIFT_THIS":
                 return giftRevealHandler.giftThis(
@@ -288,6 +294,10 @@ public class RequestRouter {
                 return chatHandler.getConversations(
                         requireLogin(),
                         Boolean.parseBoolean(request.getString("secret")));
+
+            case "ENSURE_SECRET_GIFT_CONVERSATION":
+                return chatHandler.ensureSecretGiftConversation(
+                        requireLogin(), request.getInt("wishId"));
 
             case "GET_MESSAGES":
                 return chatHandler.getMessages(

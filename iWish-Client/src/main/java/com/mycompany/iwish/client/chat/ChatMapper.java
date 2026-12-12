@@ -68,6 +68,11 @@ public class ChatMapper {
         return readList(dataOf(response), CONVERSATIONS);
     }
 
+    /* ENSURE_SECRET_GIFT_CONVERSATION -> the group selected after initialization. */
+    public static ConversationSummary toConversation(String response) {
+        return readObject(dataOf(response), ConversationSummary.class);
+    }
+
     /* GET_MESSAGES -> the messages of one chat, oldest first. */
     public static List<ChatMessage> toMessages(String response) {
         return readList(dataOf(response), MESSAGES);

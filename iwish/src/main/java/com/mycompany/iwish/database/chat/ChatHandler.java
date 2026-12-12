@@ -57,23 +57,37 @@ public class ChatHandler {
     }
 }
 
-    /* Opening a chat: all its messages, oldest first. */
-    public String getMessages(int userId, int conversationId) {
+    public String ensureSecretGiftConversation(int userId, int wishId) {
         try {
-            if (!chatDAO.isParticipant(conversationId, userId)) {
-                return JsonResponseHandler.error("You are not part of this conversation");
-            }
-            List<ChatMessage> list = chatDAO.getMessages(conversationId);
-            return JsonResponseHandler.success("Messages loaded", list);
+            return JsonResponseHandler.success(
+                    "Secret Gift conversation ready",
+                    chatDAO.ensureSecretGiftConversation(userId, wishId));
+        } catch (IllegalArgumentException e) {
+            return JsonResponseHandler.error(e.getMessage());
         } catch (SQLException e) {
             return serverError(e);
         }
     }
 
-    /* Opening a gift group: data for the gift card and the "hidden from" notice. */
+    /* Opening a chat: all its messages, oldest first. */
+    public String getMessages(int userId, int conversationId) {
+        try {
+            if (!ensureConversationAccess(userId, conversationId)) {
+                return JsonResponseHandler.error("You are not part of this conversation");
+            }
+            List<ChatMessage> list = chatDAO.getMessages(conversationId);
+            return JsonResponseHandler.success("Messages loaded", list);
+        } catch (IllegalArgumentException e) {
+            return JsonResponseHandler.error(e.getMessage());
+        } catch (SQLException e) {
+            return serverError(e);
+        }
+    }
+
+    /* Opening a gift group: Wish and participant summary for the chat header. */
     public String getGiftInfo(int userId, int conversationId) {
         try {
-            if (!chatDAO.isParticipant(conversationId, userId)) {
+            if (!ensureConversationAccess(userId, conversationId)) {
                 return JsonResponseHandler.error("You are not part of this conversation");
             }
             GiftInfo info = chatDAO.getGiftInfo(conversationId);
@@ -81,6 +95,8 @@ public class ChatHandler {
                 return JsonResponseHandler.error("This is not a gift group");
             }
             return JsonResponseHandler.success("Gift info loaded", info);
+        } catch (IllegalArgumentException e) {
+            return JsonResponseHandler.error(e.getMessage());
         } catch (SQLException e) {
             return serverError(e);
         }
@@ -93,18 +109,28 @@ public class ChatHandler {
             if (text.isEmpty()) {
                 return JsonResponseHandler.error("Message is empty");
             }
-            if (!chatDAO.isParticipant(conversationId, userId)) {
+            if (!ensureConversationAccess(userId, conversationId)) {
                 return JsonResponseHandler.error("You are not part of this conversation");
-            }
-            if (chatDAO.isGiftOwner(conversationId, userId)) {
-                // the gift owner must never write in their own surprise group
-                return JsonResponseHandler.error("You can't write in this conversation");
             }
             ChatMessage saved = chatDAO.sendMessage(conversationId, userId, text);
             return JsonResponseHandler.success("Message sent", saved);
+        } catch (IllegalArgumentException e) {
+            return JsonResponseHandler.error(e.getMessage());
         } catch (SQLException e) {
             return serverError(e);
         }
+    }
+
+    /** Secret groups require a current contribution, plus synchronized membership. */
+    private boolean ensureConversationAccess(int userId, int conversationId) throws SQLException {
+        Integer wishId = chatDAO.getSecretGiftWishId(conversationId);
+        if (wishId != null) {
+            ConversationSummary group = chatDAO.ensureSecretGiftConversation(userId, wishId);
+            if (group.getConversationId() != conversationId) {
+                return false;
+            }
+        }
+        return chatDAO.isParticipant(conversationId, userId);
     }
 
     /* The real error goes to the server log, the user only sees a generic message. */
@@ -119,6 +145,7 @@ public class ChatHandler {
 ) throws SQLException {
 
     List<Integer> recipients = new java.util.ArrayList<>();
+    Integer secretWishId = chatDAO.getSecretGiftWishId(conversationId);
 
     for (int userId : chatDAO.getParticipantIds(conversationId)) {
 
@@ -127,8 +154,8 @@ public class ChatHandler {
             continue;
         }
 
-        // Never expose secret gift conversations to the gift owner.
-        if (chatDAO.isGiftOwner(conversationId, userId)) {
+        if (secretWishId != null
+                && !chatDAO.isSecretGiftContributor(secretWishId, userId)) {
             continue;
         }
 

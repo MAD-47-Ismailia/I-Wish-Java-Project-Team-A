@@ -415,7 +415,10 @@ public class WishlistController implements Initializable {
     }
 
     void openSecretGiftChat(WishlistItemModel item, FriendModel friend) {
-        com.mycompany.iwish.client.chat.ChatController.openSecretGiftsTab();
+        if (item == null || item.getBackendWishId() <= 0) {
+            return;
+        }
+        com.mycompany.iwish.client.chat.ChatController.openSecretGiftForWish(item.getBackendWishId());
     }
 
     private Stage createModal(Parent root, double width, double height) {
