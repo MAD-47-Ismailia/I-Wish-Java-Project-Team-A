@@ -33,7 +33,7 @@
                     <SVGPath content="M9 18l6-6-6-6" scaleX="0.58" scaleY="0.58"
                              style="-fx-fill: transparent; -fx-stroke: #A296B7; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
                 </Group>
-                <Label text="Dashboard" styleClass="iwish-body" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
+                <Label text="Home" styleClass="iwish-body" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;"/>
             </HBox>
 
             <Region HBox.hgrow="ALWAYS"/>
