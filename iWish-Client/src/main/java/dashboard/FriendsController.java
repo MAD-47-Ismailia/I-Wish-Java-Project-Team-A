@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.utils.RequestHandler;
 import com.mycompany.iwish.client.utils.Session;
 import com.mycompany.iwish.client.utils.SocketManager;
@@ -35,6 +36,12 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.ByteArrayInputStream;
+import java.util.Base64;
+import java.util.Objects;
 
 public class FriendsController {
 
@@ -45,6 +52,7 @@ public class FriendsController {
         final String name, initials, tone, since;
         final boolean online;
         final int wishes;
+        String picture;
 
         FriendItem(int userId, String name, String initials, String tone,
                    boolean online, int wishes, String since) {
@@ -61,6 +69,7 @@ public class FriendsController {
     private static class RequestItem {
         final int userId;
         final String name, initials, initialsColor, avatarBg, message;
+        String picture;
 
         RequestItem(int userId, String name, String initials,
                     String initialsColor, String avatarBg, String message) {
@@ -125,7 +134,7 @@ public class FriendsController {
                     String since = createdAt.length() >= 10
                             ? "Friends since " + createdAt.substring(0, 10)
                             : "Friends";
-                    friends.add(new FriendItem(
+                    FriendItem item = new FriendItem(
                             f.get("userId").getAsInt(),
                             name,
                             initialsOf(name),
@@ -133,7 +142,10 @@ public class FriendsController {
                             false,
                             f.get("wishesCount").getAsInt(),
                             since
-                    ));
+                    );
+                    if (f.has("profilePicture") && !f.get("profilePicture").isJsonNull())
+                        item.picture = f.get("profilePicture").getAsString();
+                    friends.add(item);
                 }
             }
 
@@ -143,14 +155,17 @@ public class FriendsController {
                 for (JsonElement el : reqArr) {
                     JsonObject r = el.getAsJsonObject();
                     String name = r.get("fullName").getAsString();
-                    requests.add(new RequestItem(
+                    RequestItem item = new RequestItem(
                             r.get("userId").getAsInt(),
                             name,
                             initialsOf(name),
                             "#6B5B95",
                             "#EFE7FF",
                             "Would love to be friends"
-                    ));
+                    );
+                    if (r.has("profilePicture") && !r.get("profilePicture").isJsonNull())
+                        item.picture = r.get("profilePicture").getAsString();
+                    requests.add(item);
                 }
             }
 
@@ -312,6 +327,7 @@ public class FriendsController {
         Label ini = new Label(r.initials);
         ini.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + r.initialsColor + ";");
         avatar.getChildren().add(ini);
+        showPicture(avatar, r.picture, 36);
 
         Label name = new Label(r.name);
         name.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;");
@@ -361,6 +377,7 @@ public class FriendsController {
         Label initials = styled(new Label(f.initials), "friends-initials", "friends-initials-" + f.tone);
         StackPane avatar = styled(new StackPane(initials), "friends-avatar");
         fixSize(avatar, 54);
+        showPicture(avatar, f.picture, 54);
         if (f.online) {
             Circle dot = styled(new Circle(4), "friends-online-dot");
             StackPane.setAlignment(dot, Pos.BOTTOM_RIGHT);
@@ -458,6 +475,88 @@ public class FriendsController {
             stage.setScene(scene);
             stage.showAndWait();
 }
+
+    private static final String AVATAR_PATH_KEY = "iwish.avatarPath";
+
+    /**
+     * Draws a circular profile picture on top of an avatar StackPane.
+     * Supports server-relative paths (via MediaLoader), local/resource paths,
+     * and data URIs. Falls back to the initials underneath if empty or failed.
+     */
+    public static void showPicture(StackPane box, String picture, double size) {
+        if (box == null) return;
+        if (picture == null || picture.isBlank()) {
+            box.getProperties().remove(AVATAR_PATH_KEY);
+            clearAvatarImage(box);
+            return;
+        }
+
+        String trimmed = picture.trim();
+        box.getProperties().put(AVATAR_PATH_KEY, trimmed);
+        clearAvatarImage(box);
+
+        if (trimmed.startsWith("data:")) {
+            try {
+                int comma = trimmed.indexOf(',');
+                if (comma < 0) return;
+                byte[] bytes = Base64.getMimeDecoder().decode(trimmed.substring(comma + 1));
+                Image img = new Image(new ByteArrayInputStream(bytes));
+                if (!img.isError() && img.getWidth() > 0 && img.getHeight() > 0) {
+                    applyAvatarImage(box, new ImageView(), img, size);
+                }
+            } catch (Exception ex) {
+                System.err.println("showPicture failed: " + ex);
+            }
+            return;
+        }
+
+        ImageView iv = new ImageView();
+        MediaLoader.loadImageAsync(trimmed, iv, loaded -> {
+            if (!Objects.equals(box.getProperties().get(AVATAR_PATH_KEY), trimmed)) {
+                return;
+            }
+            if (loaded == null || loaded.isError() || loaded.getWidth() <= 0 || loaded.getHeight() <= 0) {
+                clearAvatarImage(box);
+                return;
+            }
+            applyAvatarImage(box, iv, loaded, size);
+        });
+    }
+
+    private static void clearAvatarImage(StackPane box) {
+        box.getChildren().removeIf(n -> n instanceof ImageView);
+        for (Node child : box.getChildren()) {
+            if (child instanceof Label) {
+                child.setVisible(true);
+            }
+        }
+    }
+
+    private static void applyAvatarImage(StackPane box, ImageView iv, Image img, double size) {
+        double w = img.getWidth(), h = img.getHeight();
+        double side = Math.min(w, h);
+
+        iv.setImage(img);
+        iv.setViewport(new Rectangle2D((w - side) / 2, (h - side) / 2, side, side));
+        iv.setFitWidth(size);
+        iv.setFitHeight(size);
+        iv.setPreserveRatio(false);
+        iv.setSmooth(true);
+        iv.setClip(new Circle(size / 2, size / 2, size / 2));
+
+        box.getChildren().removeIf(n -> n instanceof ImageView);
+        for (Node child : box.getChildren()) {
+            if (child instanceof Label) {
+                child.setVisible(false);
+            }
+        }
+        int insertIndex = 0;
+        while (insertIndex < box.getChildren().size()
+                && !(box.getChildren().get(insertIndex) instanceof Circle)) {
+            insertIndex++;
+        }
+        box.getChildren().add(insertIndex, iv);
+    }
 
     private static String initialsOf(String fullName) {
         if (fullName == null || fullName.isBlank()) return "?";

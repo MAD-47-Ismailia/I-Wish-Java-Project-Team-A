@@ -37,19 +37,29 @@ public class DashboardService {
         public int wishesCount;
     }
 
+    public static class FriendPreview {
+        public int userId;
+        public String fullName;
+        public String profilePicture;
+    }
+
     public static class DashboardData {
         public String userName;
+        public String profilePicture;
         public int friendsCount;
         public int wishesCount;
         public int totalContributed;
         public int unreadNotifications;
         public List<String> friendNames = new ArrayList<>();
+        public List<FriendPreview> friends = new ArrayList<>();
         public UpcomingBirthday upcomingBirthday;
     }
 
     public DashboardData load(int myId) throws SQLException {
         DashboardData d = new DashboardData();
-        d.userName = nameOf(myId);
+        User me = users.findById(myId);
+        d.userName = me == null ? "Unknown" : me.getFullName();
+        d.profilePicture = me == null ? null : me.getProfilePicture();
         d.wishesCount = friendships.countWishes(myId);
 
 
@@ -65,6 +75,13 @@ public class DashboardService {
                 friendUsers.add(friendUser);
                 if (d.friendNames.size() < 4) {
                     d.friendNames.add(friendUser.getFullName());
+                }
+                if (d.friends.size() < 4) {
+                    FriendPreview fp = new FriendPreview();
+                    fp.userId = friendUser.getUserId();
+                    fp.fullName = friendUser.getFullName();
+                    fp.profilePicture = friendUser.getProfilePicture();
+                    d.friends.add(fp);
                 }
             } else if (d.friendNames.size() < 4) {
                 d.friendNames.add("Unknown");
@@ -103,10 +120,5 @@ public class DashboardService {
             candidate = birthdate.withYear(today.getYear() + 1);
         }
         return candidate;
-    }
-
-    private String nameOf(int userId) throws SQLException {
-        User user = users.findById(userId);
-        return user == null ? "Unknown" : user.getFullName();
     }
 }

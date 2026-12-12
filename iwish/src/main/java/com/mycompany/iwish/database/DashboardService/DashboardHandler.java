@@ -2,7 +2,9 @@
 package com.mycompany.iwish.database.DashboardService;
 
 import com.mycompany.iwish.utils.JsonResponseHandler;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.sql.SQLException;
 
@@ -26,11 +28,21 @@ public class DashboardHandler {
             Map<String, Object> data = new LinkedHashMap<>();
 
             data.put("userName", d.userName);
+            data.put("profilePicture", d.profilePicture);
             data.put("friendsCount", d.friendsCount);
             data.put("wishesCount", d.wishesCount);
             data.put("totalContributed", d.totalContributed);
             data.put("unreadNotifications", d.unreadNotifications);
             data.put("friendNames", d.friendNames);
+            List<Map<String, Object>> friends = new ArrayList<>(d.friends.size());
+            for (DashboardService.FriendPreview fp : d.friends) {
+                Map<String, Object> fMap = new LinkedHashMap<>();
+                fMap.put("userId", fp.userId);
+                fMap.put("fullName", fp.fullName);
+                fMap.put("profilePicture", fp.profilePicture);
+                friends.add(fMap);
+            }
+            data.put("friends", friends);
             data.put("upcomingBirthday", toMap(d.upcomingBirthday));
 
             return JsonResponseHandler.success("Dashboard loaded.", data);

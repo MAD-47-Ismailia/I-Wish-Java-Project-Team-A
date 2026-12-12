@@ -70,8 +70,18 @@ public class HomeController {
             String fullName = data.has("userName") && !data.get("userName").isJsonNull()
                     ? data.get("userName").getAsString()
                     : Session.getFullName();
+            String profilePicture = data.has("profilePicture")
+                    ? (data.get("profilePicture").isJsonNull() ? null : data.get("profilePicture").getAsString())
+                    : Session.getProfilePicture();
+            if (data.has("profilePicture")) {
+                Session.setProfilePicture(profilePicture);
+            }
 
             userInitialsLabel.setText(initialsOf(fullName));
+            if (userInitialsLabel.getParent() instanceof StackPane) {
+                StackPane box = (StackPane) userInitialsLabel.getParent();
+                FriendsController.showPicture(box, profilePicture, 30);
+            }
             userNameLabel.setText(fullName);
             bannerDateLabel.setText(LocalDate.now().format(BANNER_DATE_FMT).toUpperCase(Locale.ENGLISH));
             greetingLabel.setText("Good morning, " + firstNameOf(fullName) + ". Ready to make someone's day?");
@@ -86,12 +96,25 @@ public class HomeController {
             applyUpcomingBirthday(upcoming);
 
             friendsList.getChildren().clear();
-            JsonArray names = data.getAsJsonArray("friendNames");
             List<HomeData.Friend> list = new ArrayList<>();
-            if (names != null) {
-                for (JsonElement el : names) {
-                    String name = el.getAsString();
-                    list.add(new HomeData.Friend(name, initialsOf(name), "#735C7C", "#EFE7FF", "Friend", false, 120));
+            if (data.has("friends") && data.get("friends").isJsonArray()) {
+                for (JsonElement el : data.getAsJsonArray("friends")) {
+                    JsonObject fObj = el.getAsJsonObject();
+                    String name = fObj.has("fullName") && !fObj.get("fullName").isJsonNull()
+                            ? fObj.get("fullName").getAsString()
+                            : "Friend";
+                    String pic = fObj.has("profilePicture") && !fObj.get("profilePicture").isJsonNull()
+                            ? fObj.get("profilePicture").getAsString()
+                            : null;
+                    list.add(new HomeData.Friend(name, initialsOf(name), "#735C7C", "#EFE7FF", "Friend", false, 120, pic));
+                }
+            } else {
+                JsonArray names = data.getAsJsonArray("friendNames");
+                if (names != null) {
+                    for (JsonElement el : names) {
+                        String name = el.getAsString();
+                        list.add(new HomeData.Friend(name, initialsOf(name), "#735C7C", "#EFE7FF", "Friend", false, 120));
+                    }
                 }
             }
             for (HomeData.Friend f : list) {
@@ -246,6 +269,7 @@ public class HomeController {
         initials.getStyleClass().add("iwish-body");
         initials.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: " + f.initialsColor() + ";");
         avatar.getChildren().add(initials);
+        FriendsController.showPicture(avatar, f.profilePicture(), 27);
 
         if (f.online()) {
             Circle dot = new Circle(3.5);
