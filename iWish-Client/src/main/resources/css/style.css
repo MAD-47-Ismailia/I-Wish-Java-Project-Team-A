@@ -95,9 +95,9 @@
     -fx-background-color: -iwish-background;
 }
 .iwish-sidebar {
-    -fx-pref-width: 240px;
-    -fx-min-width: 240px;
-    -fx-max-width: 240px;
+    -fx-pref-width: 226px;
+    -fx-min-width: 226px;
+    -fx-max-width: 226px;
     -fx-background-color: -iwish-surface;
     -fx-border-color: transparent -iwish-border transparent transparent;
     -fx-border-width: 0 1px 0 0;
@@ -476,7 +476,8 @@
     -fx-border-color: transparent;
 }
 
-.iwish-scroll-content > .grid-pane {
+.iwish-scroll-content > .grid-pane,
+.iwish-scroll-content > .flow-pane {
     -fx-background-color: #F8F5FF;
 }
 

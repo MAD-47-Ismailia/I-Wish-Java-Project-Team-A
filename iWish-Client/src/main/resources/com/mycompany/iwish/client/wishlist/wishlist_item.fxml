@@ -14,7 +14,7 @@
       <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxWidth="230.0" minWidth="230.0" prefHeight="112.0" prefWidth="230.0" styleClass="iwish-card-image" VBox.vgrow="NEVER">
          <VBox.margin><Insets left="-16.0" right="-16.0" top="-16.0" /></VBox.margin>
          <children>
-            <ImageView fx:id="wishlistItemImg" fitHeight="112.0" fitWidth="231.0" pickOnBounds="true">
+            <ImageView fx:id="wishlistItemImg" fitHeight="112.0" fitWidth="231.0" pickOnBounds="true" preserveRatio="true">
                <StackPane.margin>
                   <Insets />
                </StackPane.margin></ImageView>

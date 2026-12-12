@@ -29,7 +29,7 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -50,7 +50,7 @@ public class WishlistController implements Initializable {
     @FXML
     private TextField searchTextField;
     @FXML
-    private GridPane gridPane;
+    private FlowPane gridPane;
     @FXML
     private VBox emptyState;
     @FXML
@@ -568,9 +568,7 @@ public class WishlistController implements Initializable {
             controller.setParent(editable ? this : null);
             controller.setEditable(editable);
 
-            GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-            GridPane.setFillWidth(card, true);
-            gridPane.add(card, i % 3, i / 3);
+            gridPane.getChildren().add(card);
         } catch (IOException ex) {
             showError("Could not display a wishlist item.", ex);
         }
@@ -583,9 +581,7 @@ public class WishlistController implements Initializable {
                 VBox card = loader.load();
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(items[i], selectedFriend, this);
-                GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-                GridPane.setFillWidth(card, true);
-                gridPane.add(card, i % 3, i / 3);
+                gridPane.getChildren().add(card);
             } catch (IOException ex) {
                 showError("Could not display a friend’s wish.", ex);
             }
@@ -602,10 +598,10 @@ public class WishlistController implements Initializable {
             controller.setItem(items[i]);
             controller.setOnOpen(this::showFriendWishlist);
 
-            GridPane.setHgrow(card, javafx.scene.layout.Priority.ALWAYS);
-            GridPane.setFillWidth(card, true);
-            GridPane.setColumnSpan(card, 3);
-            gridPane.add(card, 0, i);
+            card.setMinWidth(0.0);
+            card.setMaxWidth(Double.MAX_VALUE);
+            card.prefWidthProperty().bind(gridPane.widthProperty());
+            gridPane.getChildren().add(card);
         } catch (IOException ex) {
             showError("Could not display a friend’s wishlist.", ex);
         }

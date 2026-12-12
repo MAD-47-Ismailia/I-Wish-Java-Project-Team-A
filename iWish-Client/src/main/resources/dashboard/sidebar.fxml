@@ -10,8 +10,8 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="dashboard.SidebarController"
       styleClass="iwish-sidebar" spacing="2"
-      minWidth="244" prefWidth="244" maxWidth="244"
-      style="-fx-border-color: transparent #EFE7FF transparent transparent; -fx-border-width: 0 1 0 0; -fx-padding: 25 30 24 15;">
+      minWidth="226" prefWidth="226" maxWidth="226"
+      style="-fx-border-color: transparent #EFE7FF transparent transparent; -fx-border-width: 0 1 0 0; -fx-padding: 25 12 24 15;">
 
     <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 0 0 32 9;">
         <StackPane minWidth="31" minHeight="31" prefWidth="31" prefHeight="31" maxWidth="31" maxHeight="31"
