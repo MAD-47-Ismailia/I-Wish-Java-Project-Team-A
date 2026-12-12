@@ -24,12 +24,18 @@ public class SignUpController {
     @FXML private TextField emailField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
+    @FXML private TextField visiblePasswordField;
+    @FXML private TextField visibleConfirmPasswordField;
     @FXML private DatePicker birthdayPicker;
     @FXML private Label errorLabel;
     @FXML private Button createAccountButton;
 
     @FXML
     private void initialize() {
+        // Keep each hidden/visible pair in sync so toggling never loses what was typed.
+        visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        visibleConfirmPasswordField.textProperty().bindBidirectional(confirmPasswordField.textProperty());
+
         // "Future dates aren't available": disable every date after today.
         birthdayPicker.setDayCellFactory(picker -> new DateCell() {
             @Override
@@ -38,6 +44,31 @@ public class SignUpController {
                 setDisable(empty || date.isAfter(LocalDate.now()));
             }
         });
+    }
+
+    @FXML
+    private void onTogglePassword() {
+        toggle(passwordField, visiblePasswordField);
+    }
+
+    @FXML
+    private void onToggleConfirmPassword() {
+        toggle(confirmPasswordField, visibleConfirmPasswordField);
+    }
+
+    /** Swaps between the dotted field and the plain text field. */
+    private void toggle(PasswordField hidden, TextField visible) {
+        boolean show = !visible.isVisible();
+
+        visible.setVisible(show);
+        visible.setManaged(show);
+        hidden.setVisible(!show);
+        hidden.setManaged(!show);
+
+        // Put the cursor back in whichever field is now showing.
+        TextField active = show ? visible : hidden;
+        active.requestFocus();
+        active.positionCaret(active.getText().length());
     }
 
     @FXML
