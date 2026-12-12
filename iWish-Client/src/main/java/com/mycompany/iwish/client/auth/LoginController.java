@@ -8,12 +8,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.mycompany.iwish.client.utils.RequestHandler;
 import com.mycompany.iwish.client.utils.Session;
-import com.mycompany.iwish.client.utils.SocketManager;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javafx.scene.Parent;
 
 public class LoginController {
 
@@ -46,65 +44,49 @@ public class LoginController {
         active.positionCaret(active.getText().length());
     }
 
-   @FXML
-private void onSignIn() {
-    String error = validate();
-    if (error != null) {
-        showError(error);
-        return;
-    }
-    hideError();
-
-    String email = emailField.getText().trim();
-    String password = passwordField.getText();
-
-    signInButton.setDisable(true);
-
-    try {
-        SocketManager.getInstance().connect();
-        RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
-
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("email", email);
-        data.put("password", password);
-
-        String responseJson = requestHandler.sendRequest("LOGIN", data);
-        JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
-
-        boolean success = response.get("success").getAsBoolean();
-        if (!success) {
-            showError(response.get("message").getAsString());
+    @FXML
+    private void onSignIn() {
+        String error = validate();
+        if (error != null) {
+            showError(error);
             return;
         }
+        hideError();
 
-        // Save the logged-in user's data for the UI. The server keeps its own
-        // session on this connection, so no userId is sent on later requests.
-        JsonObject userData = response.getAsJsonObject("data");
-        String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
-                ? userData.get("bio").getAsString()
-                : "";
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("email", emailField.getText().trim());
+        data.put("password", passwordField.getText());
 
-        String profilePicture = userData.has("profilePicture")
-                && !userData.get("profilePicture").isJsonNull()
-                ? userData.get("profilePicture").getAsString()
-                : null;
+        // Block the whole page while waiting, so nothing is clicked twice.
+        Parent page = signInButton.getScene().getRoot();
+        page.setDisable(true);
 
-        Session.set(
-                userData.get("userId").getAsInt(),
-                userData.get("fullName").getAsString(),
-                userData.get("email").getAsString(),
-                bio,
-                profilePicture
-        );
-        App.setRoot("home");
-
-    } catch (Exception e) {
-        showError("Could not connect to the server. Please try again.");
-        e.printStackTrace();
-    } finally {
-        signInButton.setDisable(false);
+        AuthRequest.send("LOGIN", data, userData -> {
+            page.setDisable(false);
+            openHome(userData);
+        }, message -> {
+            page.setDisable(false);
+            showError(message);
+        });
     }
-}
+
+    private void openHome(JsonObject userData) {
+        try {
+            // Save the logged-in user's data for the UI. The server keeps its own
+            // session on this connection, so no userId is sent on later requests.
+            Session.set(
+                    userData.get("userId").getAsInt(),
+                    userData.get("fullName").getAsString(),
+                    userData.get("email").getAsString(),
+                    AuthRequest.text(userData, "bio", ""),
+                    AuthRequest.text(userData, "profilePicture", null)
+            );
+            App.setRoot("home");
+        } catch (Exception e) {
+            showError("You are signed in, but the home page could not be opened.");
+            e.printStackTrace();
+        }
+    }
 
     /** Navigate to the Sign Up screen. */
     @FXML
