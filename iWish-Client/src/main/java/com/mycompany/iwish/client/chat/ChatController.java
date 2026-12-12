@@ -50,6 +50,15 @@ import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import java.util.HashSet;
 import java.util.Set;
+import com.mycompany.iwish.client.utils.MediaLoader;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.shape.Rectangle;
 
 public class ChatController implements Initializable {
 
@@ -64,6 +73,7 @@ public class ChatController implements Initializable {
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
     private static boolean openSecretGiftsOnNextLoad;
     private static Integer pendingSecretWishId;
+    private LocalDate lastDisplayedMessageDate;
 
     // One background thread: requests go out one at a time, in order
     // (RequestHandler waits for each reply before the next one).
@@ -103,12 +113,17 @@ public class ChatController implements Initializable {
     @FXML private VBox emptyState;
     @FXML private Button findFriendButton;
     @FXML private Label viewProgressLink;
+    @FXML private StackPane headerAvatar;
+    @FXML private StackPane giftThumb;
 
     private List<ConversationSummary> friends = new ArrayList<>();
     private List<ConversationSummary> secrets = new ArrayList<>();
     private ConversationSummary current;
     private GiftInfo currentGift;      // set when the open chat is a secret group
     private Integer initialSecretWishId;
+    private ImageView headerPicture;                         // the picture now on the header avatar
+    private final Map<String, Image> pictures = new HashMap<>();
+    private final Set<String> missingPictures = new HashSet<>();
 
 
     public static void openSecretGiftsTab() {
@@ -175,7 +190,7 @@ public class ChatController implements Initializable {
 
         viewProgressLink.setOnMouseClicked(e -> {
             if (currentGift != null) {
-                WishlistController.openFriend(currentGift.getOwnerName());
+                WishlistController.openFriendWish(currentGift.getWishId());
             }
         });
 
@@ -205,11 +220,6 @@ public class ChatController implements Initializable {
         GiftInfo gift;   // only for secret groups
     }
     
-    private static class PollResult {
-        Lists lists;
-        List<ChatMessage> messages;
-    }
-
     /* Sidebar: both tabs at once. */
     private void loadLists() {
         Integer requestedWishId = initialSecretWishId;
@@ -384,9 +394,9 @@ public class ChatController implements Initializable {
             avatar = buildLockAvatar();
             previewText = c.getFriendsIn() + " friends · " + c.getItemName();
         } else {
-            avatar = buildAvatar(initials(c.getOtherFullName()), false);
+            avatar = buildAvatar(initials(c.getOtherFullName()), c.getOtherProfilePicture(), false);
             previewText = c.getLastMessage() == null ? "" : c.getLastMessage();
-            timeText = c.getLastSentAt() == null ? "" : c.getLastSentAt().format(TIME);
+            timeText = c.getLastSentAt() == null ? "" : formatChatTime(c.getLastSentAt());
         }
 
         Label name = new Label(c.getDisplayName());
@@ -395,6 +405,9 @@ public class ChatController implements Initializable {
         Label preview = new Label(previewText);
         preview.getStyleClass().add("iwish-body-small");
         preview.setWrapText(true);
+        preview.setMinHeight(Region.USE_PREF_SIZE);
+        preview.setPrefHeight(32);
+        preview.setMaxHeight(32);       
 
         VBox texts = new VBox(3, name, preview);
         texts.setMinWidth(0);
@@ -417,6 +430,59 @@ public class ChatController implements Initializable {
         return item;
     }
 
+    
+    private String formatChatTime(LocalDateTime dateTime) {
+    LocalDateTime now = LocalDateTime.now();
+
+    if (dateTime.toLocalDate().equals(now.toLocalDate())) {
+        return dateTime.format(TIME);
+    }
+
+    if (dateTime.toLocalDate().equals(now.toLocalDate().minusDays(1))) {
+        return "Yesterday";
+    }
+
+    if (dateTime.isAfter(now.minusDays(7))) {
+        return dateTime.format(DateTimeFormatter.ofPattern("EEEE"));
+    }
+
+    return dateTime.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+}
+    
+    
+    private void addMessageWithDate(ChatMessage m, boolean isSecretGift) {
+    LocalDate messageDate = m.getSentAt().toLocalDate();
+
+    if (!messageDate.equals(lastDisplayedMessageDate)) {
+        Label dateLabel = new Label(formatMessageDate(messageDate));
+        dateLabel.getStyleClass().add("iwish-date-separator");
+
+        HBox dateContainer = new HBox(dateLabel);
+        dateContainer.setAlignment(Pos.CENTER);
+
+        messagesArea.getChildren().add(dateContainer);
+
+        lastDisplayedMessageDate = messageDate;
+    }
+
+    messagesArea.getChildren().add(buildMessage(m, isSecretGift));
+}
+    
+    private String formatMessageDate(LocalDate date) {
+    LocalDate today = LocalDate.now();
+
+    if (date.equals(today)) {
+        return "Today";
+    }
+
+    if (date.equals(today.minusDays(1))) {
+        return "Yesterday";
+    }
+
+    return date.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy"));
+}
+    
+    
     // ---------------------------------------------------------- show / hide areas
 
     private void show(Node n, boolean visible) {
@@ -450,7 +516,10 @@ public class ChatController implements Initializable {
         displayedMessageIds.clear();
         messagesArea.getChildren().clear();
         refreshLists();
-
+        if (headerPicture != null) {               // remove the previous chat's picture
+             headerAvatar.getChildren().remove(headerPicture);
+             headerPicture = null;
+        }
         if (c == null) {
             showEmpty(true);
             return;
@@ -467,10 +536,11 @@ public class ChatController implements Initializable {
 
         if (secret) {
             chatNameLabel.setText(c.getTitle());
-        } else {
-            chatNameLabel.setText(c.getDisplayName());
-            avatarInitials.setText(initials(c.getOtherFullName()));
-        }
+        }else {
+             chatNameLabel.setText(c.getDisplayName());
+             avatarInitials.setText(initials(c.getOtherFullName()));
+             headerPicture = addPicture(headerAvatar, c.getOtherProfilePicture(), 44, 22);
+            }
 
         int id = c.getConversationId();
         async(() -> {
@@ -498,19 +568,23 @@ public class ChatController implements Initializable {
     }
 
     private void showGift(GiftInfo g) {
-        currentGift = g;
-        giftNameLabel.setText(g.getItemName());
-        giftProgressLabel.setText(g.getFundedPercent() + "% funded · "
-                + g.getFriendsIn() + " friends in");
-        show(secretGiftCard, true);
-    }
+    currentGift = g;
+    giftNameLabel.setText(g.getItemName());
+    giftProgressLabel.setText(g.getFundedPercent() + "% funded · "
+            + g.getFriendsIn() + " friends in");
+
+    giftThumb.getChildren().clear();
+    addPicture(giftThumb, g.getItemImage(), 42, 12);   // no picture: the empty square stays
+
+    show(secretGiftCard, true);
+}
 
     /* gift != null means a secret group: the "hidden from" notice goes first. */
    private void renderMessages(List<ChatMessage> list, GiftInfo gift) {
 
     messagesArea.getChildren().clear();
     displayedMessageIds.clear();
-
+        lastDisplayedMessageDate = null;
     if (gift != null) {
 
         Label notice = new Label("Secret chat for contributors to "
@@ -525,12 +599,8 @@ public class ChatController implements Initializable {
     }
 
     for (ChatMessage m : list) {
-
         displayedMessageIds.add(m.getMessageId());
-
-        messagesArea.getChildren().add(
-                buildMessage(m, gift != null)
-        );
+        addMessageWithDate(m, gift != null);
     }
 
     Platform.runLater(() -> messagesScroll.setVvalue(1.0));
@@ -566,8 +636,7 @@ public class ChatController implements Initializable {
         } else {
             row.setAlignment(Pos.BOTTOM_LEFT);
             if (group) {
-                StackPane avatar = buildAvatar(initials(m.getSenderName()), true);
-                HBox.setMargin(avatar, new Insets(0, 0, 17, 0));
+                StackPane avatar = buildAvatar(initials(m.getSenderName()), m.getSenderProfilePicture(), true);                HBox.setMargin(avatar, new Insets(0, 0, 17, 0));
                 row.getChildren().add(avatar);
             }
             row.getChildren().add(col);
@@ -575,7 +644,7 @@ public class ChatController implements Initializable {
         return row;
     }
 
-    /* A message that could not be sent: error text + Retry instead of the time. */
+    /* A messsage that could not be sent: error text + Retry instead of the time. */
     private Node buildFailedMessage(ConversationSummary c, String text) {
         Label bubble = new Label(text);
         bubble.setWrapText(true);
@@ -602,16 +671,18 @@ public class ChatController implements Initializable {
 
     // ---------------------------------------------------------- avatars
 
-    private StackPane buildAvatar(String initials, boolean small) {
-        Label l = new Label(initials);
-        l.getStyleClass().add("iwish-avatar-initials");
-        StackPane p = new StackPane(l);
-        p.getStyleClass().add("iwish-avatar-circle");
-        if (small) {
-            p.getStyleClass().add("iwish-avatar-small");
-        }
-        return p;
+    private StackPane buildAvatar(String initials, String picture, boolean small) {
+    Label l = new Label(initials);
+    l.getStyleClass().add("iwish-avatar-initials");
+    StackPane p = new StackPane(l);
+    p.getStyleClass().add("iwish-avatar-circle");
+    if (small) {
+        p.getStyleClass().add("iwish-avatar-small");
     }
+    double size = small ? 32 : 44;
+    addPicture(p, picture, size, size / 2);
+    return p;
+}
 
     /** Outlined lock inside the avatar circle (secret gift groups). */
     private StackPane buildLockAvatar() {
@@ -650,6 +721,61 @@ public class ChatController implements Initializable {
         return s.toUpperCase();
     }
 
+    
+    //-------------------------- pics
+    
+    private ImageView addPicture(StackPane holder, String path, double size, double radius) {
+    if (path == null || path.trim().isEmpty()) {
+        return null;
+    }
+    String key = path.trim();
+    if (missingPictures.contains(key)) {
+        return null;
+    }
+
+    ImageView view = new ImageView();
+    view.setFitWidth(size);
+    view.setFitHeight(size);
+    view.setPreserveRatio(false);   // the viewport is already square
+    view.setSmooth(true);
+
+    Rectangle clip = new Rectangle(size, size);
+    clip.setArcWidth(radius * 2);
+    clip.setArcHeight(radius * 2);
+    view.setClip(clip);
+
+    holder.getChildren().add(view);
+
+    Image cached = pictures.get(key);
+    if (cached != null) {
+        view.setImage(cached);
+        cropToSquare(view, cached);
+        return view;
+    }
+
+    MediaLoader.loadImageAsync(key, view, image -> {
+        if (image == null) {                    // not found / failed
+            missingPictures.add(key);
+            holder.getChildren().remove(view);
+            return;
+        }
+        pictures.put(key, image);
+        cropToSquare(view, image);
+    });
+    return view;
+}
+
+    private static void cropToSquare(ImageView view, Image image) {
+    double w = image.getWidth();
+    double h = image.getHeight();
+    if (w <= 0 || h <= 0) {
+        return;
+    }
+    double s = Math.min(w, h);
+    view.setViewport(new Rectangle2D((w - s) / 2, (h - s) / 2, s, s));
+}
+    
+    
     // ---------------------------------------------------------- sending
 
     private void sendMessage() {
@@ -673,9 +799,7 @@ public class ChatController implements Initializable {
                     c.setLastSentAt(saved.getSentAt());
                     if (current == c && displayedMessageIds.add(saved.getMessageId())) {
 
-                         messagesArea.getChildren().add(
-                          buildMessage(saved, c.isSecretGroup())
-                    );
+                         addMessageWithDate(saved, c.isSecretGroup());
 
                              messagesScroll.setVvalue(1.0);
                         }
@@ -725,9 +849,7 @@ private void handleNewMessage(ChatMessage message) {
         return;
     }
 
-    messagesArea.getChildren().add(
-            buildMessage(message, current.isSecretGroup())
-    );
+   addMessageWithDate(message, current.isSecretGroup());
 
     messagesScroll.setVvalue(1.0);
 }

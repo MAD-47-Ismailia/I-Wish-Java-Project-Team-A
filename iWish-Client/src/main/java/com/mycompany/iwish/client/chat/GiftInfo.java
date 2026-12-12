@@ -15,6 +15,7 @@ public class GiftInfo {
     private String itemName;
     private int fundedPercent;
     private int friendsIn;
+    private String itemImage;
 
     public int getWishId() {
         return this.wishId;
@@ -33,5 +34,8 @@ public class GiftInfo {
     }
     public int getFriendsIn() { 
         return this.friendsIn; 
+    }
+    public String getItemImage() {
+        return this.itemImage;
     }
 }
