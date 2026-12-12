@@ -142,8 +142,7 @@ public class ChatController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        sidebarController.setActive("messages");
-        sidebarController.setNotificationCount(2);
+        sidebarController.setActive("messages"); 
         initialSecretWishId = pendingSecretWishId;
         pendingSecretWishId = null;
         if (openSecretGiftsOnNextLoad || initialSecretWishId != null) {
