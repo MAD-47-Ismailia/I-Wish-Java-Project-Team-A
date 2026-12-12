@@ -266,7 +266,7 @@ public class ChatDAO {
     
 
     private static final String MESSAGE_SELECT =
-            "SELECT m.message_id, m.conversation_id, m.sender_id, u.full_name, m.content, m.sent_at "
+            "SELECT m.message_id, m.conversation_id, m.sender_id, u.full_name, u.profile_picture, m.content, m.sent_at "
             + "FROM Messages m JOIN Users u ON u.user_id = m.sender_id ";
 
     // ------------------------------------------------------------ sidebar
@@ -274,7 +274,7 @@ public class ChatDAO {
     /* Friends tab: the user's direct chats, newest activity first. */
     public List<ConversationSummary> getDirectConversations(int userId) throws SQLException {
         String sql =
-            "SELECT c.conversation_id, u.user_id AS other_id, u.full_name, "
+            "SELECT c.conversation_id, u.user_id AS other_id, u.full_name, u.profile_picture, "
             + "  (SELECT m.content FROM Messages m WHERE m.conversation_id = c.conversation_id "
             + "   ORDER BY m.sent_at DESC, m.message_id DESC LIMIT 1) AS last_content, "
             + "  (SELECT m.sent_at FROM Messages m WHERE m.conversation_id = c.conversation_id "
@@ -298,6 +298,7 @@ public class ChatDAO {
                     s.setType(DIRECT);
                     s.setOtherUserId(rs.getInt("other_id"));
                     s.setOtherFullName(rs.getString("full_name"));
+                    s.setOtherProfilePicture(rs.getString("profile_picture"));
                     s.setDisplayName(rs.getString("full_name"));
                     s.setLastMessage(rs.getString("last_content"));
                     Timestamp t = rs.getTimestamp("last_sent_at");
@@ -376,7 +377,7 @@ public class ChatDAO {
     public GiftInfo getGiftInfo(int conversationId) throws SQLException {
         String sql =
             "SELECT w.wish_id, w.user_id AS owner_id, ow.full_name AS owner_name, "
-            + "  i.name AS item_name, i.price, "
+            + "  i.name AS item_name, i.image_path AS item_image, i.price, "
             + "  COALESCE((SELECT SUM(amount) FROM Contributions WHERE wish_id = w.wish_id), 0) AS total, "
             + "  (SELECT COUNT(DISTINCT contributor_id) FROM Contributions WHERE wish_id = w.wish_id) AS friends "
             + "FROM Conversations c "
@@ -396,6 +397,7 @@ public class ChatDAO {
                 g.setOwnerId(rs.getInt("owner_id"));
                 g.setOwnerName(rs.getString("owner_name"));
                 g.setItemName(rs.getString("item_name"));
+                g.setItemImage(rs.getString("item_image"));
                 g.setFriendsIn(rs.getInt("friends"));
                 g.setFundedPercent(percent(rs.getDouble("total"), rs.getDouble("price")));
                 return g;
@@ -482,6 +484,7 @@ public class ChatDAO {
         m.setConversationId(rs.getInt("conversation_id"));
         m.setSenderId(rs.getInt("sender_id"));
         m.setSenderName(rs.getString("full_name"));
+        m.setSenderProfilePicture(rs.getString("profile_picture"));
         m.setContent(rs.getString("content"));
         m.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
         return m;

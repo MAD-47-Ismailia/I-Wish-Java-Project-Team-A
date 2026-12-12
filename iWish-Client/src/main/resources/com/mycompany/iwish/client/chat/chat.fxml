@@ -88,7 +88,7 @@
                                     <Insets left="20" right="20" />
                                 </padding>
 
-                                <StackPane styleClass="iwish-avatar-circle">
+                                <StackPane fx:id="headerAvatar" styleClass="iwish-avatar-circle">
                                     <Label fx:id="avatarInitials" styleClass="iwish-avatar-initials" text="SA" />
 
                                     <!-- filled lock (secret gift groups) -->
@@ -126,9 +126,8 @@
                                     <Insets left="16" right="16" />
                                 </padding>
 
-                                <StackPane styleClass="iwish-gift-thumb">
-                                    <Label text="  " />
-                                </StackPane>
+                                <StackPane fx:id="giftThumb" styleClass="iwish-gift-thumb" />
+                                    
 
                                 <VBox alignment="CENTER_LEFT" spacing="0">
                                     <Label styleClass="iwish-body-small" text="THE SURPRISE" />
