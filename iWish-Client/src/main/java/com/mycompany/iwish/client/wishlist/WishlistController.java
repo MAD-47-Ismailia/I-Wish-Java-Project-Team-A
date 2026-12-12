@@ -18,6 +18,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.geometry.VPos;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -32,6 +33,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 
 public class WishlistController implements Initializable {
 
@@ -62,7 +65,7 @@ public class WishlistController implements Initializable {
     @FXML
     private ProgressIndicator loadingIndicator;
     @FXML
-    private Label noticeLabel;
+    private TextFlow noticeLabel;
     @FXML
     private Button emptyStateActionBtn;
     @FXML
@@ -401,7 +404,7 @@ public class WishlistController implements Initializable {
     }
 
     private void showNotice(String message) {
-        noticeLabel.setText(message);
+        noticeLabel.getChildren().setAll(new Text(message));
         noticeLabel.setVisible(true);
         noticeLabel.setManaged(true);
         noticeLabel.getParent().setVisible(true);
@@ -413,6 +416,7 @@ public class WishlistController implements Initializable {
             return;
         }
 
+        gridPane.setRowValignment(selectedFriend == null && isCurrentMyWishlist ? VPos.TOP : VPos.CENTER);
         gridPane.getChildren().clear();
         String query = searchTextField.getText() == null ? "" : searchTextField.getText().trim().toLowerCase();
 
