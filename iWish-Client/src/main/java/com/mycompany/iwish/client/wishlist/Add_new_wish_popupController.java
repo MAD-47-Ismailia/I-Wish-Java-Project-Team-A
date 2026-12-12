@@ -14,7 +14,6 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
@@ -25,7 +24,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 
 /**
  * FXML Controller class for adding or editing a wishlist item.
@@ -77,8 +75,7 @@ public class Add_new_wish_popupController implements Initializable {
 
     @FXML
     private void onCloseBtn(ActionEvent event) {
-        Stage stage = (Stage) closeBtn.getScene().getWindow();
-        stage.close();
+        WishlistDialogSupport.closeFor(closeBtn);
     }
 
     @FXML
@@ -118,8 +115,7 @@ public class Add_new_wish_popupController implements Initializable {
 
     @FXML
     private void onCancelBtn(ActionEvent event) {
-        Stage stage = (Stage) closeBtn.getScene().getWindow();
-        stage.close();
+        WishlistDialogSupport.closeFor(closeBtn);
     }
 
     @FXML
@@ -130,14 +126,10 @@ public class Add_new_wish_popupController implements Initializable {
             Parent catalogView = loader.load();
             WishlistCatalogController catalogController = loader.getController();
 
-            Stage picker = new Stage();
-            picker.initOwner(closeBtn.getScene().getWindow());
-            picker.initModality(javafx.stage.Modality.APPLICATION_MODAL);
-            picker.initStyle(javafx.stage.StageStyle.UNDECORATED);
-            picker.setScene(new Scene(catalogView));
-            picker.setResizable(false);
+            WishlistDialogSupport.ModalDialog picker = WishlistDialogSupport.createModal(
+                    catalogView, closeBtn.getScene().getWindow());
 
-            catalogController.setPickerStage(picker);
+            catalogController.setPickerDialog(picker);
             picker.showAndWait();
 
             WishlistItemModel catalogItem = catalogController.getSelectedItem();
@@ -258,8 +250,7 @@ public class Add_new_wish_popupController implements Initializable {
             newWish.setCatalogItemId(selectedCatalogItemId);
         }
 
-        Stage stage = (Stage) closeBtn.getScene().getWindow();
-        stage.close();
+        WishlistDialogSupport.closeFor(closeBtn);
     }
 
     private void setUploading(boolean uploading) {

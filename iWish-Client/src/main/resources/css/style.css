@@ -288,6 +288,173 @@
 }
 .iwish-dialog .label { -fx-text-fill: #3C2F52; -fx-font-family: "Arial"; -fx-font-size: 13px; }
 .iwish-dialog .button { -fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52; -fx-background-radius: 999px; -fx-padding: 8px 20px; }
+.iwish-dialog.iwish-wishlist-dialog .label {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-primary;
+}
+.iwish-dialog.iwish-wishlist-dialog .iwish-h2 { -fx-font-family: "Georgia"; -fx-font-size: 24px; -fx-font-weight: 600; }
+.iwish-dialog.iwish-wishlist-dialog .iwish-h3 { -fx-font-family: "Nunito Sans"; -fx-font-size: 16px; -fx-font-weight: 600; }
+.iwish-dialog.iwish-wishlist-dialog .iwish-body-large { -fx-font-family: "Nunito Sans"; -fx-font-size: 14px; }
+.iwish-dialog.iwish-wishlist-dialog .iwish-body-small,
+.iwish-dialog.iwish-wishlist-dialog .iwish-label { -fx-font-size: 10px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-dialog.iwish-wishlist-dialog .iwish-dialog-subtitle { -fx-font-size: 12px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-dialog.iwish-wishlist-dialog .iwish-error { -fx-text-fill: -iwish-error; }
+.iwish-modal-backdrop {
+    -fx-background-color: rgba(60, 47, 82, 0.35);
+}
+.iwish-dialog.iwish-wishlist-dialog .iwish-button-primary {
+    -fx-background-color: #FF8F9C;
+    -fx-text-fill: #3C2F52;
+    -fx-background-radius: 999px;
+    -fx-padding: 11px 20px;
+}
+.iwish-dialog.iwish-wishlist-dialog .iwish-button-primary:hover { -fx-background-color: derive(#FF8F9C, -7%); }
+.iwish-dialog.iwish-wishlist-dialog .iwish-button-secondary {
+    -fx-background-color: #F3F0F7;
+    -fx-text-fill: #3C2F52;
+    -fx-border-color: #D8D1E2;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 11px 20px;
+}
+.iwish-dialog.iwish-wishlist-dialog .iwish-button-outline { -fx-background-radius: 999px; -fx-border-radius: 999px; }
+.iwish-dialog-icon,
+.iwish-dialog-icon-small {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 999px;
+}
+.iwish-dialog-icon { -fx-min-width: 64px; -fx-min-height: 64px; -fx-max-width: 64px; -fx-max-height: 64px; }
+.iwish-dialog-icon-small { -fx-min-width: 52px; -fx-min-height: 52px; -fx-max-width: 52px; -fx-max-height: 52px; }
+.iwish-dialog-icon-glyph { -fx-font-family: "Georgia"; -fx-font-size: 32px; -fx-text-fill: -iwish-primary; }
+.iwish-dialog-subtitle {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-secondary;
+}
+.iwish-dialog.iwish-wishlist-dialog .text-field,
+.iwish-dialog.iwish-wishlist-dialog .text-area {
+    -fx-min-height: 42px;
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 12px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 10px 12px;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+}
+.iwish-dialog.iwish-wishlist-dialog .text-field:focused,
+.iwish-dialog.iwish-wishlist-dialog .text-area:focused { -fx-border-color: -iwish-primary; }
+.iwish-dialog-scrollpane,
+.iwish-dialog-scrollpane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.iwish-product-image-picker {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 16px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 16px;
+    -fx-border-style: dashed;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+}
+.iwish-product-image-picker:hover { -fx-background-color: derive(-iwish-background-secondary, -2%); }
+.iwish-catalog-list { -fx-background-color: transparent; }
+.iwish-catalog-row {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 12px;
+}
+.iwish-catalog-row .iwish-button-secondary { -fx-padding: 9px 16px; }
+.iwish-dialog.iwish-contribution-dialog .label {
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-text-fill: -iwish-text-primary;
+}
+.iwish-dialog.iwish-contribution-dialog .iwish-h2 { -fx-font-family: "Georgia"; -fx-font-size: 22px; -fx-font-weight: 600; }
+.iwish-dialog.iwish-contribution-dialog .iwish-h3 { -fx-font-family: "Nunito Sans"; -fx-font-size: 15px; -fx-font-weight: 600; }
+.iwish-dialog.iwish-contribution-dialog .iwish-label,
+.iwish-dialog.iwish-contribution-dialog .iwish-body-small { -fx-font-size: 10px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-dialog.iwish-contribution-dialog .iwish-error { -fx-text-fill: -iwish-error; }
+.iwish-contribution-icon {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 999px;
+}
+.iwish-contribution-icon-glyph { -fx-font-family: "Georgia"; -fx-font-size: 29px; -fx-text-fill: -iwish-primary; }
+.iwish-contribution-subtitle { -fx-font-family: "Nunito Sans"; -fx-font-size: 11px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-contribution-wish-card {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 16px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 12px;
+}
+.iwish-contribution-image-frame { -fx-background-color: #FFFFFF; -fx-background-radius: 12px; }
+.iwish-contribution-price { -fx-font-family: "Nunito Sans"; -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: -iwish-accent; }
+.iwish-contribution-stat {
+    -fx-background-color: #F8F5FF;
+    -fx-background-radius: 14px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 14px;
+    -fx-padding: 10px 12px;
+}
+.iwish-contribution-stat-value { -fx-font-family: "Nunito Sans"; -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: -iwish-text-primary; }
+.iwish-contribution-amount {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 14px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 14px;
+    -fx-padding: 6px 10px;
+}
+.iwish-contribution-currency {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10px;
+    -fx-padding: 8px 10px;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -iwish-accent;
+}
+.iwish-dialog.iwish-contribution-dialog .iwish-contribution-input {
+    -fx-min-height: 40px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10px;
+    -fx-padding: 8px 10px;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 14px;
+}
+.iwish-dialog.iwish-contribution-dialog .iwish-contribution-input:focused { -fx-border-color: -iwish-primary; }
+.iwish-contribution-note {
+    -fx-background-color: #F8F5FF;
+    -fx-background-radius: 14px;
+    -fx-padding: 11px 13px;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 11px;
+    -fx-text-fill: -iwish-text-secondary;
+}
+.iwish-dialog.iwish-contribution-dialog .iwish-button-primary,
+.iwish-dialog.iwish-contribution-dialog .iwish-button-secondary {
+    -fx-min-height: 42px;
+    -fx-padding: 10px 14px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-font-family: "Nunito Sans";
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+}
+.iwish-dialog.iwish-contribution-dialog .iwish-button-primary { -fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52; }
+.iwish-dialog.iwish-contribution-dialog .iwish-button-secondary { -fx-background-color: #F3F0F7; -fx-text-fill: #3C2F52; -fx-border-color: #D8D1E2; -fx-border-width: 1px; }
 .iwish-loading .indicator { -fx-progress-color: -iwish-accent; }
 
 /* WISHLIST SCROLL AREA */
@@ -393,7 +560,6 @@
 .iwish-friend-avatar { -fx-min-width: 52px; -fx-min-height: 52px; -fx-pref-width: 52px; -fx-pref-height: 52px; -fx-alignment: center; -fx-background-color: derive(-iwish-border, 18%); -fx-background-radius: 999px; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 16px; }
 .iwish-friend-back-link { -fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-padding: 4px 0; -fx-cursor: hand; }
 .iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }
-.iwish-catalog-row { -fx-background-color: -iwish-surface; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 8px; }
 
 .scroll-bar:vertical {
     -fx-pref-width: 0;

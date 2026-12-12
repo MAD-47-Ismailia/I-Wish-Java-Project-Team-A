@@ -17,7 +17,6 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 
 public class DeliverGiftController {
 
@@ -155,6 +154,6 @@ public class DeliverGiftController {
     }
 
     private void close() {
-        ((Stage) videoName.getScene().getWindow()).close();
+        WishlistDialogSupport.closeFor(videoName);
     }
 }

@@ -4,50 +4,91 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="TOP_LEFT" prefHeight="512.0" prefWidth="440.0" spacing="12.0" styleClass="iwish-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.ContributeWishController">
-    <padding><Insets bottom="24.0" left="24.0" right="24.0" top="24.0" /></padding>
+<VBox alignment="TOP_CENTER" maxHeight="Infinity" maxWidth="440.0" minHeight="0.0" prefHeight="560.0" prefWidth="440.0" spacing="12.0" styleClass="iwish-dialog, iwish-contribution-dialog" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.ContributeWishController">
     <children>
-        <HBox alignment="CENTER_RIGHT"><children><Button fx:id="closeButton" mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" /></children></HBox>
-        <Label styleClass="iwish-label" text="A GIFT, FROM ALL OF US" />
-        <Label fx:id="dialogTitle" styleClass="iwish-h2" text="Chip in for your friend" />
-        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="iwish-remove-product">
+        <HBox alignment="TOP_RIGHT">
             <children>
-                <ImageView fx:id="itemImage" fitHeight="64.0" fitWidth="64.0" preserveRatio="false" />
-                <VBox spacing="5.0">
+                <VBox alignment="CENTER" spacing="6.0" HBox.hgrow="ALWAYS">
                     <children>
-                        <Label fx:id="itemName" styleClass="iwish-body-large" text="Wish name" />
-                        <Label fx:id="friendName" styleClass="iwish-body-small" text="For your friend" />
-                        <Label fx:id="itemPrice" styleClass="iwish-body-small" text="EGP 0.00" />
+                        <StackPane maxHeight="48.0" maxWidth="48.0" minHeight="48.0" minWidth="48.0" prefHeight="48.0" prefWidth="48.0" styleClass="iwish-contribution-icon">
+                            <children><Label styleClass="iwish-contribution-icon-glyph" text="♡" /></children>
+                        </StackPane>
+                        <Label styleClass="iwish-label" text="A GIFT, FROM ALL OF US" />
+                        <Label fx:id="dialogTitle" styleClass="iwish-h2" text="Chip in for your friend" textAlignment="CENTER" wrapText="true" />
+                        <Label styleClass="iwish-contribution-subtitle" text="Every little share brings this gift closer." textAlignment="CENTER" wrapText="true" />
                     </children>
                 </VBox>
+                <Button fx:id="closeButton" mnemonicParsing="false" onAction="#onClose" styleClass="iwish-modal-close" text="×" />
             </children>
         </HBox>
-        <HBox alignment="CENTER_LEFT">
+
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" styleClass="iwish-dialog-scrollpane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox spacing="12.0">
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="iwish-contribution-wish-card">
+                            <children>
+                                <StackPane minHeight="68.0" minWidth="68.0" prefHeight="68.0" prefWidth="68.0" styleClass="iwish-contribution-image-frame">
+                                    <children><ImageView fx:id="itemImage" fitHeight="64.0" fitWidth="64.0" preserveRatio="true" /></children>
+                                </StackPane>
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label fx:id="itemName" styleClass="iwish-h3" text="Wish name" wrapText="true" />
+                                        <Label fx:id="friendName" styleClass="iwish-body-small" text="For your friend" />
+                                        <Label fx:id="itemPrice" styleClass="iwish-contribution-price" text="EGP 0.00" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+
+                        <HBox spacing="10.0">
+                            <children>
+                                <VBox spacing="5.0" styleClass="iwish-contribution-stat" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label styleClass="iwish-label" text="Friends have contributed" />
+                                        <Label fx:id="contributedAmount" styleClass="iwish-contribution-stat-value" text="EGP 0.00 raised" wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox spacing="5.0" styleClass="iwish-contribution-stat" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label styleClass="iwish-label" text="Still needed" />
+                                        <Label fx:id="remainingAmount" styleClass="iwish-contribution-stat-value" text="Still to go" wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+
+                        <VBox spacing="6.0">
+                            <children>
+                                <Label styleClass="iwish-label" text="Your contribution" />
+                                <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="iwish-contribution-amount">
+                                    <children>
+                                        <Label styleClass="iwish-contribution-currency" text="EGP" />
+                                        <TextField fx:id="amountField" promptText="Amount" styleClass="iwish-contribution-input" HBox.hgrow="ALWAYS" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <Label fx:id="errorMessage" managed="false" styleClass="iwish-error" text="" visible="false" wrapText="true" />
+                        <Label maxWidth="Infinity" styleClass="iwish-contribution-note" text="No money changes hands here — this just keeps track of everyone's share." wrapText="true" />
+                    </children>
+                    <padding><Insets bottom="4.0" left="2.0" right="8.0" top="2.0" /></padding>
+                </VBox>
+            </content>
+        </ScrollPane>
+
+        <HBox alignment="CENTER" spacing="10.0">
             <children>
-                <Label text="Friends have contributed" styleClass="iwish-body-small" HBox.hgrow="ALWAYS" />
-                <Label fx:id="contributedAmount" styleClass="iwish-body-small" text="EGP 0.00 raised" />
-            </children>
-        </HBox>
-        <Label fx:id="remainingAmount" styleClass="iwish-body-small" text="Still to go" />
-        <Label styleClass="iwish-label" text="Your contribution" />
-        <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="iwish-edit-field">
-            <children>
-                <Label styleClass="iwish-body-large" text="EGP" />
-                <TextField fx:id="amountField" promptText="Amount" styleClass="iwish-text-area" HBox.hgrow="ALWAYS" />
-            </children>
-        </HBox>
-        <Label fx:id="errorMessage" managed="false" styleClass="iwish-error" text="" visible="false" />
-        <Label maxWidth="Infinity" styleClass="iwish-remove-note" text="No money changes hands here — this just keeps track of everyone's share." wrapText="true" />
-        <HBox alignment="CENTER_RIGHT" spacing="8.0" VBox.vgrow="ALWAYS">
-            <children>
-                <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Maybe later" />
+                <Button fx:id="cancelButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#onCancel" styleClass="iwish-button-secondary" text="Maybe later" HBox.hgrow="ALWAYS" />
                 <ProgressIndicator fx:id="progressIndicator" maxHeight="18.0" maxWidth="18.0" managed="false" visible="false" />
-                <Button fx:id="addButton" mnemonicParsing="false" onAction="#onAddContribution" styleClass="iwish-button-primary" text="♡  Add my contribution" />
+                <Button fx:id="addButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#onAddContribution" styleClass="iwish-button-primary" text="♡  Add my contribution" HBox.hgrow="ALWAYS" />
             </children>
         </HBox>
     </children>
