@@ -378,7 +378,7 @@ public class NotificationsController {
         try {
             App.setRoot("home");
         } catch (Exception e) {
-            System.out.println("Dashboard screen not ready yet");
+            System.out.println("Home screen not ready yet");
         }
     }
 
