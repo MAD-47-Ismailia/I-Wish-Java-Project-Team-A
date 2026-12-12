@@ -247,6 +247,11 @@ public class RequestHandler implements AutoCloseable {
         }
     }
 
+    /** False once the server has dropped the connection or close() was called. */
+    public boolean isAlive() {
+        return !closed && !socket.isClosed();
+    }
+
     @Override
     public void close() throws IOException {
         closed = true;
