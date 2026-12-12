@@ -233,6 +233,10 @@ public class RequestRouter {
                 return wishlistHandler.getFriendWishlist(
                         requireLogin(), request.getInt("friendId"));
 
+            case "GET_FRIEND_WISH_REFERENCE":
+                return wishlistHandler.getFriendWishReference(
+                        requireLogin(), request.getInt("wishId"));
+
             case "SEARCH_MY_WISHLIST":
                 return wishlistHandler.searchMyWishlist(
                         requireLogin(), request.getString("keyword"));

@@ -69,6 +69,23 @@ public class WishlistHandlerImpl implements WishlistHandler {
     }
 
     @Override
+    public String getFriendWishReference(int userId, int wishId) {
+        if (userId <= 0 || wishId <= 0) {
+            return JsonResponseHandler.error("A valid friend wish is required.");
+        }
+        try {
+            WishlistDAO.FriendWishReference reference = wishlistDAO.getFriendWishReference(userId, wishId);
+            if (reference == null) {
+                return JsonResponseHandler.error("This wish was not found in a friend's wishlist.");
+            }
+            return JsonResponseHandler.success("Friend wish found.", reference);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return JsonResponseHandler.error("Failed to find the friend's wish.");
+        }
+    }
+
+    @Override
     public String addWish(
             int userId,
             String name,
