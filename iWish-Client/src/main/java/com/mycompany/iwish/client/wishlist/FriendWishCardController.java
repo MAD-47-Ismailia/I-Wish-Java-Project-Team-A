@@ -46,6 +46,7 @@ public class FriendWishCardController {
     private Button deliverButton;
 
     private SVGPath imageClip;
+    private javafx.scene.image.Image loadedItemImage;
 
     private WishlistItemModel item;
     private FriendModel friend;
@@ -54,11 +55,17 @@ public class FriendWishCardController {
     @FXML
     private void initialize() {
         itemImage.fitWidthProperty().bind(cardRoot.widthProperty().subtract(2));
+        itemImage.setFitHeight(112);
+        itemImage.setPreserveRatio(true);
         cardImage.prefWidthProperty().bind(cardRoot.widthProperty().subtract(2));
         cardImage.maxWidthProperty().bind(cardRoot.widthProperty().subtract(2));
         imageClip = new SVGPath();
         cardImage.setClip(imageClip);
-        cardRoot.widthProperty().addListener((observable, oldWidth, newWidth) -> updateImageClip(newWidth.doubleValue() - 2));
+        cardRoot.widthProperty().addListener((observable, oldWidth, newWidth) -> {
+            updateImageClip(newWidth.doubleValue() - 2);
+            updateImageCrop();
+        });
+        cardImage.widthProperty().addListener((observable, oldWidth, newWidth) -> updateImageCrop());
         updateImageClip(cardRoot.getPrefWidth() - 2);
         setButtonClasses(contributeButton, "iwish-button-primary");
         setButtonClasses(secretChatButton, "iwish-button-outline");
@@ -86,13 +93,26 @@ public class FriendWishCardController {
         this.parent = parent;
 
         itemImage.setImage(null);
-        MediaLoader.loadImageAsync(item.getImagePath(), itemImage);
+        loadedItemImage = null;
+        MediaLoader.loadImageAsync(item.getImagePath(), itemImage, image -> {
+            loadedItemImage = image;
+            updateImageCrop();
+        });
         itemName.setText(item.title);
         itemPrice.setText(item.getPrice());
-        itemDescription.setText(item.description);
+        String description = item.description == null ? "" : item.description.trim();
+        boolean hasDescription = !description.isEmpty();
+        itemDescription.setText(description);
+        itemDescription.setVisible(hasDescription);
+        itemDescription.setManaged(hasDescription);
 
         updateFundingState();
         updateSecretChatEligibility();
+    }
+
+    private void updateImageCrop() {
+        double width = cardImage.getWidth() > 0 ? cardImage.getWidth() : cardRoot.getWidth() - 2;
+        WishlistImageCrop.apply(itemImage, loadedItemImage, width, 112);
     }
 
     private void updateFundingState() {

@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox fx:id="cardRoot" maxWidth="Infinity" prefHeight="352.0" prefWidth="315.0" styleClass="iwish-friend-wish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.FriendWishCardController">
+<VBox fx:id="cardRoot" maxHeight="-Infinity" maxWidth="315.0" minWidth="0.0" prefWidth="315.0" styleClass="iwish-friend-wish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.FriendWishCardController">
     <children>
         <StackPane fx:id="cardImage" alignment="TOP_LEFT" maxHeight="112.0" maxWidth="Infinity" minHeight="112.0" minWidth="0.0" prefHeight="112.0" prefWidth="315.0" styleClass="iwish-card-image">
             <children>
@@ -17,15 +17,15 @@
             </children>
         </StackPane>
         <VBox spacing="8.0" styleClass="iwish-friend-wish-content" VBox.vgrow="ALWAYS">
-            <padding><Insets bottom="12.0" left="12.0" right="12.0" top="10.0" /></padding>
+            <padding><Insets bottom="12.0" left="14.0" right="14.0" top="12.0" /></padding>
             <children>
                 <HBox alignment="CENTER_LEFT" spacing="8.0">
                     <children>
-                        <Label fx:id="itemName" maxWidth="Infinity" styleClass="iwish-body-large" text="Fujifilm Instax Mini 12" textOverrun="ELLIPSIS" HBox.hgrow="ALWAYS" />
-                        <Label fx:id="itemPrice" styleClass="iwish-friend-wish-price" text="EGP 89.95" />
+                        <Label fx:id="itemName" maxWidth="Infinity" minWidth="0.0" styleClass="iwish-body-large iwish-friend-wish-title" text="Fujifilm Instax Mini 12" wrapText="true" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="itemPrice" alignment="CENTER_RIGHT" maxWidth="82.0" minWidth="82.0" prefWidth="82.0" styleClass="iwish-friend-wish-price" text="EGP 89.95" />
                     </children>
                 </HBox>
-                <Label fx:id="itemDescription" styleClass="iwish-body-small" text="For capturing all our little adventures." textOverrun="ELLIPSIS" wrapText="true" />
+                <Label fx:id="itemDescription" maxWidth="Infinity" minWidth="0.0" styleClass="iwish-body-small" text="For capturing all our little adventures." wrapText="true" />
                 <Label fx:id="fundingStatus" styleClass="iwish-funding-status" text="◉  Partially Funded" />
                 <ProgressBar fx:id="fundingProgress" maxWidth="Infinity" prefHeight="8.0" progress="0.52" styleClass="iwish-funding-progress" />
                 <HBox alignment="CENTER_LEFT" spacing="8.0">
@@ -35,7 +35,7 @@
                     </children>
                 </HBox>
                 <Label fx:id="contributorCount" styleClass="iwish-body-small" text="2 friends pitching in" />
-                <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="8.0" VBox.vgrow="ALWAYS">
+                <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="8.0">
                     <children>
                         <Button fx:id="contributeButton" maxWidth="Infinity" minWidth="0.0" mnemonicParsing="false" onAction="#onContribute" text="♡  Contribute" HBox.hgrow="ALWAYS" />
                         <Button fx:id="secretChatButton" maxWidth="Infinity" minWidth="0.0" mnemonicParsing="false" onAction="#onSecretChat" text="♙  Secret chat" HBox.hgrow="ALWAYS" />

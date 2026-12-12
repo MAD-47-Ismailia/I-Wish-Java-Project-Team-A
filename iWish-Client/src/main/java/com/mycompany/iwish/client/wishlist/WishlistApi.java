@@ -77,6 +77,38 @@ public final class WishlistApi {
         });
     }
 
+    public static CompletableFuture<FriendWishReference> getFriendWishReference(int wishId) {
+        return async(() -> {
+            JsonObject root = request("GET_FRIEND_WISH_REFERENCE",
+                    java.util.Collections.singletonMap("wishId", wishId));
+            JsonElement data = root.get("data");
+            if (data == null || !data.isJsonObject()) {
+                return null;
+            }
+            JsonObject reference = data.getAsJsonObject();
+            int userId = integer(reference, "userId", 0);
+            JsonElement wishData = reference.get("wish");
+            if (userId <= 0 || wishData == null || !wishData.isJsonObject()) {
+                return null;
+            }
+            JsonArray wishArray = new JsonArray();
+            wishArray.add(wishData);
+            JsonObject wishesResponse = new JsonObject();
+            wishesResponse.add("data", wishArray);
+            List<WishlistItemModel> wishes = readWishes(wishesResponse, true, false);
+            if (wishes.isEmpty() || wishes.get(0).getBackendWishId() != wishId) {
+                return null;
+            }
+            WishlistItemModel wish = wishes.get(0);
+            return new FriendWishReference(
+                    userId,
+                    string(reference, "fullName", "Friend"),
+                    string(reference, "profilePicture", null),
+                    wish.title,
+                    wish);
+        });
+    }
+
     public static CompletableFuture<List<WishlistItemModel>> searchMyWishlist(String keyword) {
         return async(() -> {
             Map<String, Object> data = new LinkedHashMap<>();
@@ -120,7 +152,8 @@ public final class WishlistApi {
             data.put("wishId", item.getBackendWishId());
         }
         data.put("name", item.title);
-        data.put("description", item.description);
+        String description = item.description == null ? null : item.description.trim();
+        data.put("description", description == null || description.isEmpty() ? null : description);
         data.put("price", item.getNumericPrice());
         String imgPath = item.getImagePath();
         if (imgPath != null && (imgPath.startsWith("file:") || imgPath.contains(":\\"))) {
@@ -253,6 +286,23 @@ public final class WishlistApi {
                 throw new CompletionException(ex);
             }
         }, REQUESTS);
+    }
+
+    public static final class FriendWishReference {
+        public final int userId;
+        public final String fullName;
+        public final String profilePicture;
+        public final String wishName;
+        public final WishlistItemModel wish;
+
+        private FriendWishReference(int userId, String fullName, String profilePicture,
+                String wishName, WishlistItemModel wish) {
+            this.userId = userId;
+            this.fullName = fullName;
+            this.profilePicture = profilePicture;
+            this.wishName = wishName;
+            this.wish = wish;
+        }
     }
 
     @FunctionalInterface

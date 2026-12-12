@@ -69,6 +69,23 @@ public class WishlistHandlerImpl implements WishlistHandler {
     }
 
     @Override
+    public String getFriendWishReference(int userId, int wishId) {
+        if (userId <= 0 || wishId <= 0) {
+            return JsonResponseHandler.error("A valid friend wish is required.");
+        }
+        try {
+            WishlistDAO.FriendWishReference reference = wishlistDAO.getFriendWishReference(userId, wishId);
+            if (reference == null) {
+                return JsonResponseHandler.error("This wish was not found in a friend's wishlist.");
+            }
+            return JsonResponseHandler.success("Friend wish found.", reference);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return JsonResponseHandler.error("Failed to find the friend's wish.");
+        }
+    }
+
+    @Override
     public String addWish(
             int userId,
             String name,
@@ -87,11 +104,12 @@ public class WishlistHandlerImpl implements WishlistHandler {
             }
 
             String validatedImagePath = normalizeAndValidateImagePath(imagePath);
+            String normalizedDescription = normalizeDescription(description);
 
             int wishId = wishlistDAO.addWish(
                     userId,
                     name.trim(),
-                    description,
+                    normalizedDescription,
                     price,
                     validatedImagePath,
                     productUrl
@@ -155,12 +173,13 @@ public class WishlistHandlerImpl implements WishlistHandler {
             }
 
             String validatedImagePath = normalizeAndValidateImagePath(imagePath);
+            String normalizedDescription = normalizeDescription(description);
 
             boolean updated = wishlistDAO.updateWish(
                     userId,
                     wishId,
                     name.trim(),
-                    description,
+                    normalizedDescription,
                     price,
                     validatedImagePath,
                     productUrl
@@ -227,6 +246,13 @@ public class WishlistHandlerImpl implements WishlistHandler {
             e.printStackTrace();
             return JsonResponseHandler.error("Failed to search wishlist");
         }
+    }
+
+    private String normalizeDescription(String description) {
+        if (description == null || description.trim().isEmpty()) {
+            return null;
+        }
+        return description.trim();
     }
 
     private String normalizeAndValidateImagePath(String imagePath) {

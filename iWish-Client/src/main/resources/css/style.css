@@ -252,14 +252,38 @@
 .iwish-sidebar-note { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 24px; -fx-padding: 16px 12px; -fx-spacing: 8px; }
 .iwish-tabs { -fx-border-color: transparent transparent -iwish-border transparent; -fx-border-width: 0 0 1px 0; }
 .iwish-tabs .button { -fx-background-radius: 24px; }
-.iwish-notice { -fx-background-color: -iwish-background-secondary; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 12px 16px; }
-.iwish-notice-close { -fx-background-color: transparent; -fx-font-size: 20px; -fx-text-fill: -iwish-text-secondary; }
+.iwish-notice {
+    -fx-background-color: -iwish-background-secondary;
+    -fx-background-radius: 16px;
+    -fx-border-color: -iwish-border;
+    -fx-border-radius: 16px;
+    -fx-padding: 10px 14px;
+}
+.iwish-notice .text {
+    -fx-fill: -iwish-text-primary;
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+}
+.iwish-notice-close {
+    -fx-background-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-min-width: 28px;
+    -fx-pref-width: 28px;
+    -fx-max-width: 28px;
+    -fx-min-height: 28px;
+    -fx-pref-height: 28px;
+    -fx-max-height: 28px;
+    -fx-padding: 0;
+    -fx-font-size: 20px;
+    -fx-text-fill: -iwish-text-secondary;
+    -fx-cursor: hand;
+}
+.iwish-notice-close:hover { -fx-background-color: derive(-iwish-border, 25%); }
 .iwish-empty-icon { -fx-font-size: 28px; -fx-text-fill: -iwish-text-secondary; }
 .iwish-empty-panel { -fx-background-color: -iwish-surface; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-background-radius: 16px; -fx-border-width: 1px; }
 .iwish-empty-panel .iwish-h2 { -fx-font-size: 28px; }
 .iwish-edit-form { -fx-background-color: -iwish-surface; -fx-padding: 18px; -fx-min-width: 430px; }
 .iwish-edit-form .text-field, .iwish-edit-form .text-area { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 14px; -fx-background-radius: 14px; -fx-padding: 12px; }
-.iwish-wishlist-item { -fx-padding: 0; -fx-background-radius: 24px; -fx-border-radius: 24px; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5); }
 .iwish-edit-field { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 14px; -fx-background-radius: 14px; -fx-padding: 12px; }
 .iwish-remove-product { -fx-background-color: -iwish-background-secondary; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-background-radius: 16px; -fx-padding: 8px; }
 .iwish-remove-note { -fx-background-color: -iwish-background; -fx-background-radius: 16px; -fx-padding: 12px; -fx-text-fill: -iwish-text-secondary; }
@@ -497,17 +521,16 @@
 
 /* Wishlist cards follow the compact product-card geometry in Figma. */
 .iwish-wishlist-item {
+    -fx-min-height: 0;
+    -fx-pref-height: -1;
     -fx-min-width: 232px;
     -fx-pref-width: 232px;
     -fx-max-width: 232px;
-    -fx-min-height: 273px;
-    -fx-pref-height: 273px;
-    -fx-max-height: 273px;
     -fx-padding: 0;
     -fx-background-color: -iwish-surface;
-    -fx-background-radius: 24px;
+    -fx-background-radius: 20px;
     -fx-border-color: -iwish-border;
-    -fx-border-radius: 24px;
+    -fx-border-radius: 20px;
     -fx-border-width: 1px;
     -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5);
 }
@@ -541,14 +564,15 @@
     -fx-min-width: 0;
     -fx-max-width: 315px;
     -fx-background-color: -iwish-surface;
-    -fx-background-radius: 22px;
+    -fx-background-radius: 20px;
     -fx-border-color: -iwish-border;
-    -fx-border-radius: 22px;
+    -fx-border-radius: 20px;
     -fx-border-width: 1px;
     -fx-padding: 0;
-    -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5);
+    -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.07), 14, 0, 0, 4);
 }
 .iwish-friend-wish-content { -fx-background-color: transparent; }
+.iwish-friend-wish-title { -fx-font-size: 14px; -fx-text-fill: -iwish-text-primary; }
 .iwish-friend-wish-price { -fx-font-size: 13px; -fx-text-fill: -iwish-accent; }
 .iwish-friend-action { -fx-padding: 10px 7px; -fx-font-size: 11px; }
 .iwish-friend-wish-card .button:focused { -fx-focus-color: -iwish-border; -fx-faint-focus-color: derive(-iwish-border, 70%); }
@@ -558,6 +582,9 @@
 .iwish-video-drop { -fx-background-color: transparent; -fx-border-color: -iwish-border; -fx-border-style: dashed; -fx-border-radius: 22px; -fx-background-radius: 22px; -fx-padding: 16px; }
 .iwish-friends-page { -fx-background-color: -iwish-background; }
 .iwish-friend-wishlist-panel { -fx-background-color: -iwish-surface; -fx-background-radius: 24px; -fx-border-color: -iwish-border; -fx-border-radius: 24px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(60, 47, 82, 0.08), 18, 0, 0, 5); }
+.iwish-wishlist-card .iwish-card-image { -fx-background-radius: 19px 19px 0 0; }
+.iwish-wishlist-card .iwish-card-title { -fx-text-fill: -iwish-text-primary; -fx-font-weight: 600; }
+.iwish-wishlist-card .iwish-card-price { -fx-font-size: 10px; -fx-text-fill: -iwish-accent; }
 .iwish-friend-avatar { -fx-min-width: 52px; -fx-min-height: 52px; -fx-pref-width: 52px; -fx-pref-height: 52px; -fx-alignment: center; -fx-background-color: derive(-iwish-border, 18%); -fx-background-radius: 999px; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 16px; }
 .iwish-friend-back-link { -fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-padding: 4px 0; -fx-cursor: hand; }
 .iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }

@@ -18,6 +18,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.geometry.VPos;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -32,6 +33,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 
 public class WishlistController implements Initializable {
 
@@ -62,7 +65,7 @@ public class WishlistController implements Initializable {
     @FXML
     private ProgressIndicator loadingIndicator;
     @FXML
-    private Label noticeLabel;
+    private TextFlow noticeLabel;
     @FXML
     private Button emptyStateActionBtn;
     @FXML
@@ -80,6 +83,7 @@ public class WishlistController implements Initializable {
     private FriendModel selectedFriend;
     private static String pendingFriendName;
     private static boolean pendingFriendsTab;
+    private static Integer pendingFriendWishId;
     private final AtomicInteger searchRequest = new AtomicInteger();
     private final AtomicInteger friendRequest = new AtomicInteger();
     private final AtomicInteger activeRequests = new AtomicInteger();
@@ -88,13 +92,22 @@ public class WishlistController implements Initializable {
         if (friendName == null || friendName.isBlank()) {
             return;
         }
+        pendingFriendWishId = null;
         pendingFriendsTab = false;
         pendingFriendName = friendName.trim();
         dashboard.Navigator.go("wishlist");
     }
 
+    public static void openFriendWish(int wishId) {
+        pendingFriendName = null;
+        pendingFriendsTab = false;
+        pendingFriendWishId = wishId;
+        dashboard.Navigator.go("wishlist");
+    }
+
     public static void openFriendsTab() {
         pendingFriendName = null;
+        pendingFriendWishId = null;
         pendingFriendsTab = true;
         dashboard.Navigator.go("wishlist");
     }
@@ -109,8 +122,16 @@ public class WishlistController implements Initializable {
             pendingFriendName = null;
             boolean openFriends = pendingFriendsTab;
             pendingFriendsTab = false;
+            Integer requestedWishId = pendingFriendWishId;
+            pendingFriendWishId = null;
 
-            if (requestedFriend != null) {
+            if (requestedWishId != null) {
+                isCurrentMyWishlist = false;
+                searchTextField.clear();
+                searchTextField.setPromptText("Search friends by name...");
+                refresh();
+                loadSpecificFriendWish(requestedWishId);
+            } else if (requestedFriend != null) {
                 isCurrentMyWishlist = false;
                 searchTextField.clear();
                 searchTextField.setPromptText("Search friends by name...");
@@ -202,22 +223,62 @@ public class WishlistController implements Initializable {
                 showApiError("Could not load this friend’s wishlist.", error);
                 return;
             }
-            friend.wishes.clear();
-            for (WishlistItemModel item : items) {
-                friend.addWish(item);
-            }
-            try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml"));
-                Parent friendPage = loader.load();
-                FriendsWishlistController controller = loader.getController();
-                controller.setData(friend, this);
-                selectedFriend = friend;
-                isCurrentMyWishlist = false;
-                rootPane.setCenter(friendPage);
-            } catch (IOException ex) {
-                showError("Could not open this friend’s wishlist.", ex);
-            }
+            displayFriendWishlist(friend, 0, null, items);
         }));
+    }
+
+    private void loadSpecificFriendWish(int wishId) {
+        if (wishId <= 0) {
+            showStyledError("Wishlist", "Could not open that wish", "Choose a valid wish and try again.");
+            return;
+        }
+        int requestNumber = friendRequest.incrementAndGet();
+        track(WishlistApi.getFriendWishReference(wishId)).whenComplete((reference, error) -> Platform.runLater(() -> {
+            if (requestNumber != friendRequest.get()) {
+                return;
+            }
+            if (error != null) {
+                showApiError("Could not open that wish.", error);
+                return;
+            }
+            if (reference == null || reference.userId <= 0) {
+                showStyledError("Wishlist", "Could not find that wish", "It may no longer be in a friend's wishlist.");
+                return;
+            }
+            FriendModel friend = new FriendModel(String.valueOf(reference.userId), reference.fullName,
+                    0, reference.profilePicture);
+            displayFriendWishlist(friend, wishId, reference.wishName,
+                    java.util.Collections.singletonList(reference.wish));
+        }));
+    }
+
+    private void displayFriendWishlist(FriendModel friend, int selectedWishId, String selectedWishName,
+            List<WishlistItemModel> items) {
+        List<WishlistItemModel> visibleItems = items;
+        if (selectedWishId > 0) {
+            visibleItems = items.stream()
+                    .filter(item -> item.getBackendWishId() == selectedWishId)
+                    .collect(java.util.stream.Collectors.toList());
+            if (visibleItems.isEmpty()) {
+                showStyledError("Wishlist", "Could not find that wish", "It may no longer be in this friend's wishlist.");
+                return;
+            }
+        }
+        friend.wishes.clear();
+        for (WishlistItemModel item : visibleItems) {
+            friend.addWish(item);
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/iwish/client/wishlist/friends_wishlist.fxml"));
+            Parent friendPage = loader.load();
+            FriendsWishlistController controller = loader.getController();
+            controller.setData(friend, this, selectedWishId, selectedWishName);
+            selectedFriend = friend;
+            isCurrentMyWishlist = false;
+            rootPane.setCenter(friendPage);
+        } catch (IOException ex) {
+            showError("Could not open this friend’s wishlist.", ex);
+        }
     }
 
     void showFriendsList() {
@@ -400,7 +461,7 @@ public class WishlistController implements Initializable {
     }
 
     private void showNotice(String message) {
-        noticeLabel.setText(message);
+        noticeLabel.getChildren().setAll(new Text(message));
         noticeLabel.setVisible(true);
         noticeLabel.setManaged(true);
         noticeLabel.getParent().setVisible(true);
@@ -412,6 +473,7 @@ public class WishlistController implements Initializable {
             return;
         }
 
+        gridPane.setRowValignment(selectedFriend == null && isCurrentMyWishlist ? VPos.TOP : VPos.CENTER);
         gridPane.getChildren().clear();
         String query = searchTextField.getText() == null ? "" : searchTextField.getText().trim().toLowerCase();
 

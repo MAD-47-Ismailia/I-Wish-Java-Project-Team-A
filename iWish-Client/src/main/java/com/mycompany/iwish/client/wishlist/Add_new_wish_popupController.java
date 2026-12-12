@@ -180,10 +180,11 @@ public class Add_new_wish_popupController implements Initializable {
         String name = productNameTextField.getText().trim();
         String priceText = productPriceTextField.getText().trim();
         String link = productLinkTextField.getText().trim();
-        String description = productDescriptionTextField.getText().trim();
+        String descriptionText = productDescriptionTextField.getText().trim();
+        final String description = descriptionText.isEmpty() ? null : descriptionText;
 
-        if (name.isEmpty() || priceText.isEmpty() || description.isEmpty()) {
-            errorMsg.setText("Please enter a name, price, and description.");
+        if (name.isEmpty() || priceText.isEmpty()) {
+            errorMsg.setText("Please enter a name and price.");
             errorMsg.setVisible(true);
             return;
         }
@@ -276,7 +277,7 @@ public class Add_new_wish_popupController implements Initializable {
         productNameTextField.setText(item.title);
         productPriceTextField.setText(String.valueOf(item.getNumericPrice()));
         productLinkTextField.setText(item.link == null ? "" : item.link);
-        productDescriptionTextField.setText(item.description);
+        productDescriptionTextField.setText(item.description == null ? "" : item.description);
 
         MediaLoader.loadImageAsync(selectedImagePath, productImg, loaded -> {
             boolean hasImage = loaded != null;

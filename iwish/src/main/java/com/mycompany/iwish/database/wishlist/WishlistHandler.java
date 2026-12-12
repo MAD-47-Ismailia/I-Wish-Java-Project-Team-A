@@ -14,6 +14,8 @@ public interface WishlistHandler {
 
     String getFriendWishlist(int userId, int friendId);
 
+    String getFriendWishReference(int userId, int wishId);
+
     String addWish(
             int userId,
             String name,

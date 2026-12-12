@@ -15,12 +15,13 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
@@ -70,6 +71,61 @@ public class FileStorageService {
 
     public Path getUploadsRoot() {
         return uploadsRoot;
+    }
+
+    /**
+     * Stores an image selected by the server-side Admin UI using the same
+     * validation, unique naming, and server-managed image directory as Client
+     * wishlist image uploads. The returned path is safe to persist in Items.
+     */
+    public String storeCatalogImage(Path sourceFile) throws IOException {
+        ensureDirectories();
+        if (sourceFile == null || Files.isSymbolicLink(sourceFile)
+                || !Files.isRegularFile(sourceFile, LinkOption.NOFOLLOW_LINKS)
+                || !Files.isReadable(sourceFile)) {
+            throw new IOException("Please choose a readable image file.");
+        }
+
+        FileCategory category = FileCategory.WISHLIST;
+        String extension = extractAndValidateExtension(sourceFile.getFileName().toString(), category);
+        if (extension == null) {
+            throw new IOException("Unsupported image type. Choose a PNG, JPG, JPEG, or GIF image.");
+        }
+        long sourceSize = Files.size(sourceFile);
+        if (sourceSize <= 0) {
+            throw new IOException("The selected image is empty.");
+        }
+        if (sourceSize > category.getMaxBytes()) {
+            throw new IOException("The selected image exceeds the "
+                    + formatSizeLimit(category.getMaxBytes()) + " limit.");
+        }
+
+        Path tempFile = tempRoot.resolve("catalog-" + UUID.randomUUID() + ".tmp");
+        boolean moved = false;
+        try {
+            Files.copy(sourceFile, tempFile);
+            long actualSize = Files.size(tempFile);
+            if (actualSize <= 0 || actualSize != sourceSize) {
+                throw new IOException("The selected image could not be copied completely.");
+            }
+            if (actualSize > category.getMaxBytes()) {
+                throw new IOException("The selected image exceeds the "
+                        + formatSizeLimit(category.getMaxBytes()) + " limit.");
+            }
+            if (!validateMagicBytes(tempFile, extension, category)) {
+                throw new IOException("The selected file contents do not match a supported image format.");
+            }
+
+            String filename = UUID.randomUUID().toString() + "." + extension;
+            Path target = resolveDestinationPath(category, filename);
+            moveTempToTarget(tempFile, target);
+            moved = true;
+            return category.getFolderName() + "/" + filename;
+        } finally {
+            if (!moved) {
+                deleteQuietly(tempFile);
+            }
+        }
     }
 
     public final void ensureDirectories() {

@@ -60,6 +60,8 @@ public class Wishlist_itemController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         wishlistItemImg.setFitWidth(230);
+        wishlistItemImg.setFitHeight(112);
+        wishlistItemImg.setPreserveRatio(true);
     }
 
     @FXML
@@ -105,12 +107,17 @@ public class Wishlist_itemController implements Initializable {
 
     public void setItem(WishlistItemModel wishlistItemModel) {
         this.wishlistItemModel = wishlistItemModel;
-        MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg);
+        MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg,
+                image -> WishlistImageCrop.apply(wishlistItemImg, image, 230, 112));
         wishlistItemTitle.setText(wishlistItemModel.title);
         wishlistItemTitle.setTooltip(new Tooltip(wishlistItemModel.title));
         wishlistItemPrice.setText(wishlistItemModel.getPrice());
-        wishlistItemDesc.setText(wishlistItemModel.description);
-        wishlistItemDesc.setTooltip(new Tooltip(wishlistItemModel.description));
+        String description = wishlistItemModel.description == null ? "" : wishlistItemModel.description.trim();
+        boolean hasDescription = !description.isEmpty();
+        wishlistItemDesc.setText(description);
+        wishlistItemDesc.setVisible(hasDescription);
+        wishlistItemDesc.setManaged(hasDescription);
+        wishlistItemDesc.setTooltip(hasDescription ? new Tooltip(description) : null);
         SVGPath imageClip = new SVGPath();
         imageClip.setContent("M 0 24 Q 0 0 24 0 L 206 0 Q 230 0 230 24 L 230 112 L 0 112 Z");
         wishlistItemImg.setClip(imageClip);

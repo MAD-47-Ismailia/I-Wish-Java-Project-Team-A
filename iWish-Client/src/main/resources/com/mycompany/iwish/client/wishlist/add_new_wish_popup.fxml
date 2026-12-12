@@ -75,8 +75,8 @@
                         </HBox>
                         <VBox spacing="5.0">
                             <children>
-                                <Label styleClass="iwish-label" text="A little description" />
-                                <TextArea fx:id="productDescriptionTextField" minHeight="72.0" prefHeight="82.0" promptText="Tell your friends why you love it..." styleClass="iwish-text-area" wrapText="true" />
+                                <Label styleClass="iwish-label" text="A little description (optional)" />
+                                <TextArea fx:id="productDescriptionTextField" minHeight="72.0" prefHeight="82.0" promptText="Add a little description (optional)" styleClass="iwish-text-area" wrapText="true" />
                             </children>
                         </VBox>
                         <Label fx:id="errorMsg" managed="false" styleClass="iwish-error" text="There are missing data, please enter all required data!" visible="false" wrapText="true" />
