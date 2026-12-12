@@ -19,6 +19,53 @@ import java.util.List;
  */
 public class WishlistDAO {
 
+    public static final class FriendWishReference {
+        public final int userId;
+        public final String fullName;
+        public final String profilePicture;
+        public final WishlistItem wish;
+
+        public FriendWishReference(int userId, String fullName, String profilePicture, WishlistItem wish) {
+            this.userId = userId;
+            this.fullName = fullName;
+            this.profilePicture = profilePicture;
+            this.wish = wish;
+        }
+    }
+
+    /** Returns one wish and its owner only when it belongs to an accepted friend. */
+    public FriendWishReference getFriendWishReference(int viewerId, int wishId) throws SQLException {
+        String sql = "SELECT w.user_id, u.full_name, u.profile_picture, "
+                + "w.wish_id, w.status, i.item_id, i.name, i.description, i.price, "
+                + "i.image_path, i.product_url, (i.created_by IS NULL) AS catalog_item, "
+                + "EXISTS (SELECT 1 FROM Contributions cx WHERE cx.wish_id = w.wish_id) AS has_contributions, "
+                + "EXISTS (SELECT 1 FROM Gift_Deliveries gd WHERE gd.wish_id = w.wish_id) AS has_gift_delivery, "
+                + "COALESCE(c.total_contributions, 0) AS total_contributions "
+                + "FROM Wishes w "
+                + "JOIN Items i ON i.item_id = w.item_id "
+                + "JOIN Users u ON u.user_id = w.user_id "
+                + "LEFT JOIN (SELECT wish_id, SUM(amount) AS total_contributions "
+                + "FROM Contributions GROUP BY wish_id) c ON c.wish_id = w.wish_id "
+                + "WHERE w.wish_id = ? AND w.user_id <> ? "
+                + "AND EXISTS (SELECT 1 FROM Friendships f WHERE f.status = 'ACCEPTED' "
+                + "AND ((f.requester_id = ? AND f.receiver_id = w.user_id) "
+                + "OR (f.requester_id = w.user_id AND f.receiver_id = ?)))";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            stmt.setInt(2, viewerId);
+            stmt.setInt(3, viewerId);
+            stmt.setInt(4, viewerId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                return new FriendWishReference(rs.getInt("user_id"), rs.getString("full_name"),
+                        rs.getString("profile_picture"), mapWishlistItem(rs, true, false));
+            }
+        }
+    }
+
     public boolean ownsWish(int userId, int wishId) throws SQLException {
         String sql = "SELECT 1 FROM Wishes WHERE wish_id = ? AND user_id = ?";
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
