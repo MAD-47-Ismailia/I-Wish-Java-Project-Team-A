@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.Group?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
@@ -99,8 +100,9 @@
 
                      <!-- Row 1: image + product link -->
                      <Label styleClass="server-muted" text="Image" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                     <HBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                        <TextField fx:id="itemImageField" promptText="Image path"
+                     <HBox alignment="CENTER_LEFT" spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <ImageView fx:id="itemImagePreview" fitHeight="42.0" fitWidth="42.0" preserveRatio="true" />
+                        <TextField fx:id="itemImageField" editable="false" promptText="Choose an image to upload"
                                    styleClass="server-input" HBox.hgrow="ALWAYS" />
                         <Button mnemonicParsing="false" onAction="#onBrowseImage"
                                 styleClass="server-btn-secondary" text="Browse..." />

@@ -9,8 +9,11 @@ import com.mycompany.iwish.server.ClientInfo;
 import com.mycompany.iwish.server.ClientListBuilder;
 import com.mycompany.iwish.server.Server;
 import com.mycompany.iwish.server.ServerListener;
+import com.mycompany.iwish.storage.FileStorageService;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -41,6 +44,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 
 public class ServerController {
@@ -59,6 +64,7 @@ public class ServerController {
     @FXML private TextField itemNameField;
     @FXML private TextField itemPriceField;
     @FXML private TextField itemImageField;
+    @FXML private ImageView itemImagePreview;
     @FXML private TextField itemUrlField;
     @FXML private TextArea itemDescriptionArea;
     @FXML private Button addItemButton;
@@ -90,6 +96,8 @@ public class ServerController {
 
     // Data
     private final ItemDAO itemDAO = new ItemDAO();
+    private final FileStorageService fileStorageService = FileStorageService.getInstance();
+    private File pendingItemImageFile;
     private final Server server = new Server();
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
@@ -97,6 +105,7 @@ public class ServerController {
 //    private final AtomicInteger requestCount = new AtomicInteger();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final System.Logger LOG = System.getLogger(ServerController.class.getName());
 
     private static final String FORM_TITLE_ADD = "Add new item";
 
@@ -281,13 +290,14 @@ public class ServerController {
     private void onAddItem() {
         Item item = readItemForm();
         if (item == null) return;
+        File imageToUpload = pendingItemImageFile;
 
         // createdBy stays null: the item is added by the admin, not by a user.
-        runAsync(() -> itemDAO.addItem(item), newId -> {
+        runAsync(() -> addItemWithImage(item, imageToUpload), newId -> {
             log("Item added: " + item.getName() + " (#" + newId + ")");
             onClearItemForm();
             refreshItems();
-        }, this::onDbError);
+        }, this::onItemSaveError);
     }
 
     @FXML
@@ -298,8 +308,9 @@ public class ServerController {
         Item item = readItemForm();
         if (item == null) return;
         item.setItemId(selected.getItemId());
+        File imageToUpload = pendingItemImageFile;
 
-        runAsync(() -> itemDAO.updateItem(item), updated -> {
+        runAsync(() -> updateItemWithImage(item, selected.getImagePath(), imageToUpload), updated -> {
             if (updated) {
                 log("Item updated: " + item.getName() + " (#" + item.getItemId() + ")");
                 onClearItemForm();
@@ -308,7 +319,7 @@ public class ServerController {
                 showWarning("Item #" + item.getItemId() + " no longer exists.");
                 refreshItems();
             }
-        }, this::onDbError);
+        }, this::onItemSaveError);
     }
 
     @FXML
@@ -342,6 +353,8 @@ public class ServerController {
         itemNameField.clear();
         itemPriceField.clear();
         itemImageField.clear();
+        pendingItemImageFile = null;
+        itemImagePreview.setImage(null);
         itemUrlField.clear();
         itemDescriptionArea.clear();
         itemFormTitle.setText(FORM_TITLE_ADD);
@@ -352,10 +365,12 @@ public class ServerController {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Choose item image");
         chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
         File file = chooser.showOpenDialog(itemsTable.getScene().getWindow());
         if (file != null) {
-            itemImageField.setText(file.getAbsolutePath());
+            pendingItemImageFile = file;
+            itemImageField.setText(file.getName() + " (uploads when saved)");
+            itemImagePreview.setImage(new Image(file.toURI().toString(), 72, 72, true, true));
         }
     }
 
@@ -363,7 +378,9 @@ public class ServerController {
         itemFormTitle.setText("Editing item #" + item.getItemId());
         itemNameField.setText(nullToEmpty(item.getName()));
         itemPriceField.setText(String.format(Locale.ROOT, "%.2f", item.getPrice()));
+        pendingItemImageFile = null;
         itemImageField.setText(nullToEmpty(item.getImagePath()));
+        showStoredItemImage(item.getImagePath());
         itemUrlField.setText(nullToEmpty(item.getProductUrl()));
         itemDescriptionArea.setText(nullToEmpty(item.getDescription()));
     }
@@ -393,9 +410,99 @@ public class ServerController {
         item.setName(name);
         item.setPrice(price);
         item.setDescription(itemDescriptionArea.getText().trim());
-        item.setImagePath(itemImageField.getText().trim());
+        String imagePath = itemImageField.getText().trim();
+        if (pendingItemImageFile == null && !isAllowedCatalogImageReference(imagePath)) {
+            showWarning("Catalog images must be selected for upload or use an existing server image path.");
+            return null;
+        }
+        item.setImagePath(pendingItemImageFile == null ? imagePath : null);
         item.setProductUrl(itemUrlField.getText().trim());
         return item;
+    }
+
+    private int addItemWithImage(Item item, File selectedImage) throws Exception {
+        String uploadedPath = uploadSelectedImage(item, selectedImage);
+        try {
+            return itemDAO.addItem(item);
+        } catch (Exception ex) {
+            cleanupUnreferencedUpload(uploadedPath);
+            throw ex;
+        }
+    }
+
+    private boolean updateItemWithImage(Item item, String oldImagePath, File selectedImage) throws Exception {
+        String uploadedPath = uploadSelectedImage(item, selectedImage);
+        try {
+            boolean updated = itemDAO.updateItem(item);
+            if (!updated) {
+                cleanupUnreferencedUpload(uploadedPath);
+            } else if (uploadedPath != null && oldImagePath != null && !oldImagePath.equals(uploadedPath)
+                    && fileStorageService.resolveSafeExistingPath(oldImagePath) != null) {
+                cleanupUnreferencedUpload(oldImagePath);
+            }
+            return updated;
+        } catch (Exception ex) {
+            cleanupUnreferencedUpload(uploadedPath);
+            throw ex;
+        }
+    }
+
+    private String uploadSelectedImage(Item item, File selectedImage) throws IOException {
+        if (selectedImage == null) {
+            return null;
+        }
+        String storedPath = fileStorageService.storeCatalogImage(selectedImage.toPath());
+        item.setImagePath(storedPath);
+        return storedPath;
+    }
+
+    private boolean isAllowedCatalogImageReference(String imagePath) {
+        if (imagePath == null || imagePath.isEmpty()) {
+            return true;
+        }
+        if (imagePath.startsWith("/imgs/") || imagePath.startsWith("imgs/")) {
+            return !imagePath.contains("..") && !imagePath.contains(":");
+        }
+        FileStorageService.SafePathResolution stored = fileStorageService.resolveSafeExistingPath(imagePath);
+        return stored != null
+                && "wishlist".equals(stored.category.getFolderName())
+                && !Files.isSymbolicLink(stored.absolutePath)
+                && Files.isRegularFile(stored.absolutePath);
+    }
+
+    private void showStoredItemImage(String imagePath) {
+        itemImagePreview.setImage(null);
+        if (imagePath == null || imagePath.trim().isEmpty()) {
+            return;
+        }
+        FileStorageService.SafePathResolution stored = fileStorageService.resolveSafeExistingPath(imagePath);
+        if (stored != null && !Files.isSymbolicLink(stored.absolutePath)
+                && Files.isRegularFile(stored.absolutePath)) {
+            itemImagePreview.setImage(new Image(stored.absolutePath.toUri().toString(), 72, 72, true, true));
+            return;
+        }
+        String resourcePath = imagePath.startsWith("/") ? imagePath : "/" + imagePath;
+        java.net.URL resource = getClass().getResource(resourcePath);
+        if (resource != null) {
+            itemImagePreview.setImage(new Image(resource.toExternalForm(), 72, 72, true, true));
+        }
+    }
+
+    private void cleanupUnreferencedUpload(String path) {
+        if (path != null && !fileStorageService.deleteIfUnreferenced(path)) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "Uploaded image was retained because it is referenced or safe cleanup could not be verified: {0}", path);
+        }
+    }
+
+    private void onItemSaveError(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        log("Catalog item save failed: " + cause.getMessage());
+        showWarning("Could not save the catalog item: "
+                + (cause.getMessage() == null ? "An unexpected error occurred." : cause.getMessage()));
     }
 
     // ================= Clients (all users + live connections) =================
