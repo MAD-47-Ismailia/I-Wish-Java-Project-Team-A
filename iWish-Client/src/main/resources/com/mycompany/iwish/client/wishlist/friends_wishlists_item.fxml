@@ -4,20 +4,21 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
 <HBox alignment="CENTER_LEFT" maxHeight="Infinity" maxWidth="Infinity" minHeight="66.0" minWidth="0.0" onMouseClicked="#openFriend" prefHeight="74.0" spacing="16.0" styleClass="iwish-card" stylesheets="@../../../../../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.Friends_wishlists_itemController">
    <children>
-      <ImageView fx:id="friendImg" fitHeight="45.0" fitWidth="45.0" pickOnBounds="true">
-         <image>
-            <Image url="@../../../../imgs/images.jpg" />
-         </image>
-         <clip>
-            <javafx.scene.shape.Circle centerX="22.0" centerY="22.0" radius="22.0" />
-        </clip>
-      </ImageView>
+      <StackPane prefHeight="45.0" prefWidth="45.0" styleClass="iwish-friend-list-avatar">
+         <children>
+            <Label fx:id="friendInitials" styleClass="iwish-friend-list-avatar-initials" text="" />
+            <ImageView fx:id="friendImg" fitHeight="45.0" fitWidth="45.0" pickOnBounds="true" visible="false">
+               <clip><Circle centerX="22.0" centerY="22.0" radius="22.0" /></clip>
+            </ImageView>
+         </children>
+      </StackPane>
       <VBox alignment="CENTER_LEFT" maxWidth="Infinity" minWidth="0.0" prefHeight="45.0" spacing="8.0" HBox.hgrow="ALWAYS">
          <children>
             <Label fx:id="friendName" maxWidth="Infinity" styleClass="iwish-body-large" text="Sophie Chen" wrapText="true" />

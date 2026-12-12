@@ -357,3 +357,112 @@
 .iwish-find-friend-button:hover {
     -fx-background-color: derive(-iwish-secondary, -8%);
 }
+
+.iwish-date-separator {
+    -fx-background-color: #F0EAF5;
+    -fx-background-radius: 12;
+    -fx-text-fill: #7E6F96;
+    -fx-font-size: 11px;
+    -fx-padding: 6px 14px;
+}
+
+
+/* ===== Responsive Chat Layout ===== */
+
+.iwish-page {
+    -fx-padding: 0 20px 20px 20px;
+    -fx-min-width: 0;
+    -fx-min-height: 0;
+}
+
+.iwish-aside {
+    -fx-min-width: 190px;
+    -fx-pref-width: 253px;
+    -fx-max-width: 290px;
+}
+
+.iwish-chat-container {
+    -fx-min-width: 0;
+    -fx-min-height: 0;
+}
+
+.iwish-messages-area {
+    -fx-fill-width: true;
+}
+
+.iwish-message-received,
+.iwish-message-sent {
+    -fx-max-width: 320px;
+}
+
+.iwish-scroll {
+    -fx-fit-to-width: true;
+}
+
+/* Search field should use available width */
+.iwish-search-field {
+    -fx-min-width: 0;
+}
+
+/* Message input should shrink when needed */
+.iwish-input {
+    -fx-min-width: 0;
+}
+
+/* Gift card content */
+.iwish-gift-card {
+    -fx-min-width: 0;
+}
+
+
+/* Responsive Chat Layout */
+.iwish-page,
+.iwish-aside,
+.iwish-chat-container {
+    -fx-min-height: 0;
+}
+
+.iwish-scroll {
+    -fx-min-height: 0;
+    -fx-fit-to-width: true;
+}
+
+.iwish-messages-area {
+    -fx-min-height: 0;
+}
+
+.iwish-chat-header {
+    -fx-min-height: 70px;
+    -fx-pref-height: 70px;
+    -fx-max-height: 70px;
+}
+
+.iwish-message-input-area {
+    -fx-min-height: 76px;
+    -fx-pref-height: 76px;
+    -fx-max-height: 76px;
+}
+/* Chat List Responsive */
+.iwish-chat-list {
+    -fx-min-height: 0;
+    -fx-pref-width: 100%;
+}
+
+.iwish-aside {
+    -fx-min-height: 0;
+}
+
+.iwish-scroll {
+    -fx-min-height: 0;
+    -fx-fit-to-width: true;
+    -fx-hbar-policy: never;
+    -fx-vbar-policy: as-needed;
+}
+
+.iwish-date-separator {
+    -fx-background-color: #F0EAF5;
+    -fx-background-radius: 12;
+    -fx-text-fill: #7E6F96;
+    -fx-font-size: 11px;
+    -fx-padding: 6px 14px;
+}

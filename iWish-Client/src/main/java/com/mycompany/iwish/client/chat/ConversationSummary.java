@@ -23,6 +23,7 @@ public class ConversationSummary {
     private String itemName;        // GROUP only
     private int friendsIn;          // GROUP only
     private int fundedPercent;      // GROUP only
+    private String otherProfilePicture;
 
     public int getConversationId() {
         return conversationId;
@@ -71,5 +72,8 @@ public class ConversationSummary {
     }
     public void setLastSentAt(LocalDateTime lastSentAt) {
         this.lastSentAt = lastSentAt;
+    }
+    public String getOtherProfilePicture() {
+        return this.otherProfilePicture;
     }
 }

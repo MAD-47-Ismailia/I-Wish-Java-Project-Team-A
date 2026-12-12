@@ -17,6 +17,7 @@ public class ChatMessage {
     private String senderName;
     private String content;
     private LocalDateTime sentAt;
+    private String senderProfilePicture;
 
     public int getMessageId() {
         return this.messageId;
@@ -36,4 +37,8 @@ public class ChatMessage {
     public LocalDateTime getSentAt() {
         return this.sentAt;
     }
+    public String getSenderProfilePicture() {
+        return this.senderProfilePicture;
+    }
+
 }
