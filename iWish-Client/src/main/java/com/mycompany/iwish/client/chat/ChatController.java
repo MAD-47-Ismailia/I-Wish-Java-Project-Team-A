@@ -191,7 +191,7 @@ public class ChatController implements Initializable {
 
         viewProgressLink.setOnMouseClicked(e -> {
             if (currentGift != null) {
-                WishlistController.openFriend(currentGift.getOwnerName());
+                WishlistController.openFriendWish(currentGift.getWishId());
             }
         });
 
@@ -221,11 +221,6 @@ public class ChatController implements Initializable {
         GiftInfo gift;   // only for secret groups
     }
     
-    private static class PollResult {
-        Lists lists;
-        List<ChatMessage> messages;
-    }
-
     /* Sidebar: both tabs at once. */
     private void loadLists() {
         Integer requestedWishId = initialSecretWishId;

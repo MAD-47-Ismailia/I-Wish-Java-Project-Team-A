@@ -347,7 +347,7 @@ public class ChatDAO {
                     s.setItemName(rs.getString("item_name"));
                     s.setFriendsIn(rs.getInt("friends"));
                     s.setFundedPercent(percent(rs.getDouble("total"), rs.getDouble("price")));
-                    s.setDisplayName(firstName(rs.getString("owner_name")) + "'s birthday gift");
+                    s.setDisplayName(firstName(rs.getString("owner_name")) + "'s wish");
                     list.add(s);
                 }
             }
