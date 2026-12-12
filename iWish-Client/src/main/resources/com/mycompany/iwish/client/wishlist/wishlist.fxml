@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.text.TextFlow?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
@@ -64,11 +65,11 @@
             </HBox>
             <TextField fx:id="searchTextField" maxWidth="Infinity" minWidth="0.0" onAction="#onSearchTextField" onKeyReleased="#onSearchKeyPressed" prefWidth="320.0" promptText="Search your wishes..." styleClass="iwish-text-area">
                <VBox.margin>
-                  <Insets left="32.0" top="12.0" />
+                  <Insets left="32.0" right="32.0" top="12.0" />
                </VBox.margin>
             </TextField>
-            <HBox alignment="CENTER_LEFT" maxWidth="Infinity" prefHeight="48.0" prefWidth="976.0" spacing="8.0" styleClass="iwish-notice">
-               <children><Label fx:id="noticeLabel" managed="false" prefHeight="6.0" prefWidth="243.0" visible="false" HBox.hgrow="ALWAYS" /><Button onAction="#clearNotice" styleClass="iwish-notice-close" text="×" /></children>
+            <HBox alignment="CENTER_LEFT" maxWidth="Infinity" minWidth="0.0" spacing="12.0" styleClass="iwish-notice">
+               <children><TextFlow fx:id="noticeLabel" maxHeight="Infinity" maxWidth="Infinity" minHeight="0.0" minWidth="0.0" managed="false" visible="false" HBox.hgrow="ALWAYS" /><Button onAction="#clearNotice" styleClass="iwish-notice-close" text="×" /></children>
                <VBox.margin><Insets left="32.0" right="32.0" top="12.0" /></VBox.margin>
             </HBox>
             <HBox alignment="CENTER_LEFT" spacing="8.0">

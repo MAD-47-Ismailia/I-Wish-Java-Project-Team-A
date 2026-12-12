@@ -60,6 +60,8 @@ public class Wishlist_itemController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         wishlistItemImg.setFitWidth(230);
+        wishlistItemImg.setFitHeight(112);
+        wishlistItemImg.setPreserveRatio(true);
     }
 
     @FXML
@@ -105,7 +107,8 @@ public class Wishlist_itemController implements Initializable {
 
     public void setItem(WishlistItemModel wishlistItemModel) {
         this.wishlistItemModel = wishlistItemModel;
-        MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg);
+        MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg,
+                image -> WishlistImageCrop.apply(wishlistItemImg, image, 230, 112));
         wishlistItemTitle.setText(wishlistItemModel.title);
         wishlistItemTitle.setTooltip(new Tooltip(wishlistItemModel.title));
         wishlistItemPrice.setText(wishlistItemModel.getPrice());
