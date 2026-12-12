@@ -18,6 +18,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.shape.SVGPath;
@@ -28,6 +29,8 @@ import javafx.scene.shape.SVGPath;
  * @author engmg
  */
 public class Wishlist_itemController implements Initializable {
+
+    private static final Image DEFAULT_WISH_IMAGE = loadDefaultWishImageResource();
 
     @FXML
     private ImageView wishlistItemImg;
@@ -108,7 +111,13 @@ public class Wishlist_itemController implements Initializable {
     public void setItem(WishlistItemModel wishlistItemModel) {
         this.wishlistItemModel = wishlistItemModel;
         MediaLoader.loadImageAsync(wishlistItemModel.getImagePath(), wishlistItemImg,
-                image -> WishlistImageCrop.apply(wishlistItemImg, image, 230, 112));
+                image -> {
+                    Image displayImage = image == null || image.isError()
+                            ? DEFAULT_WISH_IMAGE
+                            : image;
+                    wishlistItemImg.setImage(displayImage);
+                    WishlistImageCrop.apply(wishlistItemImg, displayImage, 230, 112);
+                });
         wishlistItemTitle.setText(wishlistItemModel.title);
         wishlistItemTitle.setTooltip(new Tooltip(wishlistItemModel.title));
         wishlistItemPrice.setText(wishlistItemModel.getPrice());
@@ -121,6 +130,21 @@ public class Wishlist_itemController implements Initializable {
         SVGPath imageClip = new SVGPath();
         imageClip.setContent("M 0 24 Q 0 0 24 0 L 206 0 Q 230 0 230 24 L 230 112 L 0 112 Z");
         wishlistItemImg.setClip(imageClip);
+    }
+
+    private static Image loadDefaultWishImageResource() {
+        java.net.URL resource = Wishlist_itemController.class.getResource("/imgs/default.jpg");
+        if (resource == null) {
+            System.err.println("Wishlist default image resource not found: /imgs/default.jpg");
+            return null;
+        }
+        Image image = new Image(resource.toExternalForm(), false);
+        if (image.isError()) {
+            System.err.println("Could not load Wishlist default image /imgs/default.jpg: "
+                    + image.getException());
+            return null;
+        }
+        return image;
     }
 
     public void setParent(WishlistController parent) {

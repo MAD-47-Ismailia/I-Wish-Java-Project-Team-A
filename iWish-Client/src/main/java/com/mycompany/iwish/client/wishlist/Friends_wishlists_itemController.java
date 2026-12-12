@@ -5,6 +5,7 @@
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
+import com.mycompany.iwish.client.utils.AvatarInitials;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -13,6 +14,9 @@ import javafx.fxml.Initializable;
 
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.Image;
+import javafx.scene.layout.StackPane;
+import javafx.scene.control.Label;
 import java.util.function.Consumer;
 import javafx.scene.input.MouseEvent;
 
@@ -25,6 +29,8 @@ public class Friends_wishlists_itemController implements Initializable {
 
     @FXML
     private ImageView friendImg;
+    @FXML
+    private Label friendInitials;
     @FXML
     private Label friendName;
     @FXML
@@ -42,16 +48,20 @@ public class Friends_wishlists_itemController implements Initializable {
 
     public void setItem(FriendModel friend) {
         this.friend = friend;
-        javafx.scene.image.Image defaultAvatar = friendImg.getImage();
+        String name = friend.name == null ? "" : friend.name;
+        friendInitials.setText(AvatarInitials.fromName(name));
+        friendImg.setImage(null);
+        friendImg.setVisible(false);
+        friendInitials.setVisible(true);
         String imgPath = friend.getImgPath();
         if (imgPath != null && !imgPath.isBlank()) {
             MediaLoader.loadImageAsync(imgPath, friendImg, loaded -> {
-                if (loaded == null && defaultAvatar != null) {
-                    friendImg.setImage(defaultAvatar);
-                }
+                boolean hasPicture = loaded != null;
+                friendImg.setVisible(hasPicture);
+                friendInitials.setVisible(!hasPicture);
             });
         }
-        friendName.setText(friend.name);
+        friendName.setText(name.isBlank() ? "Friend" : name);
         friendWhishesNumber.setText(String.valueOf(friend.noWishes));
     }
 

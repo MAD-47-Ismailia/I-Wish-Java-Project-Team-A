@@ -1,11 +1,23 @@
 package com.mycompany.iwish.client.notifications;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mycompany.iwish.client.App;
+import com.mycompany.iwish.client.utils.RequestHandler;
+import com.mycompany.iwish.client.utils.SocketManager;
 import com.mycompany.iwish.client.wishlist.WishlistController;
 import dashboard.SidebarController;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -21,8 +33,20 @@ import javafx.scene.layout.VBox;
 public class NotificationsController {
 
     private static final List<String> SECTIONS = List.of("TODAY", "YESTERDAY", "EARLIER");
-
     private static final String FRIENDS_FXML = "/dashboard/Friends.fxml";
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("h:mm a");
+    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("EEEE, h:mm a");
+
+    // Notification types as stored by the server (Notifications.type)
+    private static final String SERVER_FRIEND_REQUEST = "FRIEND_REQUEST";
+    private static final String SERVER_FUNDING_COMPLETED = "FUNDING_COMPLETED";
+    private static final String SERVER_GIFT_READY = "GIFT_READY";
+    private static final String SERVER_GIFT_COMPLETE = "GIFT_COMPLETE";
+
+    // Notification types used by this screen's own cards/actions
+    private static final String UI_GIFT_REVEAL = "GIFT_REVEAL";
+    private static final String UI_GIFT_FUNDED = "GIFT_FUNDED";
+    private static final String UI_FRIEND_REQUEST = "FRIEND_REQUEST";
 
     @FXML private Label unreadPill;
     @FXML private Button markAllButton;
@@ -36,16 +60,18 @@ public class NotificationsController {
 
     private final List<NotificationItem> items = new ArrayList<>();
 
-    /** One notification. Later this will be built from the server's JSON. */
+    /** One notification, built from the server's JSON. */
     private static class NotificationItem {
+        final int notificationId;
         final String section, title, message, time, actionText;
-        final String type;       // GIFT_REVEAL, GIFT_FUNDED, FRIEND_REQUEST
+        final String type;       // GIFT_REVEAL, GIFT_FUNDED, FRIEND_REQUEST (for this screen)
         final int wishId;        // 0 when the notification has no wish
         final String friendRef;  // friend's id or full name (null if none)
         boolean read;
 
-        NotificationItem(String section, String title, String message, String time,
+        NotificationItem(int notificationId, String section, String title, String message, String time,
                          boolean read, String actionText, String type, int wishId, String friendRef) {
+            this.notificationId = notificationId;
             this.section = section;
             this.title = title;
             this.message = message;
@@ -61,21 +87,135 @@ public class NotificationsController {
     @FXML
     private void initialize() {
         sidebarController.setActive("notifications");
-        loadDummyData();   // TODO (next week): replace with the server's GET_NOTIFICATIONS
-        refresh();
+        loadNotifications();
     }
 
-    private void loadDummyData() {
-        items.add(new NotificationItem("TODAY", "A surprise is waiting for you!",
-                "Sophie and Ava have a little something to share.", "12 minutes ago", false,
-                "Open gift reveal", "GIFT_REVEAL", 1, null));
-        items.add(new NotificationItem("YESTERDAY", "A gift for Sophie is fully funded",
-                "The Instax Mini 12 is ready for its next chapter.", "Yesterday, 4:32 PM", false,
-                "See gift", "GIFT_FUNDED", 2, "Sophie Chen"));
-        items.add(new NotificationItem("EARLIER", "Olivia Martin would like to be friends",
-                "You have a friend request.", "Monday, 9:18 AM", true,
-                "View request", "FRIEND_REQUEST", 0, null));
+    // ---------- Loading from the server ----------
+
+    private void loadNotifications() {
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            String responseJson = requestHandler.sendRequest("GET_NOTIFICATIONS", null);
+            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+            if (!response.get("success").getAsBoolean()) {
+                refresh();
+                return;
+            }
+
+            items.clear();
+            JsonElement dataElement = response.get("data");
+            if (dataElement != null && dataElement.isJsonArray()) {
+                JsonArray rows = dataElement.getAsJsonArray();
+                for (JsonElement element : rows) {
+                    if (element.isJsonObject()) {
+                        items.add(toNotificationItem(element.getAsJsonObject()));
+                    }
+                }
+            }
+
+            refresh();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            refresh();
+        }
     }
+
+    // Converts one row of the server's GET_NOTIFICATIONS response into a NotificationItem
+    private NotificationItem toNotificationItem(JsonObject row) {
+        int notificationId = row.get("notificationId").getAsInt();
+        String serverType = getString(row, "type");
+        String message = getString(row, "message");
+        boolean isRead = row.has("isRead") && !row.get("isRead").isJsonNull() && row.get("isRead").getAsBoolean();
+        Integer wishId = row.has("wishId") && !row.get("wishId").isJsonNull() ? row.get("wishId").getAsInt() : null;
+
+        LocalDateTime createdAt = parseCreatedAt(getString(row, "createdAt"));
+        String section = sectionFor(createdAt);
+        String time = timeLabelFor(createdAt);
+
+        String uiType;
+        String title;
+        String actionText;
+
+        switch (serverType == null ? "" : serverType) {
+            case SERVER_GIFT_READY:
+                uiType = UI_GIFT_REVEAL;
+                title = "A surprise is waiting for you!";
+                actionText = "Open gift reveal";
+                break;
+            case SERVER_FUNDING_COMPLETED:
+            case SERVER_GIFT_COMPLETE:
+                uiType = UI_GIFT_FUNDED;
+                title = "A gift is fully funded";
+                actionText = "See gift";
+                break;
+            case SERVER_FRIEND_REQUEST:
+                uiType = UI_FRIEND_REQUEST;
+                title = "You have a new friend request";
+                actionText = "View request";
+                break;
+            default:
+                uiType = serverType == null ? "" : serverType;
+                title = "Notification";
+                actionText = "View";
+                break;
+        }
+
+        return new NotificationItem(
+                notificationId,
+                section,
+                title,
+                message == null ? "" : message,
+                time,
+                isRead,
+                actionText,
+                uiType,
+                wishId == null ? 0 : wishId,
+                null
+        );
+    }
+
+    private String getString(JsonObject obj, String key) {
+        return obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsString() : null;
+    }
+
+    private LocalDateTime parseCreatedAt(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return LocalDateTime.now();
+        }
+        try {
+            return LocalDateTime.parse(raw);
+        } catch (Exception e) {
+            return LocalDateTime.now();
+        }
+    }
+
+    private String sectionFor(LocalDateTime createdAt) {
+        LocalDate day = createdAt.toLocalDate();
+        LocalDate today = LocalDate.now();
+        if (day.isEqual(today)) {
+            return "TODAY";
+        }
+        if (day.isEqual(today.minusDays(1))) {
+            return "YESTERDAY";
+        }
+        return "EARLIER";
+    }
+
+    private String timeLabelFor(LocalDateTime createdAt) {
+        LocalDate day = createdAt.toLocalDate();
+        LocalDate today = LocalDate.now();
+        if (day.isEqual(today)) {
+            return createdAt.format(TIME_FORMAT);
+        }
+        if (day.isEqual(today.minusDays(1))) {
+            return "Yesterday, " + createdAt.format(TIME_FORMAT);
+        }
+        return createdAt.format(DAY_FORMAT);
+    }
+
+    // ---------- Rendering ----------
 
     // Rebuilds the whole screen from the `items` list
     private void refresh() {
@@ -138,10 +278,7 @@ public class NotificationsController {
         if (!n.read) {
             Button markRead = new Button("Mark as read");
             markRead.setStyle("-fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-cursor: hand;");
-            markRead.setOnAction(e -> {
-                n.read = true;
-                refresh();
-            });
+            markRead.setOnAction(e -> markAsRead(n));
             actions.getChildren().add(markRead);
         }
 
@@ -152,19 +289,37 @@ public class NotificationsController {
         return card;
     }
 
-    private void onOpen(NotificationItem n) {
-        // TODO (server): send MARK_NOTIFICATION_READ here
+    // ---------- Actions that talk to the server ----------
+
+    private void markAsRead(NotificationItem n) {
+        if (n.read) {
+            return;
+        }
         n.read = true;
+        refresh();
 
         try {
-            if ("GIFT_REVEAL".equals(n.type)) {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("notificationId", n.notificationId);
+            requestHandler.sendRequest("MARK_NOTIFICATION_READ", data);
+        } catch (Exception e) {
+            e.printStackTrace();
+            // The local state already shows it as read; a failed sync here is not
+            // worth bothering the person with.
+        }
+    }
+
+    private void onOpen(NotificationItem n) {
+        markAsRead(n);
+
+        try {
+            if (UI_GIFT_REVEAL.equals(n.type)) {
                 GiftRevealController.open(n.wishId,
                         "/com/mycompany/iwish/client/notifications/Notifications.fxml");
-            } else if ("GIFT_FUNDED".equals(n.type)) {
-                // Opens the Wishlist screen directly on this friend's page.
-                // TODO later: also open the exact wish using n.wishId
-                WishlistController.openFriend(n.friendRef);
-            } else if ("FRIEND_REQUEST".equals(n.type)) {
+            } else if (UI_GIFT_FUNDED.equals(n.type)) {
+                WishlistController.openFriendWish(n.wishId);
+            } else if (UI_FRIEND_REQUEST.equals(n.type)) {
                 App.setRootResource(FRIENDS_FXML);
             } else {
                 System.out.println("Unknown notification type: " + n.type);
@@ -177,11 +332,18 @@ public class NotificationsController {
         }
     }
 
-    // ---------- FXML handlers ----------
+    //  FXML handlers 
     @FXML
     private void onMarkAllRead() {
         items.forEach(n -> n.read = true);
         refresh();
+
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            requestHandler.sendRequest("MARK_ALL_NOTIFICATIONS_READ", null);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -196,9 +358,20 @@ public class NotificationsController {
 
     @FXML
     private void onConfirmClear() {
-        // TODO (next week): tell the server (only dismisses notifications, nothing else)
-        items.clear();
         setShown(dialogOverlay, false);
+
+        try {
+            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+            String responseJson = requestHandler.sendRequest("CLEAR_NOTIFICATIONS", null);
+            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+
+            if (response.get("success").getAsBoolean()) {
+                items.clear();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         refresh();
     }
 

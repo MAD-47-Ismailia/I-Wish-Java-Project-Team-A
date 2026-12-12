@@ -260,10 +260,12 @@
     -fx-padding: 10px 14px;
 }
 .iwish-notice .text {
-    -fx-fill: -iwish-text-primary;
+    -fx-fill: -iwish-text-secondary;
     -fx-font-family: "Arial";
     -fx-font-size: 12px;
 }
+.iwish-notice { -fx-alignment: CENTER_LEFT; }
+.iwish-notice TextFlow { -fx-padding: 4px 0; }
 .iwish-notice-close {
     -fx-background-color: transparent;
     -fx-background-radius: 999px;
@@ -586,6 +588,8 @@
 .iwish-wishlist-card .iwish-card-title { -fx-text-fill: -iwish-text-primary; -fx-font-weight: 600; }
 .iwish-wishlist-card .iwish-card-price { -fx-font-size: 10px; -fx-text-fill: -iwish-accent; }
 .iwish-friend-avatar { -fx-min-width: 52px; -fx-min-height: 52px; -fx-pref-width: 52px; -fx-pref-height: 52px; -fx-alignment: center; -fx-background-color: derive(-iwish-border, 18%); -fx-background-radius: 999px; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 16px; }
+.iwish-friend-list-avatar { -fx-min-width: 45px; -fx-min-height: 45px; -fx-pref-width: 45px; -fx-pref-height: 45px; -fx-max-width: 45px; -fx-max-height: 45px; -fx-background-color: derive(-iwish-border, 18%); -fx-background-radius: 999px; }
+.iwish-friend-list-avatar-initials { -fx-min-width: 45px; -fx-min-height: 45px; -fx-pref-width: 45px; -fx-pref-height: 45px; -fx-alignment: center; -fx-background-color: transparent; -fx-text-fill: -iwish-text-secondary; -fx-font-size: 14px; -fx-font-weight: bold; }
 .iwish-friend-back-link { -fx-background-color: transparent; -fx-text-fill: -iwish-accent; -fx-padding: 4px 0; -fx-cursor: hand; }
 .iwish-tabs .iwish-tab-active { -fx-background-color: derive(-iwish-border, 15%); -fx-border-color: transparent; -fx-text-fill: -iwish-text-primary; }
 
