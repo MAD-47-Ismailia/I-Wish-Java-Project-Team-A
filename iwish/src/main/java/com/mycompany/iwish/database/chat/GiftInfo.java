@@ -64,5 +64,5 @@ public class GiftInfo {
     public void setItemImage(String itemImage) {
         this.itemImage = itemImage;
     }
-    
+
 }

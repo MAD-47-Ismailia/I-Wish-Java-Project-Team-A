@@ -41,7 +41,6 @@ public class NotificationsController {
     private static final String SERVER_FRIEND_REQUEST = "FRIEND_REQUEST";
     private static final String SERVER_FUNDING_COMPLETED = "FUNDING_COMPLETED";
     private static final String SERVER_GIFT_READY = "GIFT_READY";
-    private static final String SERVER_GIFT_COMPLETE = "GIFT_COMPLETE";
 
     // Notification types used by this screen's own cards/actions
     private static final String UI_GIFT_REVEAL = "GIFT_REVEAL";
@@ -145,7 +144,6 @@ public class NotificationsController {
                 actionText = "Open gift reveal";
                 break;
             case SERVER_FUNDING_COMPLETED:
-            case SERVER_GIFT_COMPLETE:
                 uiType = UI_GIFT_FUNDED;
                 title = "A gift is fully funded";
                 actionText = "See gift";
