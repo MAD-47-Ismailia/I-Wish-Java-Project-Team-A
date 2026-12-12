@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.client.utils;
 
 import java.io.IOException;
@@ -24,7 +23,9 @@ public class SocketManager {
 
     public synchronized void connect() throws IOException {
 
-        if (isConnected()) {
+        // Reuse the connection only if it is still alive. After a server Stop the
+        // old socket still looks connected, so ask the RequestHandler too.
+        if (isConnected() && requestHandler != null && requestHandler.isAlive()) {
             return;
         }
 

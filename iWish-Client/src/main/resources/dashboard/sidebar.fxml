@@ -33,7 +33,7 @@
            minHeight="23" prefHeight="23" maxHeight="23" maxWidth="Infinity"
            style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #A296B7; -fx-padding: 0 0 0 11;"/>
 
-    <Button fx:id="dashboardBtn" userData="dashboard" onAction="#onNavigate" text="Dashboard"
+    <Button fx:id="dashboardBtn" userData="dashboard" onAction="#onNavigate" text="Home"
             alignment="CENTER_LEFT" graphicTextGap="11" styleClass="iwish-nav-item"
             minHeight="39" prefHeight="39" maxHeight="39" prefWidth="198" maxWidth="Infinity"
             style="-fx-background-radius: 16px; -fx-padding: 10.5 11 10.5 11; -fx-font-size: 13px; -fx-background-color: #FFEEF0; -fx-text-fill: #FF8F9C; -fx-font-weight: bold;">

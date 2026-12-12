@@ -70,7 +70,7 @@
                                 <Insets bottom="16.0" />
                             </VBox.margin>
                         </Label>
-                        <Button text="Back to dashboard" styleClass="iwish-button-primary"
+                        <Button text="Back to Home" styleClass="iwish-button-primary"
                                 prefWidth="220.0" onAction="#onBackToDashboard" />
                     </VBox>
                 </StackPane>
@@ -85,30 +85,40 @@
     <!-- ============ CLEAR DIALOG (hidden until Clear is pressed) ============ -->
     <StackPane fx:id="dialogOverlay" visible="false" managed="false"
                style="-fx-background-color: rgba(60, 47, 82, 0.35);">
-        <VBox styleClass="iwish-dialog" spacing="10.0" maxWidth="560.0" maxHeight="-Infinity">
-            <Label text="A FRESH NOTIFICATION LIST" styleClass="iwish-label" />
-            <Label text="Clear your notifications?" styleClass="iwish-h2" />
-            <Label text="This dismisses the notifications currently in your list. New updates will still arrive."
-                   styleClass="iwish-body" wrapText="true" style="-fx-text-fill: -iwish-text-secondary;">
-                <VBox.margin>
-                    <Insets bottom="12.0" />
-                </VBox.margin>
-            </Label>
+        <VBox styleClass="iwish-dialog" spacing="16.0" maxWidth="480.0" maxHeight="-Infinity">
+            <!-- Header: centered text, close button in the corner -->
+            <StackPane>
+                <VBox alignment="CENTER" spacing="6.0">
+                    <Label text="A FRESH NOTIFICATION LIST" styleClass="iwish-label"
+                           style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #A14F6A;" />
+                    <Label text="Clear your notifications?" styleClass="iwish-h2"
+                           style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;" />
+                    <Label text="This dismisses the notifications currently in your list. New updates will still arrive."
+                           styleClass="iwish-body" wrapText="true" textAlignment="CENTER" alignment="CENTER"
+                           maxWidth="360.0" style="-fx-font-size: 13px; -fx-text-fill: #7E6F96;" />
+                </VBox>
+                <Button text="✕" onAction="#onKeepNotifications" StackPane.alignment="TOP_RIGHT"
+                        style="-fx-background-color: transparent; -fx-cursor: hand; -fx-font-size: 15px; -fx-text-fill: #7E6F96;" />
+            </StackPane>
 
-            <VBox spacing="6.0"
-                  style="-fx-background-color: -iwish-background-secondary; -fx-background-radius: 16px; -fx-border-color: -iwish-border; -fx-border-radius: 16px; -fx-padding: 16px;">
-                <Label text="Your activity stays just as it is" styleClass="iwish-body" />
+            <VBox alignment="CENTER" spacing="6.0"
+                  style="-fx-background-color: #F3F0F7; -fx-background-radius: 16px; -fx-padding: 16px;">
+                <Label text="Your activity stays just as it is" styleClass="iwish-body"
+                       style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #3C2F52;" />
                 <Label text="Gifts, contributions, messages and friend requests are not deleted or changed."
-                       styleClass="iwish-body-small" wrapText="true" />
+                       styleClass="iwish-body-small" wrapText="true" textAlignment="CENTER" alignment="CENTER"
+                       style="-fx-font-size: 12px; -fx-text-fill: #7E6F96;" />
             </VBox>
 
-            <HBox spacing="12.0">
+            <HBox spacing="12.0" alignment="CENTER">
                 <VBox.margin>
-                    <Insets top="12.0" />
+                    <Insets top="8.0" />
                 </VBox.margin>
                 <Button text="Keep notifications" styleClass="iwish-button-secondary"
+                        style="-fx-background-color: #F3F0F7; -fx-text-fill: #3C2F52; -fx-border-color: #D8D1E2; -fx-border-width: 1px;"
                         HBox.hgrow="ALWAYS" maxWidth="Infinity" onAction="#onKeepNotifications" />
                 <Button text="Clear notifications" styleClass="iwish-button-primary"
+                        style="-fx-background-color: #FF8F9C; -fx-text-fill: #3C2F52;"
                         HBox.hgrow="ALWAYS" maxWidth="Infinity" onAction="#onConfirmClear" />
             </HBox>
         </VBox>

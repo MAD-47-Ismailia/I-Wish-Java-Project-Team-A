@@ -2,7 +2,9 @@ package com.mycompany.iwish.client.auth;
 
 import com.mycompany.iwish.client.App;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.DateCell;
@@ -11,91 +13,128 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.mycompany.iwish.client.utils.RequestHandler;
 import com.mycompany.iwish.client.utils.Session;
-import com.mycompany.iwish.client.utils.SocketManager;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javafx.scene.Parent;
 
 public class SignUpController {
+
+    private static final int MAX_NAME_LENGTH = 100;
+    private static final LocalDate OLDEST_BIRTHDAY = LocalDate.of(1900, 1, 1);
 
     @FXML private TextField fullNameField;
     @FXML private TextField emailField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
+    @FXML private TextField visiblePasswordField;
+    @FXML private TextField visibleConfirmPasswordField;
     @FXML private DatePicker birthdayPicker;
     @FXML private Label errorLabel;
     @FXML private Button createAccountButton;
 
     @FXML
     private void initialize() {
-        // "Future dates aren't available": disable every date after today.
+        // Keep each hidden/visible pair in sync so toggling never loses what was typed.
+        visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        visibleConfirmPasswordField.textProperty().bindBidirectional(confirmPasswordField.textProperty());
+
+        // Only dates from 1900 up to yesterday can be picked.
         birthdayPicker.setDayCellFactory(picker -> new DateCell() {
             @Override
             public void updateItem(LocalDate date, boolean empty) {
                 super.updateItem(date, empty);
-                setDisable(empty || date.isAfter(LocalDate.now()));
+                setDisable(empty || !date.isBefore(LocalDate.now()) || date.isBefore(OLDEST_BIRTHDAY));
             }
         });
     }
 
     @FXML
-private void onCreateAccount() {
-    String error = validate();
-    if (error != null) {
-        showError(error);
-        return;
+    private void onTogglePassword() {
+        toggle(passwordField, visiblePasswordField);
     }
-    hideError();
 
-    String fullName = fullNameField.getText().trim();
-    String email = emailField.getText().trim();
-    String password = passwordField.getText();
-    LocalDate birthday = birthdayPicker.getValue();
+    @FXML
+    private void onToggleConfirmPassword() {
+        toggle(confirmPasswordField, visibleConfirmPasswordField);
+    }
 
-    createAccountButton.setDisable(true);
+    /** Swaps between the dotted field and the plain text field. */
+    private void toggle(PasswordField hidden, TextField visible) {
+        boolean show = !visible.isVisible();
 
-    try {
-        SocketManager.getInstance().connect();
-        RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+        visible.setVisible(show);
+        visible.setManaged(show);
+        hidden.setVisible(!show);
+        hidden.setManaged(!show);
 
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("fullName", fullName);
-        data.put("email", email);
-        data.put("password", password);
-        data.put("birthdate", birthday.toString()); // yyyy-MM-dd, matches RequestRouter
+        // Put the cursor back in whichever field is now showing.
+        TextField active = show ? visible : hidden;
+        active.requestFocus();
+        active.positionCaret(active.getText().length());
+    }
 
-        String responseJson = requestHandler.sendRequest("REGISTER", data);
-        JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
-
-        boolean success = response.get("success").getAsBoolean();
-        if (!success) {
-            showError(response.get("message").getAsString());
+    @FXML
+    private void onCreateAccount() {
+        if (!readTypedBirthday()) {
+            showError("Please enter a valid date, or pick it from the calendar.");
             return;
         }
+        String error = validate();
+        if (error != null) {
+            showError(error);
+            return;
+        }
+        hideError();
 
-        JsonObject userData = response.getAsJsonObject("data");
-        String bio = userData.has("bio") && !userData.get("bio").isJsonNull()
-                ? userData.get("bio").getAsString() : null;
-        String profilePicture = userData.has("profilePicture") && !userData.get("profilePicture").isJsonNull()
-                ? userData.get("profilePicture").getAsString() : null;
-        Session.set(
-                userData.get("userId").getAsInt(),
-                userData.get("fullName").getAsString(),
-                userData.get("email").getAsString(),
-                bio,
-                profilePicture);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("fullName", fullNameField.getText().trim());
+        data.put("email", emailField.getText().trim());
+        data.put("password", passwordField.getText());
+        data.put("birthdate", birthdayPicker.getValue().toString()); // yyyy-MM-dd, matches RequestRouter
 
-        App.setRoot("home");
+        // Block the whole page while waiting, so nothing is clicked twice.
+        Parent page = createAccountButton.getScene().getRoot();
+        page.setDisable(true);
 
-    } catch (Exception e) {
-        showError("Could not connect to the server. Please try again.");
-        e.printStackTrace();
-    } finally {
-        createAccountButton.setDisable(false);
+        AuthRequest.send("REGISTER", data, userData -> {
+            page.setDisable(false);
+            openHome(userData);
+        }, message -> {
+            page.setDisable(false);
+            showError(message);
+        });
     }
-}
+
+    /** Copies a date typed by hand into the picker. Returns false if it isn't a date. */
+    private boolean readTypedBirthday() {
+        String typed = birthdayPicker.getEditor().getText();
+        if (typed == null || typed.trim().isEmpty()) {
+            birthdayPicker.setValue(null);
+            return true;
+        }
+        try {
+            birthdayPicker.setValue(birthdayPicker.getConverter().fromString(typed.trim()));
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
+
+    private void openHome(JsonObject userData) {
+        try {
+            Session.set(
+                    userData.get("userId").getAsInt(),
+                    userData.get("fullName").getAsString(),
+                    userData.get("email").getAsString(),
+                    AuthRequest.text(userData, "bio", ""),
+                    AuthRequest.text(userData, "profilePicture", null));
+            App.setRoot("home");
+        } catch (Exception e) {
+            showError("Your account was created, but the home page could not be opened.");
+            e.printStackTrace();
+        }
+    }
 
     @FXML
     private void onGoToLogin() {
@@ -118,11 +157,21 @@ private void onCreateAccount() {
         if (name.isEmpty()) {
             return "Please enter your full name.";
         }
+        if (name.length() > MAX_NAME_LENGTH) {
+            return "Your name can't be longer than " + MAX_NAME_LENGTH + " characters.";
+        }
         if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             return "Please enter a valid email address.";
         }
         if (password.length() < 8 || password.length() > 72) {
             return "Password must be 8 to 72 characters.";
+        }
+        if (password.trim().isEmpty()) {
+            return "Password can't be only spaces.";
+        }
+        // Password hashing such as BCrypt only reads the first 72 bytes (Arabic letters take 2).
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            return "Password is too long. Please use a shorter one.";
         }
         if (!password.equals(confirm)) {
             return "Passwords don't match.";
@@ -130,8 +179,11 @@ private void onCreateAccount() {
         if (birthday == null) {
             return "Please choose your birthday.";
         }
-        if (birthday.isAfter(LocalDate.now())) {
-            return "Birthday can't be in the future.";
+        if (!birthday.isBefore(LocalDate.now())) {
+            return "Birthday must be before today.";
+        }
+        if (birthday.isBefore(OLDEST_BIRTHDAY)) {
+            return "Please check the year of your birthday.";
         }
         return null;
     }

@@ -129,17 +129,22 @@
                   </HBox>
                </VBox>
 
-               <Label styleClass="server-muted" text="Select a row to edit or delete an item." />
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <Label styleClass="server-muted" text="Select a card to edit or delete an item." />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label styleClass="server-muted" text="Sort by:" />
+                  <ComboBox fx:id="itemSortBox" />
+               </HBox>
 
-               <TableView fx:id="itemsTable" styleClass="server-table" VBox.vgrow="ALWAYS">
-                  <columns>
-                     <TableColumn fx:id="itemIdCol" prefWidth="60.0" text="ID" />
-                     <TableColumn fx:id="itemNameCol" prefWidth="220.0" text="Name" />
-                     <TableColumn fx:id="itemPriceCol" prefWidth="90.0" text="Price" />
-                     <TableColumn fx:id="itemDescriptionCol" prefWidth="300.0" text="Description" />
-                  </columns>
-                  <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
-               </TableView>
+               <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" prefHeight="240.0"
+                           style="-fx-background-color: transparent; -fx-background: transparent;"
+                           VBox.vgrow="ALWAYS">
+                  <content>
+                     <FlowPane fx:id="itemsGrid" hgap="14.0" vgap="14.0">
+                        <padding><Insets bottom="6.0" left="2.0" right="2.0" top="2.0" /></padding>
+                     </FlowPane>
+                  </content>
+               </ScrollPane>
             </VBox>
          </Tab>
 

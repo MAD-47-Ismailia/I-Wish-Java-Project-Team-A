@@ -19,6 +19,8 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -29,23 +31,32 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 public class ServerController {
@@ -71,12 +82,9 @@ public class ServerController {
     @FXML private Button updateItemButton;
     @FXML private Button deleteItemButton;
 
-    // Items tab: table
-    @FXML private TableView<Item> itemsTable;
-    @FXML private TableColumn<Item, String> itemIdCol;
-    @FXML private TableColumn<Item, String> itemNameCol;
-    @FXML private TableColumn<Item, Double> itemPriceCol;
-    @FXML private TableColumn<Item, String> itemDescriptionCol;
+    // Items tab: cards
+    @FXML private FlowPane itemsGrid;
+    @FXML private ComboBox<String> itemSortBox;
 
     // Clients tab
     @FXML private TableView<ClientInfo> clientsTable;
@@ -101,6 +109,7 @@ public class ServerController {
     private final Server server = new Server();
     private final ObservableList<Item> items = FXCollections.observableArrayList();
     private final ObservableList<ClientInfo> clients = FXCollections.observableArrayList();
+    private final ObjectProperty<Item> selectedItem = new SimpleObjectProperty<>();
 
 //    private final AtomicInteger requestCount = new AtomicInteger();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -108,6 +117,17 @@ public class ServerController {
     private static final System.Logger LOG = System.getLogger(ServerController.class.getName());
 
     private static final String FORM_TITLE_ADD = "Add new item";
+
+    private static final String SORT_BY_ID = "ID";
+    private static final String SORT_BY_NAME = "Name";
+    private static final String SORT_PRICE_LOW = "Price: low to high";
+    private static final String SORT_PRICE_HIGH = "Price: high to low";
+
+    private static final String CARD_STYLE =
+            "-fx-background-color: white; -fx-background-radius: 14;"
+          + "-fx-border-color: #e5deee; -fx-border-radius: 14; -fx-border-width: 2; -fx-cursor: hand;";
+    private static final String CARD_SELECTED_STYLE =
+            CARD_STYLE + "-fx-border-color: #a14f6a;";
 
     // Actions that change who is logged in on a connection
     private static final Set<String> SESSION_ACTIONS = Set.of("LOGIN", "REGISTER", "LOGOUT");
@@ -151,37 +171,27 @@ public class ServerController {
             if (SESSION_ACTIONS.contains(action)) {
                 refreshClients();
             }
-        }    };
+        }
+    };
 
     @FXML
     private void initialize() {
-        // Items table
-        itemIdCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.valueOf(c.getValue().getItemId())));
-        itemNameCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(nullToEmpty(c.getValue().getName())));
-        // Price is kept as a number so sorting is numeric (20 before 100), only the display is formatted.
-        itemPriceCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPrice()));
-        itemPriceCol.setCellFactory(col -> new TableCell<Item, Double>() {
-            @Override
-            protected void updateItem(Double price, boolean empty) {
-                super.updateItem(price, empty);
-                setText(empty || price == null ? null : String.format(Locale.ROOT, "%.2f", price));
-            }
-        });
-        itemDescriptionCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(nullToEmpty(c.getValue().getDescription())));
-        itemsTable.setItems(items);
+        // Items cards: redraw whenever the list or the sort order changes
+        itemSortBox.getItems().setAll(SORT_BY_ID, SORT_BY_NAME, SORT_PRICE_LOW, SORT_PRICE_HIGH);
+        itemSortBox.setValue(SORT_BY_ID);
+        itemSortBox.valueProperty().addListener((obs, oldValue, newValue) -> renderItems());
+        items.addListener((ListChangeListener<Item>) change -> renderItems());
 
-        // Selecting a row loads it into the form (for Update / Delete)
-        itemsTable.getSelectionModel().selectedItemProperty().addListener((obs, oldItem, selected) -> {
+        // Selecting a card loads it into the form (for Update / Delete)
+        selectedItem.addListener((obs, oldItem, selected) -> {
             if (selected != null) {
                 fillItemForm(selected);
             } else {
                 itemFormTitle.setText(FORM_TITLE_ADD);
             }
         });
-        updateItemButton.disableProperty()
-                .bind(itemsTable.getSelectionModel().selectedItemProperty().isNull());
-        deleteItemButton.disableProperty()
-                .bind(itemsTable.getSelectionModel().selectedItemProperty().isNull());
+        updateItemButton.disableProperty().bind(selectedItem.isNull());
+        deleteItemButton.disableProperty().bind(selectedItem.isNull());
 
         // Clients table (all users: Online / Offline)
         clientIdCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(String.valueOf(c.getValue().getId())));
@@ -286,6 +296,73 @@ public class ServerController {
         refreshItems();
     }
 
+    /** Rebuilds the cards from the items list, in the chosen order. */
+    private void renderItems() {
+        // Sorting keeps the selected card; a reload from the database clears it.
+        Item current = selectedItem.get();
+        if (items.stream().noneMatch(i -> i == current)) {
+            selectedItem.set(null);
+        }
+        itemsGrid.getChildren().clear();
+
+        List<Item> sorted = new ArrayList<>(items);
+        sorted.sort(currentItemOrder());
+        for (Item item : sorted) {
+            itemsGrid.getChildren().add(createItemCard(item));
+        }
+    }
+
+    private Comparator<Item> currentItemOrder() {
+        Comparator<Item> byId = Comparator.comparingInt(i -> i.getItemId());
+        Comparator<Item> byName = Comparator.comparing(i -> nullToEmpty(i.getName()), String.CASE_INSENSITIVE_ORDER);
+        Comparator<Item> byPrice = Comparator.comparingDouble(i -> i.getPrice());
+
+        String sort = itemSortBox.getValue();
+        if (SORT_BY_NAME.equals(sort)) return byName;
+        if (SORT_PRICE_LOW.equals(sort)) return byPrice;
+        if (SORT_PRICE_HIGH.equals(sort)) return byPrice.reversed();
+        return byId;
+    }
+
+    private Node createItemCard(Item item) {
+        StackPane imageBox = new StackPane();
+        imageBox.setMinSize(166, 110);
+        imageBox.setMaxSize(166, 110);
+
+        Image image = loadItemImage(item.getImagePath(), 166, 110);
+        imageBox.getChildren().add(image != null ? new ImageView(image) : new Label("No image"));
+
+        Label name = new Label(nullToEmpty(item.getName()));
+        name.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #3c2f52;");
+
+        Label price = new Label(String.format(Locale.ROOT, "EGP %.2f   #%d", item.getPrice(), item.getItemId()));
+        price.setStyle("-fx-font-weight: bold; -fx-text-fill: #a14f6a;");
+
+        Label description = new Label(nullToEmpty(item.getDescription()));
+        description.setWrapText(true);
+        description.setMinHeight(34);
+        description.setMaxHeight(34);
+        description.setStyle("-fx-font-size: 12px; -fx-text-fill: #7e6f96;");
+
+        VBox card = new VBox(6, imageBox, name, price, description);
+        card.setAlignment(Pos.TOP_LEFT);
+        card.setPadding(new Insets(10));
+        card.setMinWidth(190);
+        card.setPrefWidth(190);
+        card.setMaxWidth(190);
+        card.setStyle(item == selectedItem.get() ? CARD_SELECTED_STYLE : CARD_STYLE);
+        card.setOnMouseClicked(e -> {
+            clearCardSelection();
+            card.setStyle(CARD_SELECTED_STYLE);
+            selectedItem.set(item);
+        });
+        return card;
+    }
+
+    private void clearCardSelection() {
+        itemsGrid.getChildren().forEach(node -> node.setStyle(CARD_STYLE));
+    }
+
     @FXML
     private void onAddItem() {
         Item item = readItemForm();
@@ -302,7 +379,7 @@ public class ServerController {
 
     @FXML
     private void onUpdateItem() {
-        Item selected = itemsTable.getSelectionModel().getSelectedItem();
+        Item selected = selectedItem.get();
         if (selected == null) return;
 
         Item item = readItemForm();
@@ -324,13 +401,13 @@ public class ServerController {
 
     @FXML
     private void onDeleteItem() {
-        Item selected = itemsTable.getSelectionModel().getSelectedItem();
+        Item selected = selectedItem.get();
         if (selected == null) return;
 
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                 "Delete \"" + selected.getName() + "\"?", ButtonType.OK, ButtonType.CANCEL);
         confirm.setHeaderText(null);
-        confirm.initOwner(itemsTable.getScene().getWindow());
+        confirm.initOwner(itemsGrid.getScene().getWindow());
         if (confirm.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) return;
 
         int id = selected.getItemId();
@@ -349,7 +426,8 @@ public class ServerController {
 
     @FXML
     private void onClearItemForm() {
-        itemsTable.getSelectionModel().clearSelection();
+        selectedItem.set(null);
+        clearCardSelection();
         itemNameField.clear();
         itemPriceField.clear();
         itemImageField.clear();
@@ -366,7 +444,7 @@ public class ServerController {
         chooser.setTitle("Choose item image");
         chooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
-        File file = chooser.showOpenDialog(itemsTable.getScene().getWindow());
+        File file = chooser.showOpenDialog(itemsGrid.getScene().getWindow());
         if (file != null) {
             pendingItemImageFile = file;
             itemImageField.setText(file.getName() + " (uploads when saved)");
@@ -471,21 +549,23 @@ public class ServerController {
     }
 
     private void showStoredItemImage(String imagePath) {
-        itemImagePreview.setImage(null);
+        itemImagePreview.setImage(loadItemImage(imagePath, 72, 72));
+    }
+
+    /** Looks in the server storage first, then in the resources. Returns null if not found. */
+    private Image loadItemImage(String imagePath, double width, double height) {
         if (imagePath == null || imagePath.trim().isEmpty()) {
-            return;
+            return null;
         }
         FileStorageService.SafePathResolution stored = fileStorageService.resolveSafeExistingPath(imagePath);
         if (stored != null && !Files.isSymbolicLink(stored.absolutePath)
                 && Files.isRegularFile(stored.absolutePath)) {
-            itemImagePreview.setImage(new Image(stored.absolutePath.toUri().toString(), 72, 72, true, true));
-            return;
+            return new Image(stored.absolutePath.toUri().toString(), width, height, true, true, true);
         }
         String resourcePath = imagePath.startsWith("/") ? imagePath : "/" + imagePath;
         java.net.URL resource = getClass().getResource(resourcePath);
-        if (resource != null) {
-            itemImagePreview.setImage(new Image(resource.toExternalForm(), 72, 72, true, true));
-        }
+        return resource == null ? null
+                : new Image(resource.toExternalForm(), width, height, true, true, true);
     }
 
     private void cleanupUnreferencedUpload(String path) {
@@ -596,7 +676,7 @@ public class ServerController {
     private void showWarning(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING, message, ButtonType.OK);
         alert.setHeaderText(null);
-        alert.initOwner(itemsTable.getScene().getWindow());
+        alert.initOwner(itemsGrid.getScene().getWindow());
         alert.showAndWait();
     }
 }
