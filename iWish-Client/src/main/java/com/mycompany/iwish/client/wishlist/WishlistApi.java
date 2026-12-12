@@ -152,7 +152,8 @@ public final class WishlistApi {
             data.put("wishId", item.getBackendWishId());
         }
         data.put("name", item.title);
-        data.put("description", item.description);
+        String description = item.description == null ? null : item.description.trim();
+        data.put("description", description == null || description.isEmpty() ? null : description);
         data.put("price", item.getNumericPrice());
         String imgPath = item.getImagePath();
         if (imgPath != null && (imgPath.startsWith("file:") || imgPath.contains(":\\"))) {

@@ -100,7 +100,11 @@ public class FriendWishCardController {
         });
         itemName.setText(item.title);
         itemPrice.setText(item.getPrice());
-        itemDescription.setText(item.description);
+        String description = item.description == null ? "" : item.description.trim();
+        boolean hasDescription = !description.isEmpty();
+        itemDescription.setText(description);
+        itemDescription.setVisible(hasDescription);
+        itemDescription.setManaged(hasDescription);
 
         updateFundingState();
         updateSecretChatEligibility();
