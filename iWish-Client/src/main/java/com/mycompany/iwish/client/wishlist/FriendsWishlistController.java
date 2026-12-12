@@ -2,6 +2,7 @@ package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
+import com.mycompany.iwish.client.utils.AvatarInitials;
 import java.io.IOException;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -40,8 +41,9 @@ public class FriendsWishlistController {
         this.friend = friend;
         this.parent = parent;
         this.pinnedWishId = selectedWishId;
-        friendInitials.setText(initials(friend.name));
-        friendTitle.setText(friend.name + "'s wishes");
+        String friendName = friend.name == null ? "" : friend.name.trim();
+        friendInitials.setText(AvatarInitials.fromName(friendName));
+        friendTitle.setText(friendName.isEmpty() ? "Friend's wishes" : friendName + "'s wishes");
         friendSubtitle.setText("A thoughtful little something to make their day brighter.");
         wishSearchField.clear();
         if (selectedWishId > 0) {
@@ -55,15 +57,6 @@ public class FriendsWishlistController {
             wishSearchField.setText(targetName);
         }
         renderWishes();
-    }
-
-    private String initials(String name) {
-        StringBuilder result = new StringBuilder();
-        for (String part : name.trim().split("\\s+")) {
-            if (!part.isEmpty()) result.append(Character.toUpperCase(part.charAt(0)));
-            if (result.length() == 2) break;
-        }
-        return result.toString();
     }
 
     @FXML 
