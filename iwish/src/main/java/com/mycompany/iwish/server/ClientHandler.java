@@ -11,7 +11,6 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Socket;
-import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +21,8 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ClientHandler extends Thread {
+
+    private static final System.Logger LOG = System.getLogger(ClientHandler.class.getName());
 
     static Vector<ClientHandler> clients = new Vector<>();
     private static final ConcurrentMap<Integer, Set<ClientHandler>> USER_CLIENTS =
@@ -247,6 +248,10 @@ public class ClientHandler extends Thread {
                 router.getSessionUserId(),
                 header.getMetadataJson()
         );
+        if (!outcome.isSuccess()) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "File download request failed: {0}", outcome.getMessage());
+        }
         synchronized (writeLock) {
             if (!outcome.isSuccess() || outcome.isNotModified()) {
                 TcpProtocol.writeFrame(
@@ -258,8 +263,10 @@ public class ClientHandler extends Thread {
             }
 
             try (InputStream fileIn = new BufferedInputStream(
-                    Files.newInputStream(outcome.getFilePath()),
-                    TcpProtocol.BUFFER_SIZE)) {
+                    outcome.getStream(), TcpProtocol.BUFFER_SIZE)) {
+                LOG.log(System.Logger.Level.INFO,
+                        "Streaming file download: clientId={0}, serverPath={1}, bytes={2}, sha256={3}",
+                        clientId, outcome.getRelativePath(), outcome.getSize(), outcome.getSha256());
                 TcpProtocol.writeFileFrame(
                         out,
                         TcpProtocol.TYPE_FILE_TRANSFER_RESPONSE,
@@ -267,6 +274,10 @@ public class ClientHandler extends Thread {
                         fileIn,
                         outcome.getSize()
                 );
+            } catch (IOException ex) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "File download stream failed; connection will be closed to prevent frame desynchronization.", ex);
+                throw ex;
             }
         }
     }

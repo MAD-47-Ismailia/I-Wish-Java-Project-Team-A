@@ -4,11 +4,14 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.DirectoryStream;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
@@ -28,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ClientCacheManager {
 
     private static final ClientCacheManager DEFAULT_INSTANCE = new ClientCacheManager();
+    private static final System.Logger LOG = System.getLogger(ClientCacheManager.class.getName());
 
     private final Path cacheRoot;
     private final Path tempRoot;
@@ -37,10 +41,12 @@ public class ClientCacheManager {
     public static final class CacheMetadata {
         public final long size;
         public final long lastModified;
+        public final String sha256;
 
-        public CacheMetadata(long size, long lastModified) {
+        public CacheMetadata(long size, long lastModified, String sha256) {
             this.size = size;
             this.lastModified = lastModified;
+            this.sha256 = sha256;
         }
     }
 
@@ -67,6 +73,7 @@ public class ClientCacheManager {
         this.tempRoot = this.cacheRoot.resolve(".tmp").normalize();
         this.metaRoot = this.cacheRoot.resolve(".meta").normalize();
         ensureDirectories();
+        cleanStaleTempFiles();
     }
 
     public static ClientCacheManager getInstance() {
@@ -131,32 +138,51 @@ public class ClientCacheManager {
     }
 
     public Path getCachedFileIfValid(String relativePath) {
+        return getCachedFileIfValid(relativePath, false);
+    }
+
+    public Path getCachedFileIfValid(String relativePath, boolean acquireForPlayback) {
         SafeCacheTarget target = resolveTarget(relativePath);
         if (target == null) {
             return null;
         }
         Path file = target.targetFile;
+        synchronized (lockFor(file)) {
         try {
             if (!Files.isRegularFile(file)) {
                 return null;
             }
             long actualSize = Files.size(file);
             if (actualSize <= 0) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "Rejecting empty cached media file: {0}", file);
                 if (!isActivelyPlaying(file)) {
-                    Files.deleteIfExists(file);
+                    deleteQuietly(file);
                 }
                 return null;
             }
             CacheMetadata meta = readMetadata(target.metaFile);
-            if (meta != null && meta.size > 0 && actualSize != meta.size) {
+            String actualSha256 = sha256(file);
+            if (meta == null || meta.size <= 0 || actualSize != meta.size
+                    || meta.sha256 == null || !meta.sha256.equalsIgnoreCase(actualSha256)) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "Rejecting cached media with missing or mismatched integrity metadata: file={0}, "
+                        + "actualBytes={1}, expectedBytes={2}, actualSha256={3}, expectedSha256={4}",
+                        file, actualSize, meta == null ? "missing" : meta.size, actualSha256,
+                        meta == null ? "missing" : meta.sha256);
                 if (!isActivelyPlaying(file)) {
-                    Files.deleteIfExists(file);
+                    deleteQuietly(file);
+                    deleteQuietly(target.metaFile);
                 }
                 return null;
             }
+            if (acquireForPlayback) activeMediaCounts.merge(file.toAbsolutePath().normalize(), 1, Integer::sum);
             return file;
         } catch (IOException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "Could not validate cached media {0}: {1}", file, ex.getMessage());
             return null;
+        }
         }
     }
 
@@ -174,19 +200,36 @@ public class ClientCacheManager {
     }
 
     public Path commitToCache(String relativePath, Path tempFile, long expectedSize, long serverLastModified) throws IOException {
+        return commitToCache(relativePath, tempFile, expectedSize, serverLastModified, sha256(tempFile));
+    }
+
+    public Path commitToCache(String relativePath, Path tempFile, long expectedSize,
+            long serverLastModified, String expectedSha256) throws IOException {
+        return commitToCache(relativePath, tempFile, expectedSize, serverLastModified, expectedSha256, false);
+    }
+
+    public Path commitToCache(String relativePath, Path tempFile, long expectedSize,
+            long serverLastModified, String expectedSha256, boolean acquireForPlayback) throws IOException {
         SafeCacheTarget target = resolveTarget(relativePath);
         if (target == null) {
             throw new IOException("Invalid cache path: " + relativePath);
         }
         ensureDirectories();
-        if (expectedSize > 0 && Files.size(tempFile) != expectedSize) {
-            throw new IOException("Downloaded file size mismatch.");
+        synchronized (lockFor(target.targetFile)) {
+            String actualSha256 = sha256(tempFile);
+            if (expectedSize <= 0 || Files.size(tempFile) != expectedSize
+                    || expectedSha256 == null || !expectedSha256.equalsIgnoreCase(actualSha256)) {
+                throw new IOException("Downloaded file integrity check failed.");
+            }
+            if (isActivelyPlaying(target.targetFile)) {
+                throw new IOException("The cached video is currently in use and cannot be replaced.");
+            }
+            moveReplacing(tempFile, target.targetFile);
+            writeMetadata(target.metaFile, Files.size(target.targetFile), serverLastModified, actualSha256);
+            if (acquireForPlayback) {
+                activeMediaCounts.merge(target.targetFile.toAbsolutePath().normalize(), 1, Integer::sum);
+            }
         }
-        if (isActivelyPlaying(target.targetFile)) {
-            return target.targetFile;
-        }
-        moveReplacing(tempFile, target.targetFile);
-        writeMetadata(target.metaFile, Files.size(target.targetFile), serverLastModified);
         return target.targetFile;
     }
 
@@ -199,24 +242,35 @@ public class ClientCacheManager {
             return;
         }
         Path tempFile = null;
+        synchronized (lockFor(target.targetFile)) {
+        if (isActivelyPlaying(target.targetFile)) {
+            return;
+        }
         try {
             ensureDirectories();
             tempFile = createTempFile("seed", ".tmp");
             Files.copy(sourceFile.toPath(), tempFile, StandardCopyOption.REPLACE_EXISTING);
             moveReplacing(tempFile, target.targetFile);
-            writeMetadata(target.metaFile, Files.size(target.targetFile), serverLastModified);
-        } catch (IOException ignored) {
+            writeMetadata(target.metaFile, Files.size(target.targetFile), serverLastModified,
+                    sha256(target.targetFile));
+        } catch (IOException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "Could not cache uploaded media at {0}: {1}", target.targetFile, ex.getMessage());
             deleteQuietly(tempFile);
+        }
         }
     }
 
     public void invalidate(String relativePath) {
         SafeCacheTarget target = resolveTarget(relativePath);
-        if (target == null || isActivelyPlaying(target.targetFile)) {
+        if (target == null) {
             return;
         }
+        synchronized (lockFor(target.targetFile)) {
+        if (isActivelyPlaying(target.targetFile)) return;
         deleteQuietly(target.targetFile);
         deleteQuietly(target.metaFile);
+        }
     }
 
     public void acquireActiveMedia(Path cachedFile) {
@@ -224,7 +278,9 @@ public class ClientCacheManager {
             return;
         }
         Path normalized = cachedFile.toAbsolutePath().normalize();
-        activeMediaCounts.merge(normalized, 1, Integer::sum);
+        synchronized (lockFor(normalized)) {
+            activeMediaCounts.merge(normalized, 1, Integer::sum);
+        }
     }
 
     public void releaseActiveMedia(Path cachedFile) {
@@ -232,15 +288,46 @@ public class ClientCacheManager {
             return;
         }
         Path normalized = cachedFile.toAbsolutePath().normalize();
-        activeMediaCounts.computeIfPresent(normalized, (k, count) -> count <= 1 ? null : count - 1);
+        synchronized (lockFor(normalized)) {
+            activeMediaCounts.computeIfPresent(normalized, (k, count) -> count <= 1 ? null : count - 1);
+        }
     }
 
     public boolean isActivelyPlaying(Path cachedFile) {
         if (cachedFile == null) {
             return false;
         }
-        Integer count = activeMediaCounts.get(cachedFile.toAbsolutePath().normalize());
-        return count != null && count > 0;
+        Path normalized = cachedFile.toAbsolutePath().normalize();
+        synchronized (lockFor(normalized)) {
+            Integer count = activeMediaCounts.get(normalized);
+            return count != null && count > 0;
+        }
+    }
+
+    public boolean hasActiveMedia() {
+        return !activeMediaCounts.isEmpty();
+    }
+
+    private final Map<Path, Object> mediaLocks = new ConcurrentHashMap<>();
+
+    private Object lockFor(Path path) {
+        return mediaLocks.computeIfAbsent(path.toAbsolutePath().normalize(), ignored -> new Object());
+    }
+
+    public static String sha256(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
+            StringBuilder result = new StringBuilder(64);
+            for (byte value : digest.digest()) {
+                result.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     private static String[] parseSafeRelativePath(String path) {
@@ -285,25 +372,45 @@ public class ClientCacheManager {
             props.load(in);
             long size = Long.parseLong(props.getProperty("size", "-1"));
             long lastModified = Long.parseLong(props.getProperty("lastModified", "0"));
-            return new CacheMetadata(size, lastModified);
+            return new CacheMetadata(size, lastModified, props.getProperty("sha256"));
         } catch (IOException | NumberFormatException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "Could not read cache metadata {0}: {1}", metaFile, ex.getMessage());
             return null;
         }
     }
 
-    private static void writeMetadata(Path metaFile, long size, long lastModified) {
+    private void cleanStaleTempFiles() {
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(tempRoot)) {
+            for (Path entry : entries) {
+                if (Files.isRegularFile(entry)) {
+                    deleteQuietly(entry);
+                }
+            }
+        } catch (IOException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "Could not clean stale cache temporary files: {0}", ex.getMessage());
+        }
+    }
+
+    private static void writeMetadata(Path metaFile, long size, long lastModified, String sha256) throws IOException {
         if (metaFile == null) {
-            return;
+            throw new IOException("Cache metadata destination is missing.");
         }
         Properties props = new Properties();
         props.setProperty("size", String.valueOf(size));
         props.setProperty("lastModified", String.valueOf(lastModified));
+        props.setProperty("sha256", sha256);
+        Path tempMetadata = metaFile.resolveSibling(metaFile.getFileName()
+                + ".tmp-" + UUID.randomUUID());
         try {
             Files.createDirectories(metaFile.getParent());
-            try (OutputStream out = Files.newOutputStream(metaFile)) {
+            try (OutputStream out = Files.newOutputStream(tempMetadata)) {
                 props.store(out, null);
             }
-        } catch (IOException ignored) {
+            moveReplacing(tempMetadata, metaFile);
+        } finally {
+            deleteQuietly(tempMetadata);
         }
     }
 
@@ -311,7 +418,9 @@ public class ClientCacheManager {
         if (path != null) {
             try {
                 Files.deleteIfExists(path);
-            } catch (IOException ignored) {
+            } catch (IOException ex) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "Could not remove incomplete cache file {0}: {1}", path, ex.getMessage());
             }
         }
     }
