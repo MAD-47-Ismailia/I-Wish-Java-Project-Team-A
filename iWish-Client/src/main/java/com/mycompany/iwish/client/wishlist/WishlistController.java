@@ -115,7 +115,6 @@ public class WishlistController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         sidebarController.setActive("wishlist");
-        sidebarController.setNotificationCount(2);
         Platform.runLater(() -> {
             noticeLabel.getParent().setVisible(false);
             noticeLabel.getParent().setManaged(false);

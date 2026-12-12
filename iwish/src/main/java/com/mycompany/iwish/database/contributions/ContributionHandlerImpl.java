@@ -1,12 +1,25 @@
 package com.mycompany.iwish.database.contributions;
 
+import com.mycompany.iwish.database.notifications.NotificationService;
+import com.mycompany.iwish.database.notifications.NotificationType;
+
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
 public class ContributionHandlerImpl implements ContributionHandler {
 
-    private final ContributionDAO contributionDAO = new ContributionDAO();
+    private final ContributionDAO contributionDAO;
+    private final NotificationService notificationService;
+
+    public ContributionHandlerImpl() {
+        this(new ContributionDAO(), new NotificationService());
+    }
+
+    public ContributionHandlerImpl(ContributionDAO contributionDAO, NotificationService notificationService) {
+        this.contributionDAO = contributionDAO;
+        this.notificationService = notificationService;
+    }
 
     @Override
     public int addContribution(int contributorId, int wishId, BigDecimal amount)
@@ -22,7 +35,16 @@ public class ContributionHandlerImpl implements ContributionHandler {
         if (!contributionDAO.areAcceptedFriends(contributorId, ownerId)) {
             throw new IllegalArgumentException("You can contribute only to an accepted friend's wish");
         }
-        return contributionDAO.addContribution(contributorId, wishId, amount);
+
+        int contributionId = contributionDAO.addContribution(contributorId, wishId, amount);
+
+        // The front-end hides the "Contribute" button once funding is complete, so in
+        // normal use this only fires the moment a contribution completes the funding.
+        // The contribution is already saved either way, so a notification failure
+        // here must not undo it.
+        notifyIfFundingCompleted(wishId);
+
+        return contributionId;
     }
 
     @Override
@@ -93,6 +115,34 @@ public class ContributionHandlerImpl implements ContributionHandler {
             throw new IllegalArgumentException("You can delete only your own contribution");
         }
         return contributionDAO.deleteContribution(contributorId, contributionId);
+    }
+
+    // Notifies every contributor of this wish once its total reaches the item's price.
+    // The front-end hides the contribute action once funding completes, so this does
+    // not normally run more than once per wish.
+    private void notifyIfFundingCompleted(int wishId) {
+        try {
+            BigDecimal price = contributionDAO.getWishPrice(wishId);
+            if (price == null) {
+                return;
+            }
+
+            BigDecimal total = contributionDAO.getTotalContributions(wishId);
+            if (total.compareTo(price) < 0) {
+                return;
+            }
+
+            for (int contributorId : contributionDAO.getContributorIds(wishId)) {
+                notificationService.create(
+                        contributorId,
+                        wishId,
+                        NotificationType.FUNDING_COMPLETED,
+                        "Great news! The wish you contributed to is now fully funded.");
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Could not send funding completed notifications: " + e.getMessage());
+        }
     }
 
     private void validatePositiveAmount(BigDecimal amount) {

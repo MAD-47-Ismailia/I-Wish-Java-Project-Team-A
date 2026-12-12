@@ -112,6 +112,34 @@ public class ContributionDAO {
         }
     }
 
+    // The target price of the item behind this wish. Returns null if the wish does not exist.
+    public BigDecimal getWishPrice(int wishId) throws SQLException {
+        String sql = "SELECT i.price FROM Wishes w "
+                + "JOIN Items i ON w.item_id = i.item_id "
+                + "WHERE w.wish_id = ?";
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getBigDecimal("price") : null;
+            }
+        }
+    }
+
+    // All distinct user ids that have contributed to this wish
+    public List<Integer> getContributorIds(int wishId) throws SQLException {
+        String sql = "SELECT DISTINCT contributor_id FROM Contributions WHERE wish_id = ?";
+        List<Integer> ids = new ArrayList<>();
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getInt(1));
+                }
+            }
+        }
+        return ids;
+    }
+
     public boolean areAcceptedFriends(int userId, int otherUserId) throws SQLException {
         String sql = "SELECT 1 FROM Friendships WHERE status = 'ACCEPTED' "
                 + "AND ((requester_id = ? AND receiver_id = ?) "
