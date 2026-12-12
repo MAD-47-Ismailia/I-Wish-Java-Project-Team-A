@@ -16,6 +16,7 @@ public class GiftInfo {
     private String itemName;
     private int fundedPercent;
     private int friendsIn;
+    private String itemImage;
 
     public GiftInfo() { }
 
@@ -60,4 +61,8 @@ public class GiftInfo {
     public void setFriendsIn(int friendsIn) {
         this.friendsIn = friendsIn;
     }
+    public void setItemImage(String itemImage) {
+        this.itemImage = itemImage;
+    }
+    
 }

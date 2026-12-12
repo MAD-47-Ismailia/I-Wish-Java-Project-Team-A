@@ -24,6 +24,7 @@ public class ConversationSummary {
     private String itemName;        // GROUP only
     private int friendsIn;          // GROUP only
     private int fundedPercent;      // GROUP only
+    private String otherProfilePicture;
 
     public ConversationSummary() { }
 
@@ -107,6 +108,9 @@ public class ConversationSummary {
     }
     public void setFundedPercent(int fundedPercent) {
         this.fundedPercent = fundedPercent;
+    }
+    public void setOtherProfilePicture(String otherProfilePicture){
+        this.otherProfilePicture = otherProfilePicture;
     }
 }
     

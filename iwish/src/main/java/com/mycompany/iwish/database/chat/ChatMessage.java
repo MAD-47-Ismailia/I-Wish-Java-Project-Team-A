@@ -18,6 +18,7 @@ public class ChatMessage {
     private String senderName;
     private String content;
     private LocalDateTime sentAt;
+    private String senderProfilePicture;
 
     public ChatMessage() { }
 
@@ -61,5 +62,8 @@ public class ChatMessage {
     }
     public void setSentAt(LocalDateTime sentAt) {
         this.sentAt = sentAt;
+    }
+    public void setSenderProfilePicture(String senderProfilePicture){
+        this.senderProfilePicture = senderProfilePicture;
     }
 }
