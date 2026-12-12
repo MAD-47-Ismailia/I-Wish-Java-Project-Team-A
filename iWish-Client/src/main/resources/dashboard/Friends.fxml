@@ -13,13 +13,15 @@
 
 <HBox style="-fx-background-color: #FCF9F3;">
 
-  
+<!--  
     <StackPane style="-fx-background-color: #FFFDFA;" minWidth="244" prefWidth="244" maxWidth="244">
         <fx:include fx:id="sidebar" source="sidebar.fxml"/>
-    </StackPane>
+    </StackPane>-->
+    <fx:include fx:id="sidebar" source="sidebar.fxml"/>
 
     <!-- ===== MAIN ===== -->
     <ScrollPane fitToWidth="true"
+            minWidth="0" prefWidth="0"
             hbarPolicy="NEVER"
             vbarPolicy="AS_NEEDED"
             HBox.hgrow="ALWAYS"

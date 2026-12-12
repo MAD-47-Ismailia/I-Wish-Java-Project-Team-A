@@ -35,12 +35,18 @@ public final class HomeData {
     // ===== Friends =====
     // namePad = الـ padding اليمين بعد الاسم (عشان الـ status يفضل في نفس مكانه بالظبط زي التصميم الأصلي)
        public static final class Friend {
-        private final String name, initials, initialsColor, avatarBg, status;
+        private final String name, initials, initialsColor, avatarBg, status, profilePicture;
         private final boolean online;
         private final int namePad;
 
         public Friend(String name, String initials, String initialsColor,
                       String avatarBg, String status, boolean online, int namePad) {
+            this(name, initials, initialsColor, avatarBg, status, online, namePad, null);
+        }
+
+        public Friend(String name, String initials, String initialsColor,
+                      String avatarBg, String status, boolean online, int namePad,
+                      String profilePicture) {
             this.name = name;
             this.initials = initials;
             this.initialsColor = initialsColor;
@@ -48,15 +54,17 @@ public final class HomeData {
             this.status = status;
             this.online = online;
             this.namePad = namePad;
+            this.profilePicture = profilePicture;
         }
 
-        public String name()          { return name; }
-        public String initials()      { return initials; }
-        public String initialsColor() { return initialsColor; }
-        public String avatarBg()      { return avatarBg; }
-        public String status()        { return status; }
-        public boolean online()       { return online; }
-        public int namePad()          { return namePad; }
+        public String name()           { return name; }
+        public String initials()       { return initials; }
+        public String initialsColor()  { return initialsColor; }
+        public String avatarBg()       { return avatarBg; }
+        public String status()         { return status; }
+        public boolean online()        { return online; }
+        public int namePad()           { return namePad; }
+        public String profilePicture() { return profilePicture; }
     }
 
     public static final List<Friend> FRIENDS = List.of(
