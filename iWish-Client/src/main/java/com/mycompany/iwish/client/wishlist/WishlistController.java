@@ -1,6 +1,7 @@
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.chat.ChatController;
+import com.mycompany.iwish.client.utils.ConnectionAlert;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import com.mycompany.iwish.client.utils.Session;
@@ -745,7 +746,8 @@ public class WishlistController implements Initializable {
         if (cause instanceof WishlistApiException) {
             detail = ((WishlistApiException) cause).getUserMessage();
         } else if (cause instanceof IOException) {
-            detail = "Please check that the server is running and try again.";
+            ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
+            return;
         } else {
             detail = "An unexpected problem occurred. Please try again.";
         }
