@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client.wishlist;
 
+import com.mycompany.iwish.client.chat.ChatController;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
 import com.mycompany.iwish.client.utils.Session;
@@ -290,7 +291,7 @@ public class WishlistController implements Initializable {
     }
 
     void openMessages() {
-        dashboard.Navigator.go("messages");
+        ChatController.openChatWithFriend(selectedFriend.getUserId());
     }
 
     private void showMainWishlist(boolean showMyWishes) {
