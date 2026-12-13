@@ -29,6 +29,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import com.mycompany.iwish.client.utils.ConnectionAlert;
 
 public class NotificationsController {
 
@@ -91,35 +92,36 @@ public class NotificationsController {
 
     // ---------- Loading from the server ----------
 
-    private void loadNotifications() {
-        try {
-            RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
-            String responseJson = requestHandler.sendRequest("GET_NOTIFICATIONS", null);
-            JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
+private void loadNotifications() {
+    try {
+        RequestHandler requestHandler = SocketManager.getInstance().getRequestHandler();
+        String responseJson = requestHandler.sendRequest("GET_NOTIFICATIONS", null);
+        JsonObject response = JsonParser.parseString(responseJson).getAsJsonObject();
 
-            if (!response.get("success").getAsBoolean()) {
-                refresh();
-                return;
-            }
+        if (!response.get("success").getAsBoolean()) {
+            refresh();
+            return;
+        }
 
-            items.clear();
-            JsonElement dataElement = response.get("data");
-            if (dataElement != null && dataElement.isJsonArray()) {
-                JsonArray rows = dataElement.getAsJsonArray();
-                for (JsonElement element : rows) {
-                    if (element.isJsonObject()) {
-                        items.add(toNotificationItem(element.getAsJsonObject()));
-                    }
+        items.clear();
+        JsonElement dataElement = response.get("data");
+        if (dataElement != null && dataElement.isJsonArray()) {
+            JsonArray rows = dataElement.getAsJsonArray();
+            for (JsonElement element : rows) {
+                if (element.isJsonObject()) {
+                    items.add(toNotificationItem(element.getAsJsonObject()));
                 }
             }
-
-            refresh();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            refresh();
         }
+
+        refresh();
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
+        refresh();
     }
+}
 
     // Converts one row of the server's GET_NOTIFICATIONS response into a NotificationItem
     private NotificationItem toNotificationItem(JsonObject row) {
