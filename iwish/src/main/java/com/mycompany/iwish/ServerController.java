@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.mycompany.iwish.database.catalog.CatalogDAO;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -115,6 +116,7 @@ public class ServerController {
     private static final System.Logger LOG = System.getLogger(ServerController.class.getName());
 
     private static final String FORM_TITLE_ADD = "Add new item";
+    private final CatalogDAO catalogDAO = new CatalogDAO();
 
     private static final String SORT_BY_ID = "ID";
     private static final String SORT_BY_NAME = "Name";
@@ -283,7 +285,7 @@ public class ServerController {
     // Items (admin: add / edit / delete)
 
     private void refreshItems() {
-        runAsync(itemDAO::getAdminItems, list -> {
+        runAsync(catalogDAO::getAllCatalogItems, list -> {
             items.setAll(list);
             setDbStatus(true);
         }, this::onDbError);
