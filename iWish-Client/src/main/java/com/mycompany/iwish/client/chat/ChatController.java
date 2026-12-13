@@ -73,6 +73,7 @@ public class ChatController implements Initializable {
     private static final Color LOCK_COLOR = Color.web("#7E6F96");
     private static boolean openSecretGiftsOnNextLoad;
     private static Integer pendingSecretWishId;
+    private static Integer pendingFriendId;
     private LocalDate lastDisplayedMessageDate;
 
     // One background thread: requests go out one at a time, in order
@@ -121,6 +122,7 @@ public class ChatController implements Initializable {
     private ConversationSummary current;
     private GiftInfo currentGift;      // set when the open chat is a secret group
     private Integer initialSecretWishId;
+    private Integer initialFriendId;
     private ImageView headerPicture;                         // the picture now on the header avatar
     private final Map<String, Image> pictures = new HashMap<>();
     private final Set<String> missingPictures = new HashSet<>();
@@ -129,6 +131,7 @@ public class ChatController implements Initializable {
     public static void openSecretGiftsTab() {
         openSecretGiftsOnNextLoad = true;
         pendingSecretWishId = null;
+        pendingFriendId = null;
         try {
             App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
         } catch (java.io.IOException exception) {
@@ -143,6 +146,7 @@ public class ChatController implements Initializable {
         if (wishId <= 0) {
             return;
         }
+        pendingFriendId = null;    
         pendingSecretWishId = wishId;
         openSecretGiftsOnNextLoad = true;
         try {
@@ -154,16 +158,40 @@ public class ChatController implements Initializable {
             exception.printStackTrace();
         }
     }
+    
+    
+    
+    /** Opens the Messages screen on the Friends tab, on the chat with this friend. */
+public static void openChatWithFriend(int friendId) {
+    if (friendId <= 0) {
+        return;
+    }
+    pendingFriendId = friendId;
+    pendingSecretWishId = null;
+    openSecretGiftsOnNextLoad = false;
+    try {
+        App.setRootResource("/com/mycompany/iwish/client/chat/chat.fxml");
+    } catch (IOException exception) {
+        pendingFriendId = null;
+        System.err.println("Could not open the chat with this friend.");
+        exception.printStackTrace();
+    }
+}
+    
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         sidebarController.setActive("messages"); 
         initialSecretWishId = pendingSecretWishId;
         pendingSecretWishId = null;
+        initialFriendId = pendingFriendId;
+        pendingFriendId = null;
         if (openSecretGiftsOnNextLoad || initialSecretWishId != null) {
             openSecretGiftsOnNextLoad = false;
             secretGiftsTab.setSelected(true);
-        }
+        }else if (initialFriendId != null) {            // ← new
+               friendsTab.setSelected(true);
+            }           
 
         chatTabsGroup.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null) {
@@ -222,55 +250,67 @@ public class ChatController implements Initializable {
     
     /* Sidebar: both tabs at once. */
     private void loadLists() {
-        Integer requestedWishId = initialSecretWishId;
-        initialSecretWishId = null;
-        async(() -> {
-                    Lists l = new Lists();
-                    if (requestedWishId != null) {
-                        try {
-                            l.requestedSecret = ChatMapper.toConversation(request(
-                                    ENSURE_SECRET_GIFT_CONVERSATION,
-                                    data("wishId", requestedWishId)));
-                        } catch (RuntimeException ex) {
-                            l.secretOpenError = errorText(ex);
-                        }
+    Integer requestedWishId = initialSecretWishId;
+    initialSecretWishId = null;
+    Integer requestedFriendId = initialFriendId;
+    initialFriendId = null;
+    async(() -> {
+                Lists l = new Lists();
+                if (requestedWishId != null) {
+                    try {
+                        l.requestedSecret = ChatMapper.toConversation(request(
+                                ENSURE_SECRET_GIFT_CONVERSATION,
+                                data("wishId", requestedWishId)));
+                    } catch (RuntimeException ex) {
+                        l.secretOpenError = errorText(ex);
                     }
-                    l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
-                    l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
-                    return l;
-                },
-                l -> {
-                    friends = l.friends;
-                    secrets = l.secrets;
-                    if (firstLoad) {
-                        firstLoad = false;
-                        if (requestedWishId != null) {
-                            showConversationList(true);
-                            ConversationSummary requested = l.requestedSecret == null ? null
-                                    : secrets.stream()
-                                            .filter(c -> c.getConversationId()
-                                                    == l.requestedSecret.getConversationId())
-                                            .findFirst().orElse(null);
-                            if (requested != null) {
-                                openConversation(requested);
-                            } else {
-                                current = null;
-                                currentGift = null;
-                                refreshLists();
-                                showEmpty(true);
-                                showError(l.secretOpenError == null
-                                        ? "The Secret Gifts conversation could not be found."
-                                        : l.secretOpenError);
-                            }
+                }
+                l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
+                l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
+                return l;
+            },
+            l -> {
+                friends = l.friends;
+                secrets = l.secrets;
+                if (firstLoad) {
+                    firstLoad = false;
+                    if (requestedWishId != null) {
+                        showConversationList(true);
+
+                        ConversationSummary requested = l.requestedSecret == null ? null
+                                : secrets.stream()
+                                        .filter(c -> c.getConversationId()
+                                                == l.requestedSecret.getConversationId())
+                                        .findFirst().orElse(null);
+                        if (requested != null) {
+                            openConversation(requested);
+                        } else {
+                            current = null;
+                            currentGift = null;
+                            refreshLists();
+                            showEmpty(true);
+                            showError(l.secretOpenError == null
+                                    ? "The Secret Gifts conversation could not be found."
+                                    : l.secretOpenError);
+                        }
+                    } else if (requestedFriendId != null) {
+                        showConversationList(false);
+                        ConversationSummary friend = findFriendConversation(requestedFriendId);
+                        if (friend != null) {
+                            openConversation(friend);
                         } else {
                             switchTab();
+                            showError("You can only message your friends.");
                         }
                     } else {
-                        refreshLists();
+                        switchTab();
                     }
-                },
-                message -> showSidebarMessage("Something went wrong", message));
-    }
+                } else {
+                    refreshLists();
+                }
+            },
+            message -> showSidebarMessage("Something went wrong", message));
+}
 
     /* Sends one request and returns the answer line. Runs on the chat-io thread. */
     private String request(String action, Map<String, Object> data) {
@@ -343,6 +383,19 @@ public class ChatController implements Initializable {
         secretGiftsList.setVisible(secret);
         secretGiftsList.setManaged(secret);
     }
+    
+    
+    
+    
+    private ConversationSummary findFriendConversation(int friendId) {
+    for (ConversationSummary c : friends) {
+        if (!c.isSecretGroup() && c.getOtherUserId() == friendId) {
+            return c;
+        }
+    }
+    return null;
+}
+    
 
     // ---------------------------------------------------------- sidebar lists
 
