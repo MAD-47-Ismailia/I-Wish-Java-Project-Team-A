@@ -250,57 +250,67 @@ public static void openChatWithFriend(int friendId) {
     
     /* Sidebar: both tabs at once. */
     private void loadLists() {
-        Integer requestedWishId = initialSecretWishId;
-        initialSecretWishId = null;
-        Integer requestedFriendId = initialFriendId;     // ← new
-        initialFriendId = null;      
-        async(() -> {
-                    Lists l = new Lists();
-                    if (requestedWishId != null) {
-                        try {
-                            l.requestedSecret = ChatMapper.toConversation(request(
-                                    ENSURE_SECRET_GIFT_CONVERSATION,
-                                    data("wishId", requestedWishId)));
-                        } catch (RuntimeException ex) {
-                            l.secretOpenError = errorText(ex);
-                        }
+    Integer requestedWishId = initialSecretWishId;
+    initialSecretWishId = null;
+    Integer requestedFriendId = initialFriendId;
+    initialFriendId = null;
+    async(() -> {
+                Lists l = new Lists();
+                if (requestedWishId != null) {
+                    try {
+                        l.requestedSecret = ChatMapper.toConversation(request(
+                                ENSURE_SECRET_GIFT_CONVERSATION,
+                                data("wishId", requestedWishId)));
+                    } catch (RuntimeException ex) {
+                        l.secretOpenError = errorText(ex);
                     }
-                    l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
-                    l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
-                    return l;
-                },
-                l -> {
-                    friends = l.friends;
-                    secrets = l.secrets;
-                    if (firstLoad) {
-                        firstLoad = false;
-                        if (requestedWishId != null) {
-                            showConversationList(true);
-                            ConversationSummary requested = l.requestedSecret == null ? null
-                                    : secrets.stream()
-                                            .filter(c -> c.getConversationId()
-                                                    == l.requestedSecret.getConversationId())
-                                            .findFirst().orElse(null);
-                            if (requested != null) {
-                                openConversation(requested);
-                            } else {
-                                current = null;
-                                currentGift = null;
-                                refreshLists();
-                                showEmpty(true);
-                                showError(l.secretOpenError == null
-                                        ? "The Secret Gifts conversation could not be found."
-                                        : l.secretOpenError);
-                            }
+                }
+                l.friends = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", false)));
+                l.secrets = ChatMapper.toConversations(request(GET_CONVERSATIONS, data("secret", true)));
+                return l;
+            },
+            l -> {
+                friends = l.friends;
+                secrets = l.secrets;
+                if (firstLoad) {
+                    firstLoad = false;
+                    if (requestedWishId != null) {
+                        showConversationList(true);
+
+                        ConversationSummary requested = l.requestedSecret == null ? null
+                                : secrets.stream()
+                                        .filter(c -> c.getConversationId()
+                                                == l.requestedSecret.getConversationId())
+                                        .findFirst().orElse(null);
+                        if (requested != null) {
+                            openConversation(requested);
+                        } else {
+                            current = null;
+                            currentGift = null;
+                            refreshLists();
+                            showEmpty(true);
+                            showError(l.secretOpenError == null
+                                    ? "The Secret Gifts conversation could not be found."
+                                    : l.secretOpenError);
+                        }
+                    } else if (requestedFriendId != null) {
+                        showConversationList(false);
+                        ConversationSummary friend = findFriendConversation(requestedFriendId);
+                        if (friend != null) {
+                            openConversation(friend);
                         } else {
                             switchTab();
+                            showError("You can only message your friends.");
                         }
                     } else {
-                        refreshLists();
+                        switchTab();
                     }
-                },
-                message -> showSidebarMessage("Something went wrong", message));
-    }
+                } else {
+                    refreshLists();
+                }
+            },
+            message -> showSidebarMessage("Something went wrong", message));
+}
 
     /* Sends one request and returns the answer line. Runs on the chat-io thread. */
     private String request(String action, Map<String, Object> data) {
