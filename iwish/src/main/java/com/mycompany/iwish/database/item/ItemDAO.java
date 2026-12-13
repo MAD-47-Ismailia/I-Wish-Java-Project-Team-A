@@ -97,7 +97,29 @@ public class ItemDAO {
 
         return items;
     }
+    
+    // Get Admin-Created Items Only
+    public List<Item> getAdminItems() throws SQLException {
 
+        String sql =
+                "SELECT * FROM Items " +
+                "WHERE created_by IS NULL " +
+                "ORDER BY item_id DESC";
+
+        List<Item> items = new ArrayList<>();
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                items.add(mapItem(rs));
+            }
+        }
+
+        return items;
+    }
+    
     // 4. Get Items Created By A Specific User
     public List<Item> getItemsByUser(int userId) throws SQLException {
 

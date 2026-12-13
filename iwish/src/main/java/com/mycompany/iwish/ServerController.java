@@ -27,7 +27,6 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-//import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -68,7 +67,6 @@ public class ServerController {
     @FXML private Button stopButton;
     @FXML private Label dbStatusLabel;
     @FXML private Label clientsCountLabel;
-//    @FXML private Label requestsCountLabel;
 
     //  Items tab: form
     @FXML private Label itemFormTitle;
@@ -285,7 +283,7 @@ public class ServerController {
     // Items (admin: add / edit / delete)
 
     private void refreshItems() {
-        runAsync(itemDAO::getAllItems, list -> {
+        runAsync(itemDAO::getAdminItems, list -> {
             items.setAll(list);
             setDbStatus(true);
         }, this::onDbError);
@@ -621,15 +619,6 @@ public class ServerController {
             return "(invalid request)";
         }
     }
-
-    /** Called by the socket server for every handled request. Safe to call from any thread. */
-//    public void requestHandled(String description) {
-//        int n = requestCount.incrementAndGet();
-//        Platform.runLater(() -> {
-//            requestsCountLabel.setText("Requests handled: " + n);
-//            log(description);
-//        });
-//    }
 
     // Log
 
