@@ -138,7 +138,10 @@ No application screenshots or demo captures are currently checked into the repos
 
 ## Contributors
 
-Names below are the author identities present in the repository's Git history: Bassel Alaa, Ghada Abdelrahman, MGehad, and Mohamed Gehad. They are listed without profile links because the repository does not establish verified GitHub account URLs for each identity.
+- Ghada Abdelrahman
+- Bassel Alaa
+- Mohamed Gehad
+- Zainab Abdelrazik
 
 ## License
 
