@@ -1,13 +1,15 @@
 package dashboard;
 
+import java.util.ArrayList;
 import java.util.List;
 
+/** In-memory cache for the Friends screen. Starts empty. */
 public final class FriendsData {
 
     private FriendsData() {}
 
     // ===== Sidebar =====
-    public static final int SIDEBAR_NOTIFICATIONS = 1;
+    public static int SIDEBAR_NOTIFICATIONS = 0;
 
     // ===== Models =====
     public static final class Friend {
@@ -52,18 +54,34 @@ public final class FriendsData {
         public String message()       { return message; }
     }
 
-    // ===== Friends =====
-    public static final List<Friend> FRIENDS = List.of(
-        new Friend("Sophie Chen",  "SC", "purple", true,  4, "Friends since this year"),
-        new Friend("Marcus Lee",   "ML", "green",  false, 4, "Friends since this year"),
-        new Friend("Ava Williams", "AW", "gold",   true,  4, "Friends since this year"),
-        new Friend("Noah Patel",   "NP", "purple", false, 4, "Friends since this year"),
-        new Friend("Maya Johnson", "MJ", "rose",   false, 4, "Friends since this year")
-    );
+    // ===== Cache =====
+    public static final List<Friend> FRIENDS = new ArrayList<>();
+    public static final List<FriendRequest> REQUESTS = new ArrayList<>();
 
-    // ===== Friend requests =====
-    public static final List<FriendRequest> REQUESTS = List.of(
-        new FriendRequest("Olivia Martin", "OM", "#8A6D1F", "#F3E6B8", "Would love to be friends"),
-        new FriendRequest("Ethan Brooks",  "EB", "#6B5B95", "#EFE7FF", "Would love to be friends")
-    );
+    // ===== Cache operations =====
+    public static void addFriend(Friend friend) {
+        FRIENDS.add(friend);
+    }
+
+    public static void removeFriend(Friend friend) {
+        FRIENDS.remove(friend);
+    }
+
+    public static void addRequest(FriendRequest request) {
+        REQUESTS.add(request);
+        SIDEBAR_NOTIFICATIONS = REQUESTS.size();
+    }
+
+    /** Use for both accept and decline. */
+    public static void removeRequest(FriendRequest request) {
+        REQUESTS.remove(request);
+        SIDEBAR_NOTIFICATIONS = REQUESTS.size();
+    }
+
+    /** Call on logout. */
+    public static void clear() {
+        FRIENDS.clear();
+        REQUESTS.clear();
+        SIDEBAR_NOTIFICATIONS = 0;
+    }
 }
