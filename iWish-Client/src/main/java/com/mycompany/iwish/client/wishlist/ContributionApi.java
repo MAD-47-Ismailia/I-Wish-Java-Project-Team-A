@@ -55,6 +55,17 @@ public final class ContributionApi {
         return async(() -> readRecords(request("GET_MY_CONTRIBUTIONS", null).get("data")));
     }
 
+    /** Returns the total amount this user has contributed across all wishes. */
+    public static CompletableFuture<BigDecimal> getAllContributions(int userId) {
+        return async(() -> {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("userId", userId);
+            JsonElement responseData = request("GET_ALL_CONTRIBUTIONS", data).get("data");
+            return responseData == null || responseData.isJsonNull()
+                    ? BigDecimal.ZERO : responseData.getAsBigDecimal();
+        });
+    }
+
     public static CompletableFuture<BigDecimal> getTotal(int wishId) {
         return async(() -> total(wishId));
     }

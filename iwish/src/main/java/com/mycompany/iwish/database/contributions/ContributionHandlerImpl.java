@@ -66,6 +66,11 @@ public class ContributionHandlerImpl implements ContributionHandler {
     }
 
     @Override
+    public BigDecimal getAllContributions(int contributorId) throws SQLException {
+        return contributionDAO.getAllContributions(contributorId);
+    }
+
+    @Override
     public Contribution getContributionById(int contributorId, int contributionId)
             throws SQLException {
         Contribution c = contributionDAO.getContributionById(contributionId);

@@ -12,19 +12,77 @@ import java.util.List;
 
 public class ContributionDAO {
 
+    /**
+     * Inserts a contribution while holding a lock on its wish row. This makes
+     * the funding-limit check and INSERT one atomic operation across all clients.
+     */
     public int addContribution(int contributorId, int wishId, BigDecimal amount)
             throws SQLException {
-        String sql = "INSERT INTO Contributions (contributor_id, wish_id, amount) VALUES (?, ?, ?)";
-        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setInt(1, contributorId);
-            stmt.setInt(2, wishId);
-            stmt.setBigDecimal(3, amount);
-            stmt.executeUpdate();
-            try (ResultSet keys = stmt.getGeneratedKeys()) {
-                if (!keys.next()) {
-                    throw new SQLException("Contribution ID not generated");
+        String wishSql = "SELECT i.price FROM Wishes w "
+                + "JOIN Items i ON i.item_id = w.item_id "
+                + "WHERE w.wish_id = ? FOR UPDATE";
+        String totalSql = "SELECT COALESCE(SUM(amount), 0.00) AS total "
+                + "FROM Contributions WHERE wish_id = ?";
+        String insertSql = "INSERT INTO Contributions (contributor_id, wish_id, amount) "
+                + "VALUES (?, ?, ?)";
+
+        try (Connection con = DatabaseConnection.getConnection()) {
+            // The wish row is the per-wish mutex shared by every server thread.
+            con.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            con.setAutoCommit(false);
+            try {
+                BigDecimal wishPrice;
+                try (PreparedStatement wishStmt = con.prepareStatement(wishSql)) {
+                    wishStmt.setInt(1, wishId);
+                    try (ResultSet rs = wishStmt.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException("Wish does not exist");
+                        }
+                        wishPrice = rs.getBigDecimal("price");
+                    }
                 }
-                return keys.getInt(1);
+
+                BigDecimal currentTotal;
+                try (PreparedStatement totalStmt = con.prepareStatement(totalSql)) {
+                    totalStmt.setInt(1, wishId);
+                    try (ResultSet rs = totalStmt.executeQuery()) {
+                        rs.next();
+                        currentTotal = rs.getBigDecimal("total");
+                    }
+                }
+
+                BigDecimal newTotal = currentTotal.add(amount);
+                if (currentTotal.compareTo(wishPrice) >= 0) {
+                    throw new IllegalArgumentException("This wish is already fully funded.");
+                }
+                if (newTotal.compareTo(wishPrice) > 0) {
+                    throw new IllegalArgumentException("Contribution exceeds the remaining amount.");
+                }
+
+                int contributionId;
+                try (PreparedStatement insertStmt = con.prepareStatement(
+                        insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                    insertStmt.setInt(1, contributorId);
+                    insertStmt.setInt(2, wishId);
+                    insertStmt.setBigDecimal(3, amount);
+                    insertStmt.executeUpdate();
+                    try (ResultSet keys = insertStmt.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("Contribution ID not generated");
+                        }
+                        contributionId = keys.getInt(1);
+                    }
+                }
+
+                con.commit();
+                return contributionId;
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
             }
         }
     }
@@ -57,6 +115,20 @@ public class ContributionDAO {
             }
         }
         return result;
+    }
+
+    /** Returns the sum of every contribution made by one user across all wishes. */
+    public BigDecimal getAllContributions(int contributorId) throws SQLException {
+        String sql = "SELECT COALESCE(SUM(amount), 0.00) AS total "
+                + "FROM Contributions WHERE contributor_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+                PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, contributorId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                rs.next();
+                return rs.getBigDecimal("total");
+            }
+        }
     }
 
     public Contribution getContributionById(int contributionId) throws SQLException {

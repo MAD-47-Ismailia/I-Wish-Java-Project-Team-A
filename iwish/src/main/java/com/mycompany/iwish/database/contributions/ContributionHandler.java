@@ -12,6 +12,8 @@ public interface ContributionHandler {
 
     List<Contribution> getMyContributions(int contributorId) throws SQLException;
 
+    BigDecimal getAllContributions(int contributorId) throws SQLException;
+
     Contribution getContributionById(int contributorId, int contributionId) throws SQLException;
 
     BigDecimal getTotalContributions(int userId, int wishId) throws SQLException;

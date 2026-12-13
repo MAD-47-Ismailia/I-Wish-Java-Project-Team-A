@@ -274,6 +274,17 @@ public class RequestRouter {
                         "Contributions loaded.",
                         contributionHandler.getMyContributions(requireLogin()));
 
+            case "GET_ALL_CONTRIBUTIONS": {
+                int loggedInUserId = requireLogin();
+                int requestedUserId = request.getInt("userId");
+                if (requestedUserId != loggedInUserId) {
+                    throw new IllegalArgumentException("You can view only your own contribution total.");
+                }
+                return JsonResponseHandler.success(
+                        "All contributions total loaded.",
+                        contributionHandler.getAllContributions(loggedInUserId));
+            }
+
             case "GET_TOTAL_CONTRIBUTIONS":
                 return JsonResponseHandler.success(
                         "Contribution total loaded.",
