@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mycompany.iwish.client.chat.ChatController;
 import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.utils.RequestHandler;
 import com.mycompany.iwish.client.utils.Session;
@@ -416,8 +417,8 @@ public class FriendsController {
         msg.setMaxWidth(Double.MAX_VALUE);
         msg.setGraphic(icon("M7.9 20A9 9 0 1 0 4 16.1L2 22z", 12, 0.5));
         msg.setGraphicTextGap(8);
-        msg.setOnAction(e -> Navigator.go("messages"));
 
+        msg.setOnAction(e -> ChatController.openChatWithFriend(f.userId));
         return styled(new VBox(8, top, name, since, wishRow, msg),
                 "iwish-card", "iwish-shadow-subtle", "friends-card");
     }
