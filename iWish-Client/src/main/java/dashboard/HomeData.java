@@ -1,40 +1,38 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package dashboard;
 
-
-
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
+/** In-memory cache for the Home screen. Starts empty. */
 public final class HomeData {
 
     private HomeData() {}
 
     // ===== User =====
-    public static final String USER_FULL_NAME = "Jamie Rivera";
-    public static final String USER_INITIALS  = "JR";
-    public static final String USER_FIRST     = "Jamie";
+    public static String USER_FULL_NAME = "";
+    public static String USER_INITIALS  = "";
+    public static String USER_FIRST     = "";
 
-    // ===== Banner =====
-    public static final String BANNER_DATE = "TUESDAY, NOVEMBER 17";
+    // ===== Banner (today's date) =====
+    public static String BANNER_DATE = today();
 
     // ===== Stats =====
-    public static final int    WISHLIST_COUNT = 4;
-    public static final int    FRIENDS_COUNT  = 5;
-    public static final String TOTAL_GIVEN    = "EGP419";
+    public static int    WISHLIST_COUNT = 0;
+    public static int    FRIENDS_COUNT  = 0;
+    public static String TOTAL_GIVEN    = "EGP0";
 
     // ===== Coming up soon =====
-    public static final String UPCOMING_MONTH = "DEC";
-    public static final String UPCOMING_DAY   = "29";
-    public static final String BIRTHDAY_OWNER = "Sophie";
-    public static final String BIRTHDAY_IN    = "12 days";
-    public static final int    BIRTHDAY_IDEAS = 4;
+    public static String UPCOMING_MONTH = "";
+    public static String UPCOMING_DAY   = "";
+    public static String BIRTHDAY_OWNER = "";
+    public static String BIRTHDAY_IN    = "";
+    public static int    BIRTHDAY_IDEAS = 0;
 
     // ===== Friends =====
-    // namePad = الـ padding اليمين بعد الاسم (عشان الـ status يفضل في نفس مكانه بالظبط زي التصميم الأصلي)
-       public static final class Friend {
+    public static final class Friend {
         private final String name, initials, initialsColor, avatarBg, status, profilePicture;
         private final boolean online;
         private final int namePad;
@@ -67,10 +65,47 @@ public final class HomeData {
         public String profilePicture() { return profilePicture; }
     }
 
-    public static final List<Friend> FRIENDS = List.of(
-        new Friend("Sophie Chen",  "SC", "#735C7C", "#EFE7FF", "Online",   true,  124),
-        new Friend("Marcus Lee",   "ML", "#547463", "#EFE7FF", "Recently", false, 122),
-        new Friend("Ava Williams", "AW", "#956B4D", "#E7DDF8", "Online",   true,  124),
-        new Friend("Noah Patel",   "NP", "#5C7385", "#EFE7FF", "Recently", false, 125)
-    );
+    public static final List<Friend> FRIENDS = new ArrayList<>();
+
+    // ===== Cache operations =====
+    public static void setUser(String fullName, String first, String initials) {
+        USER_FULL_NAME = fullName;
+        USER_FIRST = first;
+        USER_INITIALS = initials;
+    }
+
+    public static void addFriend(Friend friend) {
+        FRIENDS.add(friend);
+        FRIENDS_COUNT = FRIENDS.size();
+    }
+
+    public static void setUpcoming(String month, String day, String owner,
+                                   String in, int ideas) {
+        UPCOMING_MONTH = month;
+        UPCOMING_DAY = day;
+        BIRTHDAY_OWNER = owner;
+        BIRTHDAY_IN = in;
+        BIRTHDAY_IDEAS = ideas;
+    }
+
+    public static boolean hasUpcoming() {
+        return !BIRTHDAY_OWNER.isEmpty();
+    }
+
+    /** Call on logout. */
+    public static void clear() {
+        setUser("", "", "");
+        setUpcoming("", "", "", "", 0);
+        FRIENDS.clear();
+        FRIENDS_COUNT = 0;
+        WISHLIST_COUNT = 0;
+        TOTAL_GIVEN = "EGP0";
+        BANNER_DATE = today();
+    }
+
+    private static String today() {
+        return LocalDate.now()
+                .format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH))
+                .toUpperCase(Locale.ENGLISH);
+    }
 }
