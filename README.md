@@ -159,6 +159,3 @@ This project was developed collaboratively by:
 | Mohamed Gehad | [@MGehad](https://github.com/MGehad) |
 | Zainab Abdelrazik | [@zinab112](https://github.com/zinab112) |
 
-## License
-
-No `LICENSE` file is currently provided in the repository.
