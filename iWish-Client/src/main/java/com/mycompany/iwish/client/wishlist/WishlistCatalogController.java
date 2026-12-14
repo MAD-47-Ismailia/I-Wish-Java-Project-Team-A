@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
- */
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.wishlist.models.WishlistItemModel;
@@ -25,11 +21,6 @@ import javafx.util.Duration;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-/**
- * FXML Controller class
- *
- * @author engmg
- */
 public class WishlistCatalogController implements Initializable {
 
 
@@ -126,7 +117,11 @@ public class WishlistCatalogController implements Initializable {
         resultsList.getChildren().clear();
         for (WishlistItemModel item : items) {
             HBox row = loadItemRow(item);
-            if (row != null) resultsList.getChildren().add(row);
+            if (row != null) {
+                resultsList.getChildren().add(row);
+                WishlistAnimations.reveal(row, resultsList.getChildren().size() - 1);
+                WishlistAnimations.addSubtleHover(row);
+            }
         }
 
         boolean empty = resultsList.getChildren().isEmpty();
@@ -146,7 +141,8 @@ public class WishlistCatalogController implements Initializable {
             rowController.setItem(item, this::select);
             return row;
         } catch (IOException ex) {
-            System.getLogger(WishlistCatalogController.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.getLogger(WishlistCatalogController.class.getName()).log(
+                    System.Logger.Level.ERROR, "Could not display a catalog item.", ex);
         }
         return null;
     }

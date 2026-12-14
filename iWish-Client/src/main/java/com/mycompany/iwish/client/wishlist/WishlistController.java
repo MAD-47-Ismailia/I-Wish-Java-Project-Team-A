@@ -139,8 +139,10 @@ public class WishlistController implements Initializable {
                 searchTextField.setPromptText("Search friends by name...");
                 refresh();
                 loadFriends(() -> Arrays.stream(friends)
-                        .filter(friend -> friend.getId().equalsIgnoreCase(requestedFriend)
-                                || friend.name.equalsIgnoreCase(requestedFriend))
+                        .filter(friend -> (friend.getId() != null
+                                && friend.getId().equalsIgnoreCase(requestedFriend))
+                                || (friend.name != null
+                                && friend.name.equalsIgnoreCase(requestedFriend)))
                         .findFirst().ifPresent(this::showFriendWishlist));
             } else if (openFriends) {
                 onFriendsWishlists(null);
@@ -240,7 +242,17 @@ public class WishlistController implements Initializable {
                 return;
             }
             if (error != null) {
-                showApiError("Could not open that wish.", error);
+                Throwable cause = error;
+                while (cause instanceof CompletionException && cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                if (cause instanceof WishlistApiException
+                        && cause.getMessage() != null
+                        && cause.getMessage().startsWith("FRIENDSHIP_REQUIRED:")) {
+                    showFriendshipEndedDialog();
+                } else {
+                    showApiError("Could not open that wish.", error);
+                }
                 return;
             }
             if (reference == null || reference.userId <= 0) {
@@ -249,25 +261,33 @@ public class WishlistController implements Initializable {
             }
             FriendModel friend = new FriendModel(String.valueOf(reference.userId), reference.fullName,
                     0, reference.profilePicture);
-            displayFriendWishlist(friend, wishId, reference.wishName,
-                    java.util.Collections.singletonList(reference.wish));
+            track(WishlistApi.getFriendWishlist(friend)).whenComplete((items, wishlistError) ->
+                    Platform.runLater(() -> {
+                        if (requestNumber != friendRequest.get()) {
+                            return;
+                        }
+                        if (wishlistError != null) {
+                            showApiError("Could not load this friend's wishlist.", wishlistError);
+                            return;
+                        }
+                        displayFriendWishlist(friend, wishId, reference.wishName, items);
+                    }));
         }));
     }
 
     private void displayFriendWishlist(FriendModel friend, int selectedWishId, String selectedWishName,
             List<WishlistItemModel> items) {
-        List<WishlistItemModel> visibleItems = items;
-        if (selectedWishId > 0) {
-            visibleItems = items.stream()
-                    .filter(item -> item.getBackendWishId() == selectedWishId)
-                    .collect(java.util.stream.Collectors.toList());
-            if (visibleItems.isEmpty()) {
-                showStyledError("Wishlist", "Could not find that wish", "It may no longer be in this friend's wishlist.");
-                return;
-            }
+        List<WishlistItemModel> allItems = items == null
+                ? java.util.Collections.emptyList()
+                : items;
+        if (selectedWishId > 0 && allItems.stream()
+                .noneMatch(item -> item.getBackendWishId() == selectedWishId)) {
+            showStyledError("Wishlist", "Could not find that wish",
+                    "It may no longer be in this friend's wishlist.");
+            return;
         }
         friend.wishes.clear();
-        for (WishlistItemModel item : visibleItems) {
+        for (WishlistItemModel item : allItems) {
             friend.addWish(item);
         }
         try {
@@ -278,6 +298,7 @@ public class WishlistController implements Initializable {
             selectedFriend = friend;
             isCurrentMyWishlist = false;
             rootPane.setCenter(friendPage);
+            WishlistAnimations.reveal(friendPage, 0);
         } catch (IOException ex) {
             showError("Could not open this friend’s wishlist.", ex);
         }
@@ -297,11 +318,18 @@ public class WishlistController implements Initializable {
 
     private void showMainWishlist(boolean showMyWishes) {
         rootPane.setCenter(mainContent);
+        WishlistAnimations.reveal(mainContent, 0);
         selectedFriend = null;
         isCurrentMyWishlist = showMyWishes;
         searchTextField.clear();
         searchTextField.setPromptText(showMyWishes ? "Search your wishes..." : "Search friends by name...");
         refresh();
+
+        if (showMyWishes) {
+            loadMyWishlist();
+        } else {
+            loadFriends(null);
+        }
     }
 
     private void updateTabSelection() {
@@ -470,6 +498,10 @@ public class WishlistController implements Initializable {
         noticeLabel.getParent().setManaged(true);
     }
 
+    private static boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(query);
+    }
+
     private void refresh() {
         if (gridPane == null) {
             return;
@@ -483,7 +515,8 @@ public class WishlistController implements Initializable {
         if (selectedFriend != null) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
             for (WishlistItemModel item : selectedFriend.wishes) {
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
+                if (containsIgnoreCase(item.title, query)
+                        || containsIgnoreCase(item.description, query)) {
                     matches.add(item);
                 }
             }
@@ -515,7 +548,8 @@ public class WishlistController implements Initializable {
         } else if (isCurrentMyWishlist) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
             for (WishlistItemModel item : wishlist) {
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
+                if (containsIgnoreCase(item.title, query)
+                        || containsIgnoreCase(item.description, query)) {
                     matches.add(item);
                 }
             }
@@ -552,7 +586,7 @@ public class WishlistController implements Initializable {
         } else {
             ArrayList<FriendModel> matches = new ArrayList<>();
             for (FriendModel friend : friends) {
-                if (friend.name.toLowerCase().contains(query)) {
+                if (containsIgnoreCase(friend.name, query)) {
                     matches.add(friend);
                 }
             }
@@ -581,12 +615,17 @@ public class WishlistController implements Initializable {
             emptyDescription.setText("Try another name to find a friend’s wishlist.");
         }
 
-        emptyState.setVisible(shown == 0);
-        emptyState.setManaged(shown == 0);
+        boolean showEmptyState = shown == 0;
+        boolean wasEmptyStateVisible = emptyState.isVisible();
+        emptyState.setVisible(showEmptyState);
+        emptyState.setManaged(showEmptyState);
+        if (showEmptyState && !wasEmptyStateVisible) {
+            WishlistAnimations.reveal(emptyState, 0);
+        }
         updateTabSelection();
         countLabel.setText(selectedFriend != null ? shown + (shown == 1 ? " wish" : " wishes") : isCurrentMyWishlist ? shown + (shown == 1 ? " wish" : " wishes") + " · Scroll to see all" : shown + " friends");
 
-        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && Arrays.stream(wishlist).noneMatch(item -> true);
+        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && wishlist.length == 0;
         searchTextField.setVisible(!firstWish);
         searchTextField.setManaged(!firstWish);
         countLabel.setVisible(!firstWish);
@@ -632,6 +671,8 @@ public class WishlistController implements Initializable {
             controller.setEditable(editable);
 
             gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
         } catch (IOException ex) {
             showError("Could not display a wishlist item.", ex);
         }
@@ -645,6 +686,8 @@ public class WishlistController implements Initializable {
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(items[i], selectedFriend, this);
                 gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
             } catch (IOException ex) {
                 showError("Could not display a friend’s wish.", ex);
             }
@@ -665,6 +708,8 @@ public class WishlistController implements Initializable {
             card.setMaxWidth(Double.MAX_VALUE);
             card.prefWidthProperty().bind(gridPane.widthProperty());
             gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
         } catch (IOException ex) {
             showError("Could not display a friend’s wishlist.", ex);
         }
@@ -783,6 +828,15 @@ public class WishlistController implements Initializable {
         boolean loading = activeRequests.get() > 0;
         loadingIndicator.setVisible(loading);
         loadingIndicator.setManaged(loading);
+    }
+
+    private void showFriendshipEndedDialog() {
+        ConnectionAlert.showMessage(
+                "You’re no longer friends",
+                "This person is no longer in your friends list, so their wishlist isn’t available here. "
+                + "Send them a new friend request to see their wishes again.",
+                "Got it"
+        );
     }
 
     private void showStyledError(String title, String header, String content) {

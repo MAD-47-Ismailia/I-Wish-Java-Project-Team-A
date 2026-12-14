@@ -97,8 +97,7 @@
             </graphic>
         </Button>
        
-        <Circle radius="3" mouseTransparent="true" StackPane.alignment="CENTER_RIGHT"
-                style="-fx-fill: #FF8F9C;">
+        <Circle fx:id="messagesDot" radius="3" visible="false" managed="false" mouseTransparent="true" StackPane.alignment="CENTER_RIGHT" style="-fx-fill: #FF8F9C;">
             <StackPane.margin><Insets right="11"/></StackPane.margin>
         </Circle>
     </StackPane>

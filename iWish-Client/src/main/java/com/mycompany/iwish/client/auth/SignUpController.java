@@ -33,6 +33,8 @@ public class SignUpController {
     @FXML private Label errorLabel;
     @FXML private Button createAccountButton;
 
+    private Runnable onGoToLogin;
+
     @FXML
     private void initialize() {
         // Keep each hidden/visible pair in sync so toggling never loses what was typed.
@@ -47,6 +49,18 @@ public class SignUpController {
                 setDisable(empty || !date.isBefore(LocalDate.now()) || date.isBefore(OLDEST_BIRTHDAY));
             }
         });
+    }
+
+    public void setOnGoToLogin(Runnable onGoToLogin) {
+        this.onGoToLogin = onGoToLogin;
+    }
+
+    public void setDefaultButtonActive(boolean active) {
+        createAccountButton.setDefaultButton(active);
+    }
+
+    public void clearError() {
+        hideError();
     }
 
     @FXML
@@ -138,6 +152,10 @@ public class SignUpController {
 
     @FXML
     private void onGoToLogin() {
+        if (onGoToLogin != null) {
+            onGoToLogin.run();
+            return;
+        }
         try {
             App.setRootResource("/com/mycompany/iwish/client/auth/Login.fxml");
         } catch (IOException e) {

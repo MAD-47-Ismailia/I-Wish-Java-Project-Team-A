@@ -76,6 +76,12 @@ public class WishlistHandlerImpl implements WishlistHandler {
         try {
             WishlistDAO.FriendWishReference reference = wishlistDAO.getFriendWishReference(userId, wishId);
             if (reference == null) {
+                int wishOwnerId = wishlistDAO.getWishOwnerId(wishId);
+                if (wishOwnerId > 0 && wishOwnerId != userId
+                        && !friendshipDAO.areFriends(userId, wishOwnerId)) {
+                    return JsonResponseHandler.error(
+                            "FRIENDSHIP_REQUIRED: You are no longer friends with this person.");
+                }
                 return JsonResponseHandler.error("This wish was not found in a friend's wishlist.");
             }
             return JsonResponseHandler.success("Friend wish found.", reference);
