@@ -165,17 +165,57 @@ public class GiftRevealDAO {
     // If a gift already exists for this wish, the UNIQUE constraint throws an error.
     public int insertDelivery(int deliveredBy, int wishId, String message, String videoPath)
             throws SQLException {
-        String sql = "INSERT INTO Gift_Deliveries (delivered_by, wish_id, message, video_path) "
+        String lockSql = "SELECT wish_id FROM Wishes WHERE wish_id = ? FOR UPDATE";
+        String existsSql = "SELECT 1 FROM Gift_Deliveries WHERE wish_id = ? LIMIT 1";
+        String insertSql = "INSERT INTO Gift_Deliveries (delivered_by, wish_id, message, video_path) "
                 + "VALUES (?, ?, ?, ?)";
-        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setInt(1, deliveredBy);
-            stmt.setInt(2, wishId);
-            stmt.setString(3, message);
-            stmt.setString(4, videoPath);
-            stmt.executeUpdate();
 
-            try (ResultSet keys = stmt.getGeneratedKeys()) {
-                return keys.next() ? keys.getInt(1) : -1;
+        try (Connection con = DatabaseConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                // Serialize delivery with contributions by locking the same Wishes row.
+                try (PreparedStatement lockStmt = con.prepareStatement(lockSql)) {
+                    lockStmt.setInt(1, wishId);
+                    try (ResultSet rs = lockStmt.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException("Wish does not exist.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement existsStmt = con.prepareStatement(existsSql)) {
+                    existsStmt.setInt(1, wishId);
+                    try (ResultSet rs = existsStmt.executeQuery()) {
+                        if (rs.next()) {
+                            throw new IllegalStateException("A gift has already been delivered for this wish.");
+                        }
+                    }
+                }
+
+                int deliveryId;
+                try (PreparedStatement stmt = con.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                    stmt.setInt(1, deliveredBy);
+                    stmt.setInt(2, wishId);
+                    stmt.setString(3, message);
+                    stmt.setString(4, videoPath);
+                    stmt.executeUpdate();
+                    try (ResultSet keys = stmt.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("Delivery ID was not generated.");
+                        }
+                        deliveryId = keys.getInt(1);
+                    }
+                }
+
+                con.commit();
+                return deliveryId;
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
             }
         }
     }

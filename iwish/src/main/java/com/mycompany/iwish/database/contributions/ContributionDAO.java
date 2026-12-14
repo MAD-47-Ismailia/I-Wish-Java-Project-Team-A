@@ -21,6 +21,7 @@ public class ContributionDAO {
         String wishSql = "SELECT i.price FROM Wishes w "
                 + "JOIN Items i ON i.item_id = w.item_id "
                 + "WHERE w.wish_id = ? FOR UPDATE";
+        String deliverySql = "SELECT 1 FROM Gift_Deliveries WHERE wish_id = ? LIMIT 1";
         String totalSql = "SELECT COALESCE(SUM(amount), 0.00) AS total "
                 + "FROM Contributions WHERE wish_id = ?";
         String insertSql = "INSERT INTO Contributions (contributor_id, wish_id, amount) "
@@ -39,6 +40,18 @@ public class ContributionDAO {
                             throw new SQLException("Wish does not exist");
                         }
                         wishPrice = rs.getBigDecimal("price");
+                    }
+                }
+
+                // The same wish-row lock is also acquired by gift delivery. This makes
+                // the delivered check atomic with respect to both operations.
+                try (PreparedStatement deliveryStmt = con.prepareStatement(deliverySql)) {
+                    deliveryStmt.setInt(1, wishId);
+                    try (ResultSet rs = deliveryStmt.executeQuery()) {
+                        if (rs.next()) {
+                            throw new IllegalArgumentException(
+                                    "This gift has already been delivered. Contributions are closed.");
+                        }
                     }
                 }
 
