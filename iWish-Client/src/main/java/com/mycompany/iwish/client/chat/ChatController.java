@@ -61,6 +61,12 @@ import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
 import com.mycompany.iwish.client.utils.ConnectionAlert;
 import com.mycompany.iwish.client.utils.UnreadMessages;
+import java.util.Comparator;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.TranslateTransition;
+import javafx.util.Duration;
 
 public class ChatController implements Initializable {
 
@@ -77,6 +83,8 @@ public class ChatController implements Initializable {
     private static Integer pendingSecretWishId;
     private static Integer pendingFriendId;
     private LocalDate lastDisplayedMessageDate;
+    private static final boolean ANIMATIONS = true;   // false switches every animation off
+    private FadeTransition openFade;
 
    
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
@@ -534,7 +542,7 @@ private static String errorText(Throwable ex) {
 }
 
 
-    private void addMessageWithDate(ChatMessage m, boolean isSecretGift) {
+   private void addMessageWithDate(ChatMessage m, boolean isSecretGift, boolean animate) {
     LocalDate messageDate = m.getSentAt().toLocalDate();
 
     if (!messageDate.equals(lastDisplayedMessageDate)) {
@@ -543,13 +551,20 @@ private static String errorText(Throwable ex) {
 
         HBox dateContainer = new HBox(dateLabel);
         dateContainer.setAlignment(Pos.CENTER);
-
         messagesArea.getChildren().add(dateContainer);
+        if (animate) {
+            animateIn(dateContainer, 0, 8);
+        }
 
         lastDisplayedMessageDate = messageDate;
     }
 
-    messagesArea.getChildren().add(buildMessage(m, isSecretGift));
+    Node row = buildMessage(m, isSecretGift);
+    messagesArea.getChildren().add(row);
+    if (animate) {
+        boolean mine = m.getSenderId() == myId();
+        animateIn(row, mine ? 24 : -24, 10);
+    }
 }
 
     private String formatMessageDate(LocalDate date) {
@@ -684,9 +699,9 @@ private static String errorText(Throwable ex) {
 
     for (ChatMessage m : list) {
         displayedMessageIds.add(m.getMessageId());
-        addMessageWithDate(m, gift != null);
+        addMessageWithDate(m, gift != null, false);
     }
-
+    fadeInMessages();
     Platform.runLater(() -> messagesScroll.setVvalue(1.0));
 }
 
@@ -729,29 +744,33 @@ private static String errorText(Throwable ex) {
     }
 
     /* A messsage that could not be sent: error text + Retry instead of the time. */
-    private Node buildFailedMessage(ConversationSummary c, String text) {
-        Label bubble = new Label(text);
-        bubble.setWrapText(true);
-        bubble.getStyleClass().add("iwish-message-sent");
+    /* A message that could not be sent: the reason + Retry instead of the time. */
+private Node buildFailedMessage(ConversationSummary c, String text, String reason) {
+    Label bubble = new Label(text);
+    bubble.setWrapText(true);
+    bubble.getStyleClass().add("iwish-message-sent");
 
-        Label error = new Label("Something went wrong");
-        error.getStyleClass().add("iwish-message-error");
+    Label error = new Label(reason);                 // ← was "Something went wrong"
+    error.setWrapText(true);
+    error.setMaxWidth(320);
+    error.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+    error.getStyleClass().add("iwish-message-error");
 
-        Button retry = new Button("Retry");
-        retry.getStyleClass().add("iwish-retry-button");
+    Button retry = new Button("Retry");
+    retry.getStyleClass().add("iwish-retry-button");
 
-        VBox col = new VBox(3, bubble, error, retry);
-        col.setAlignment(Pos.CENTER_RIGHT);
+    VBox col = new VBox(3, bubble, error, retry);
+    col.setAlignment(Pos.CENTER_RIGHT);
 
-        HBox row = new HBox(8, col);
-        row.setAlignment(Pos.CENTER_RIGHT);
+    HBox row = new HBox(8, col);
+    row.setAlignment(Pos.CENTER_RIGHT);
 
-        retry.setOnAction(e -> {
-            messagesArea.getChildren().remove(row);
-            doSend(c, text);
-        });
-        return row;
-    }
+    retry.setOnAction(e -> {
+        messagesArea.getChildren().remove(row);
+        doSend(c, text);
+    });
+    return row;
+}
 
     // ---------------------------------------------------------- avatars
 
@@ -768,7 +787,7 @@ private static String errorText(Throwable ex) {
     return p;
 }
 
-    /** Outlined lock inside the avatar circle (secret gift groups). */
+   
     private StackPane buildLockAvatar() {
         SVGPath body = new SVGPath();
         body.setContent("M5 11h14v10H5z");
@@ -883,22 +902,22 @@ private static String errorText(Throwable ex) {
                     c.setLastSentAt(saved.getSentAt());
                     if (current == c && displayedMessageIds.add(saved.getMessageId())) {
 
-                         addMessageWithDate(saved, c.isSecretGroup());
+                        addMessageWithDate(saved, c.isSecretGroup(), true);
 
                              messagesScroll.setVvalue(1.0);
                         }
                     refreshLists();
                 },
                 message -> {
-                    if (current == c) {
-                        messagesArea.getChildren().add(buildFailedMessage(c, text));
-                    }
+                    Node failed = buildFailedMessage(c, text, message);
+                    messagesArea.getChildren().add(failed);
+                    shake(failed);
                 });
     }
     
     
     
-    private void handleSocketEvent(String eventJson) {
+   private void handleSocketEvent(String eventJson) {
     final ChatMessage message;
     try {
         message = ChatMapper.toEventMessage(eventJson);
@@ -906,38 +925,102 @@ private static String errorText(Throwable ex) {
         System.err.println("Invalid chat event: " + ex.getMessage());
         return;
     }
-
     Platform.runLater(() -> {
         if (section.getScene() == null) {
-            UnreadMessages.markUnread();
-            return;
+            return; 
         }
         handleNewMessage(message);
     });
 }
 
 private void handleNewMessage(ChatMessage message) {
-
-    // Refresh sidebar previews.
-    loadLists();
-
-    if (current == null) {
+    ConversationSummary c = findConversation(message.getConversationId());
+    if (c == null) {
+        loadLists(); 
         return;
     }
 
-    // Ignore messages belonging to another conversation.
-    if (current.getConversationId() != message.getConversationId()) {
-        return;
+    c.setLastMessage(message.getContent());
+    c.setLastSentAt(message.getSentAt());
+
+    boolean isOpen = current != null && current.getConversationId() == c.getConversationId();
+    if (isOpen && displayedMessageIds.add(message.getMessageId())) {
+        addMessageWithDate(message, c.isSecretGroup(), true);
+        messagesScroll.setVvalue(1.0);
     }
 
-    // Prevent duplicate messages.
-    if (!displayedMessageIds.add(message.getMessageId())) {
+    sortFriends();
+    refreshLists();
+}
+
+
+    // ---------------------------------------------------------- animations
+
+/* Fades the node in while it slides from (fromX, fromY) to its place. */
+private void animateIn(Node node, double fromX, double fromY) {
+    if (!ANIMATIONS) {
         return;
     }
+    node.setOpacity(0);
+    node.setTranslateX(fromX);
+    node.setTranslateY(fromY);
 
-   addMessageWithDate(message, current.isSecretGroup());
+    FadeTransition fade = new FadeTransition(Duration.millis(220), node);
+    fade.setToValue(1);
 
-    messagesScroll.setVvalue(1.0);
+    TranslateTransition slide = new TranslateTransition(Duration.millis(260), node);
+    slide.setToX(0);
+    slide.setToY(0);
+    slide.setInterpolator(Interpolator.EASE_OUT);
+
+    new ParallelTransition(fade, slide).play();
+}
+
+/* A short horizontal shake, for a message that failed to send. */
+private void shake(Node node) {
+    if (!ANIMATIONS) {
+        return;
+    }
+    TranslateTransition t = new TranslateTransition(Duration.millis(60), node);
+    t.setFromX(0);
+    t.setByX(8);
+    t.setCycleCount(6);        // an even number brings it back to the start
+    t.setAutoReverse(true);
+    t.setOnFinished(e -> node.setTranslateX(0));
+    t.play();
+}
+
+/* The message list fades in when a chat is opened. */
+private void fadeInMessages() {
+    if (!ANIMATIONS) {
+        return;
+    }
+    if (openFade != null) {
+        openFade.stop();       // the user switched chats quickly
+    }
+    messagesArea.setOpacity(0);
+    openFade = new FadeTransition(Duration.millis(180), messagesArea);
+    openFade.setToValue(1);
+    openFade.play();
+}
+
+private ConversationSummary findConversation(int conversationId) {
+    for (ConversationSummary c : friends) {
+        if (c.getConversationId() == conversationId) {
+            return c;
+        }
+    }
+    for (ConversationSummary c : secrets) {
+        if (c.getConversationId() == conversationId) {
+            return c;
+        }
+    }
+    return null;
+}
+
+private void sortFriends() {
+    friends.sort(Comparator.comparing(ConversationSummary::getLastSentAt,
+            Comparator.nullsLast(Comparator.reverseOrder())));
 }
     
 }
