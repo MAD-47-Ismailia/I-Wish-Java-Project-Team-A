@@ -11,6 +11,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import java.net.URL;
+import javafx.scene.control.Alert;
+import javafx.application.Platform;
 
 public class App extends Application {
 
@@ -20,11 +22,36 @@ public class App extends Application {
     public void start(Stage stage) throws IOException {
 
         ClientCacheManager.getInstance().ensureDirectories();
-        SocketManager.getInstance().connect();
 
-        scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Auth.fxml"), 1280, 800);
+        try {
+            SocketManager.getInstance().connect();
+
+        } catch (IOException ex) {
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Connection Error");
+            alert.setHeaderText("Unable to connect to the server");
+            alert.setContentText(
+                    "The server is currently unavailable.\n"
+                    + "Please make sure the server is running and try again."
+            );
+
+            alert.showAndWait();
+
+            Platform.exit();
+            return;
+        }
+
+        scene = new Scene(
+                loadResource("/com/mycompany/iwish/client/auth/Auth.fxml"),
+                1280,
+                800
+        );
+
         scene.getStylesheets().add(
-                App.class.getResource("/css/style.css").toExternalForm());
+                App.class.getResource("/css/style.css").toExternalForm()
+        );
+
         stage.setTitle("i-Wish");
         stage.setScene(scene);
         stage.setMinWidth(820);

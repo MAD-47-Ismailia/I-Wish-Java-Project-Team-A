@@ -3,11 +3,6 @@ package com.mycompany.iwish.database.auth;
 
 import java.time.LocalDate;
 
-/*
- * One row of the Users table.
- * passwordHash is the BCrypt hash. It must never be sent to the client.
- */
-
 public class User {
 
     private int userId;
@@ -48,7 +43,7 @@ public class User {
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
 
-    /* The hash is deliberately left out so it can't end up in logs. */
+    // The hash is deliberately left out so it can't end up in logs. 
     @Override
     public String toString() {
         return "User{userId=" + userId + ", fullName=" + fullName + ", email=" + email + "}";

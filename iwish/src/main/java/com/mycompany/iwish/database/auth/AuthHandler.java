@@ -15,15 +15,6 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.mindrot.jbcrypt.BCrypt;
 
-/**
- * Sign up and sign in logic: validates input, hashes passwords with BCrypt,
- * and uses UserDAO for the SQL. Every method returns the JSON response string
- * built by JsonResponseHandler.
- *
- * It does NOT remember who is logged in. The connection (ClientHandler) keeps
- * the user id after a successful login, and the server takes the identity from
- * the connection, never from the request.
- */
 public class AuthHandler {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -97,7 +88,7 @@ public class AuthHandler {
 
     //helpers
 
-    /** Returns the first problem found, or null if everything is valid. */
+    //Returns the first problem found, or null if everything is valid. 
     private String validateRegister(String name, String mail, String password, LocalDate birthdate) {
         if (name.isEmpty()) {
             return "Please enter your full name.";
@@ -120,11 +111,6 @@ public class AuthHandler {
         return null;
     }
 
-    /**
-     * The user data the client is allowed to see. A Map is used (not the User object)
-     * so the password hash can never be sent, and the date goes out as plain text
-     * (Gson cannot serialize LocalDate without an adapter).
-     */
     private Map<String, Object> userToMap(User user) {
         Map<String, Object> map = new LinkedHashMap<String, Object>();
         map.put("userId", user.getUserId());

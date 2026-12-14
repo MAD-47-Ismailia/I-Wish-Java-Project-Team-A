@@ -13,21 +13,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * All SQL for the Users table
- * This class only talks to the database: hashing passwords (BCrypt) and
- * validating input is done by the caller (the auth handler).
- */
 public class UserDAO {
 
     private static final String COLUMNS =
             "user_id, full_name, email, password_hash, birthdate, bio, profile_picture";
 
-    /*
-     * Inserts a new user The password must already be hashed.
-     * Sets and returns the generated user id.
-     * Throws SQLIntegrityConstraintViolationException (a SQLException) if the email already exists.
-     */
+
     public int register(User user) throws SQLException {
         String sql = "INSERT INTO Users (full_name, email, password_hash, birthdate, bio, profile_picture) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
@@ -52,7 +43,7 @@ public class UserDAO {
         }
     }
 
-    /* Returns the user with this email, or null if there is none-> Used in login */
+    // Returns the user with this email, or null if there is none-> Used in login 
     public User findByEmail(String email) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM Users WHERE email = ?";
         try (Connection con = DatabaseConnection.getConnection();
@@ -64,7 +55,7 @@ public class UserDAO {
         }
     }
 
-    /* Returns the user with this id, or null if there is none. */
+    // Returns the user with this id, or null if there is none. 
     public User findById(int userId) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM Users WHERE user_id = ?";
         try (Connection con = DatabaseConnection.getConnection();
@@ -76,7 +67,7 @@ public class UserDAO {
         }
     }
 
-    /* True if an account with this email already exists. */
+    //True if an account with this email already exists. 
     public boolean emailExists(String email) throws SQLException {
         String sql = "SELECT 1 FROM Users WHERE email = ?";
         try (Connection con = DatabaseConnection.getConnection();
@@ -88,7 +79,7 @@ public class UserDAO {
         }
     }
 
-    /* Settings: updates name, bio and picture. Returns true if the user was found. */
+    // Settings: updates name, bio and picture. Returns true if the user was found. 
     public boolean updateProfile(int userId, String fullName, String bio,
                                  String profilePicture) throws SQLException {
         String sql = "UPDATE Users SET full_name = ?, bio = ?, profile_picture = ? "
@@ -103,7 +94,7 @@ public class UserDAO {
         }
     }
 
-    /* Settings: stores a new password hash (already BCrypt-hashed). */
+    // Settings: stores a new password hash (already BCrypt-hashed). 
     public boolean updatePasswordHash(int userId, String newPasswordHash) throws SQLException {
         String sql = "UPDATE Users SET password_hash = ? WHERE user_id = ?";
         try (Connection con = DatabaseConnection.getConnection();

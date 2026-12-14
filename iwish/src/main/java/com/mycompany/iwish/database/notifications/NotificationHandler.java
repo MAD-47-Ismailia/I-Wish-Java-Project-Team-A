@@ -1,4 +1,3 @@
-
 package com.mycompany.iwish.database.notifications;
 
 import com.mycompany.iwish.utils.JsonResponseHandler;

@@ -39,7 +39,7 @@
             </StackPane>
 
             <Label styleClass="server-muted" text="Port:" />
-            <TextField fx:id="portField" prefWidth="78.0" styleClass="server-input" text="5005" />
+            <TextField fx:id="portField" prefWidth="78.0" styleClass="server-input" />
             <Button fx:id="startButton" defaultButton="true" mnemonicParsing="false" onAction="#onStart"
                     prefWidth="90.0" styleClass="server-btn-primary" text="Start" />
             <Button fx:id="stopButton" disable="true" mnemonicParsing="false" onAction="#onStop"
@@ -53,9 +53,6 @@
             <StackPane styleClass="server-pill">
                <Label fx:id="clientsCountLabel" styleClass="server-pill-text" text="Connected clients: 0" />
             </StackPane>
-<!--            <StackPane styleClass="server-pill">-->
-<!--               <Label fx:id="requestsCountLabel" styleClass="server-pill-text" text="Requests handled: 0" />-->
-<!--            </StackPane>-->
          </HBox>
       </VBox>
    </top>

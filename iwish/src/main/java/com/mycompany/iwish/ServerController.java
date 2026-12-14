@@ -13,7 +13,6 @@ import com.mycompany.iwish.storage.FileStorageService;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import com.mycompany.iwish.database.catalog.CatalogDAO;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -77,7 +76,6 @@ public class ServerController {
     @FXML private ImageView itemImagePreview;
     @FXML private TextField itemUrlField;
     @FXML private TextArea itemDescriptionArea;
-    @FXML private Button addItemButton;
     @FXML private Button updateItemButton;
     @FXML private Button deleteItemButton;
 

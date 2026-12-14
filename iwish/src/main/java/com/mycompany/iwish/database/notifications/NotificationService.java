@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.iwish.database.notifications;
 
 /**
@@ -17,10 +13,6 @@ import java.sql.Types;
 
 public class NotificationService {
 
-    // Saves one notification for a user.
-    // wishId can be null (for example, a friend request has no wish).
-    // Returns true if saved, false if not.
-    // Errors are only logged, so a failed notification does not stop the main action.
     public boolean create(int userId, Integer wishId, String type, String message) {
 
         // Check the data before saving
