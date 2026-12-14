@@ -60,6 +60,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
 import com.mycompany.iwish.client.utils.ConnectionAlert;
+import com.mycompany.iwish.client.utils.UnreadMessages;
 
 public class ChatController implements Initializable {
 
@@ -127,6 +128,7 @@ public class ChatController implements Initializable {
     private final Map<String, Image> pictures = new HashMap<>();
     private final Set<String> missingPictures = new HashSet<>();
     private boolean connectionAlertShown;
+    
 
     public static void openSecretGiftsTab() {
         openSecretGiftsOnNextLoad = true;
@@ -189,7 +191,8 @@ public static void openChatWithFriend(int friendId) {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        sidebarController.setActive("messages"); 
+        sidebarController.setActive("messages");
+        UnreadMessages.clear();
         initialSecretWishId = pendingSecretWishId;
         pendingSecretWishId = null;
         initialFriendId = pendingFriendId;
@@ -895,20 +898,22 @@ private static String errorText(Throwable ex) {
     
     
     
-    
     private void handleSocketEvent(String eventJson) {
-
     final ChatMessage message;
-
     try {
         message = ChatMapper.toEventMessage(eventJson);
-
     } catch (RuntimeException ex) {
         System.err.println("Invalid chat event: " + ex.getMessage());
         return;
     }
 
-    Platform.runLater(() -> handleNewMessage(message));
+    Platform.runLater(() -> {
+        if (section.getScene() == null) {
+            UnreadMessages.markUnread();
+            return;
+        }
+        handleNewMessage(message);
+    });
 }
 
 private void handleNewMessage(ChatMessage message) {
