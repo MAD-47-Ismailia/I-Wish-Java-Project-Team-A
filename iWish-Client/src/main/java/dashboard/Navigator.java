@@ -71,15 +71,7 @@ public final class Navigator {
             }
             return;
         }
-//        if ("friend_wishlists".equals(key)) {
-//            try {
-//                App.setRootResource("/com/mycompany/iwish/client/wishlist/wishlist.fxml");
-//            } catch (Exception e) {
-//                System.err.println("Navigator: failed to open friend wishlists");
-//                e.printStackTrace();
-//            }
-//            return;
-//        }
+
             if ("friend_wishlists".equals(key) || "friend-wishes".equals(key) || "friends-wishlists".equals(key)) {
             WishlistController.openFriendsTab();
             return;

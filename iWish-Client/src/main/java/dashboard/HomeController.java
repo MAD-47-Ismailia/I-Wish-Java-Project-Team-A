@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.mycompany.iwish.client.utils.ConnectionAlert;
 
 public class HomeController {
 
@@ -124,7 +125,7 @@ public class HomeController {
             loadUnreadCount(rh);
         } catch (Exception e) {
             e.printStackTrace();
-            loadMock();
+            ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
         }
     }
 

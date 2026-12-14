@@ -4,10 +4,6 @@
  */
 package com.mycompany.iwish.database.DashboardService;
 
-/**
- *
- * @author COMPUMARTS
- */
 
 
 import com.mycompany.iwish.database.Friendship.Friendship;

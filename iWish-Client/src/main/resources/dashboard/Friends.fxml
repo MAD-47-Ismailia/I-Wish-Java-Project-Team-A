@@ -13,13 +13,10 @@
 
 <HBox style="-fx-background-color: #FCF9F3;">
 
-<!--  
-    <StackPane style="-fx-background-color: #FFFDFA;" minWidth="244" prefWidth="244" maxWidth="244">
-        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
-    </StackPane>-->
+
     <fx:include fx:id="sidebar" source="sidebar.fxml"/>
 
-    <!-- ===== MAIN ===== -->
+   
     <ScrollPane fitToWidth="true"
             minWidth="0" prefWidth="0"
             hbarPolicy="NEVER"
@@ -30,7 +27,7 @@
                    -fx-padding: 0;">
         <VBox spacing="22" style="-fx-padding: 40 76 40 76;">
 
-            <!-- ===== HEADER ===== -->
+            
             <HBox alignment="TOP_LEFT">
                 <VBox spacing="6" HBox.hgrow="ALWAYS">
                     <Label text="THE PEOPLE WHO MAKE IT BETTER"
@@ -55,7 +52,7 @@
                 </Button>
             </HBox>
 
-            <!-- ===== COUNT + SEARCH ===== -->
+           
             <HBox alignment="CENTER_LEFT" spacing="12"
                   style="-fx-background-color: white; -fx-background-radius: 20px; -fx-border-color: #F0E9FB; -fx-border-radius: 20px; -fx-padding: 14 20 14 14;">
                 <effect><DropShadow radius="14" offsetY="3" color="#3C2F520F"/></effect>
@@ -78,7 +75,7 @@
                            style="-fx-background-color: white; -fx-background-radius: 999px; -fx-border-color: #DCD2F2; -fx-border-radius: 999px; -fx-font-size: 11px; -fx-padding: 0 16 0 36;"/>
             </HBox>
 
-            <!-- ===== FRIEND REQUESTS ===== -->
+            
             <VBox spacing="14"
                   style="-fx-background-color: white; -fx-background-radius: 20px; -fx-border-color: #F0E9FB; -fx-border-radius: 20px; -fx-padding: 18 22 14 22;">
                 <effect><DropShadow radius="14" offsetY="3" color="#3C2F520F"/></effect>
@@ -99,7 +96,7 @@
                 <VBox fx:id="requestsList" spacing="0"/>
             </VBox>
 
-            <!-- ===== YOUR LITTLE CIRCLE ===== -->
+           
             <HBox alignment="BOTTOM_LEFT">
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
                     <Label text="YOUR LITTLE CIRCLE" style="-fx-font-size: 8px; -fx-font-weight: bold; -fx-text-fill: #A296B7;"/>

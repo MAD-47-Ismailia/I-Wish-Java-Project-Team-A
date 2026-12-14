@@ -3,15 +3,15 @@ package dashboard;
 import java.util.ArrayList;
 import java.util.List;
 
-/** In-memory cache for the Friends screen. Starts empty. */
+
 public final class FriendsData {
 
     private FriendsData() {}
 
-    // ===== Sidebar =====
+   
     public static int SIDEBAR_NOTIFICATIONS = 0;
 
-    // ===== Models =====
+    
     public static final class Friend {
         private final String name, initials, tone, since;
         private final boolean online;
@@ -54,11 +54,11 @@ public final class FriendsData {
         public String message()       { return message; }
     }
 
-    // ===== Cache =====
+   
     public static final List<Friend> FRIENDS = new ArrayList<>();
     public static final List<FriendRequest> REQUESTS = new ArrayList<>();
 
-    // ===== Cache operations =====
+    
     public static void addFriend(Friend friend) {
         FRIENDS.add(friend);
     }
@@ -72,13 +72,13 @@ public final class FriendsData {
         SIDEBAR_NOTIFICATIONS = REQUESTS.size();
     }
 
-    /** Use for both accept and decline. */
+    
     public static void removeRequest(FriendRequest request) {
         REQUESTS.remove(request);
         SIDEBAR_NOTIFICATIONS = REQUESTS.size();
     }
 
-    /** Call on logout. */
+    
     public static void clear() {
         FRIENDS.clear();
         REQUESTS.clear();

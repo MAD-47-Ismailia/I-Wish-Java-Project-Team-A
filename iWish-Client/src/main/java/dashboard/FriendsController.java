@@ -43,6 +43,7 @@ import javafx.scene.image.ImageView;
 import java.io.ByteArrayInputStream;
 import java.util.Base64;
 import java.util.Objects;
+import com.mycompany.iwish.client.utils.ConnectionAlert;
 
 public class FriendsController {
 
@@ -109,7 +110,7 @@ public class FriendsController {
         }
     }
 
-    // ===================== Data Loading =====================
+   
 
     private void loadFromServer() {
         try {
@@ -175,7 +176,7 @@ public class FriendsController {
             loadUnreadCount(rh);
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Connection Error", "Could not load friends from server.");
+            ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
         }
     }
 
@@ -206,8 +207,7 @@ public class FriendsController {
         renderFriends(searchField.getText());
     }
 
-    // ===================== Actions =====================
-
+   
     @FXML
     private void onAddFriend(ActionEvent e) {
         addFriendDialogController.show();
@@ -229,7 +229,7 @@ public class FriendsController {
                     "Friend Request", res.get("message").getAsString());
         } catch (Exception ex) {
             ex.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Error", "Failed to send friend request.");
+            ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
         }
     }
 
@@ -248,7 +248,7 @@ public class FriendsController {
                 }
             } catch (Exception ex) {
                 ex.printStackTrace();
-                showAlert(Alert.AlertType.ERROR, "Error", "Could not accept request.");
+                ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
             }
             return;
         }
@@ -274,7 +274,7 @@ public class FriendsController {
                 }
             } catch (Exception ex) {
                 ex.printStackTrace();
-                showAlert(Alert.AlertType.ERROR, "Error", "Could not decline request.");
+                ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
             }
             return;
         }
@@ -298,7 +298,7 @@ public class FriendsController {
                 }
             } catch (Exception ex) {
                 ex.printStackTrace();
-                showAlert(Alert.AlertType.ERROR, "Error", "Could not remove friend.");
+                ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
             }
             return;
         }
@@ -311,7 +311,7 @@ public class FriendsController {
         requestsCountLabel.setText(String.valueOf(requests.size()));
     }
 
-    // ===================== Requests =====================
+    
 
     private void renderRequests() {
         requestsList.getChildren().clear();
@@ -354,7 +354,7 @@ public class FriendsController {
         return row;
     }
 
-    // ===================== Cards =====================
+    
 
     private void renderFriends(String filter) {
         friendsGrid.getChildren().clear();
@@ -423,13 +423,7 @@ public class FriendsController {
                 "iwish-card", "iwish-shadow-subtle", "friends-card");
     }
 
-//    private static void showAlert(Alert.AlertType type, String title, String message) {
-//        Alert alert = new Alert(type);
-//        alert.setTitle(title);
-//        alert.setHeaderText(null);
-//        alert.setContentText(message);
-//        alert.showAndWait();
-//    }
+
       private static void showAlert(Alert.AlertType type, String title, String message) {
             boolean success = type == Alert.AlertType.INFORMATION;
 
@@ -479,11 +473,7 @@ public class FriendsController {
 
     private static final String AVATAR_PATH_KEY = "iwish.avatarPath";
 
-    /**
-     * Draws a circular profile picture on top of an avatar StackPane.
-     * Supports server-relative paths (via MediaLoader), local/resource paths,
-     * and data URIs. Falls back to the initials underneath if empty or failed.
-     */
+  
     public static void showPicture(StackPane box, String picture, double size) {
         if (box == null) return;
         if (picture == null || picture.isBlank()) {

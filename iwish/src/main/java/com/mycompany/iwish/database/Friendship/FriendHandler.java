@@ -23,7 +23,7 @@ public class FriendHandler {
     private final FriendshipDAO friendshipDAO;
     private final ChatDAO chatDAO;
 
-    // Creates notifications (friend request, etc.)
+    
     private final NotificationService notificationService = new NotificationService();
 
     public FriendHandler() {
@@ -39,20 +39,7 @@ public class FriendHandler {
         this.chatDAO = chatDAO;
     }
 
-//    private final FriendshipDAO friendshipDAO;
-//
-//    // Creates notifications (friend request, etc.)
-//    private final NotificationService notificationService = new NotificationService();
-//
-//    public FriendHandler() {
-//        this(new FriendshipDAO());
-//    }
-//
-//    public FriendHandler(FriendshipDAO friendshipDAO) {
-//        this.friendshipDAO = friendshipDAO;
-//    }
 
-    // friends page
 
     public String getFriendsPage(int myId) {
         try {
@@ -74,7 +61,7 @@ public class FriendHandler {
         }
     }
 
-    // actions
+    
 
     public String sendRequest(int myId, String email) {
         String mail = email == null ? "" : email.trim().toLowerCase();
@@ -96,8 +83,7 @@ public class FriendHandler {
                 return serverError();
             }
 
-            // Notify the receiver about the new request.
-            // The request is already saved, so a notification failure does not cancel it.
+
             String senderName = friendshipDAO.getUserName(myId);
             notificationService.create(
                     friendId,
@@ -114,15 +100,7 @@ public class FriendHandler {
         }
     }
 
-//    public String accept(int myId, int requesterId) {
-//        try {
-//            return result(friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED"), "Request accepted.");
-//        } catch (SQLException e) {
-//            e.printStackTrace();
-//            return serverError();
-//        }
-//    }
-        public String accept(int myId, int requesterId) {
+  public String accept(int myId, int requesterId) {
         try {
             if (!friendshipDAO.updateStatus(requesterId, myId, "ACCEPTED")) {
                 return JsonResponseHandler.error("Request not found.");
@@ -155,7 +133,7 @@ public class FriendHandler {
         }
     }
 
-    // helpers
+  
 
     private Map<String, Object> friendToMap(Friendship f, int userId) throws SQLException {
         Map<String, Object> map = new LinkedHashMap<>();
