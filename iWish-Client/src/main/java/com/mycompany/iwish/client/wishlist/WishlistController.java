@@ -242,7 +242,17 @@ public class WishlistController implements Initializable {
                 return;
             }
             if (error != null) {
-                showApiError("Could not open that wish.", error);
+                Throwable cause = error;
+                while (cause instanceof CompletionException && cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                if (cause instanceof WishlistApiException
+                        && cause.getMessage() != null
+                        && cause.getMessage().startsWith("FRIENDSHIP_REQUIRED:")) {
+                    showFriendshipEndedDialog();
+                } else {
+                    showApiError("Could not open that wish.", error);
+                }
                 return;
             }
             if (reference == null || reference.userId <= 0) {
@@ -818,6 +828,15 @@ public class WishlistController implements Initializable {
         boolean loading = activeRequests.get() > 0;
         loadingIndicator.setVisible(loading);
         loadingIndicator.setManaged(loading);
+    }
+
+    private void showFriendshipEndedDialog() {
+        ConnectionAlert.showMessage(
+                "You’re no longer friends",
+                "This person is no longer in your friends list, so their wishlist isn’t available here. "
+                + "Send them a new friend request to see their wishes again.",
+                "Got it"
+        );
     }
 
     private void showStyledError(String title, String header, String content) {

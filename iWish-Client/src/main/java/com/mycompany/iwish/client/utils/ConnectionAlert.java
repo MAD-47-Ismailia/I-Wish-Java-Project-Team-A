@@ -105,6 +105,67 @@ public final class ConnectionAlert {
         stage.showAndWait();
     }
 
+
+    /**
+     * Shows an informational popup using the same custom design as the
+     * connection-lost dialog.
+     */
+    public static void showMessage(String headingText, String bodyText, String buttonText) {
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(() -> showMessage(headingText, bodyText, buttonText));
+            return;
+        }
+        if (showing) {
+            return;
+        }
+        showing = true;
+
+        Stage stage = new Stage(StageStyle.TRANSPARENT);
+        stage.initModality(Modality.APPLICATION_MODAL);
+        Window.getWindows().stream()
+                .filter(Window::isFocused)
+                .findFirst()
+                .ifPresent(stage::initOwner);
+
+        Label icon = new Label("!");
+        icon.setMinSize(52, 52);
+        icon.setAlignment(Pos.CENTER);
+        icon.setStyle("-fx-background-color: #FFEEF0; -fx-background-radius: 999px; "
+                + "-fx-text-fill: #FF8F9C; -fx-font-size: 22px; -fx-font-weight: bold;");
+
+        Label heading = new Label(headingText == null ? "Notice" : headingText);
+        heading.setWrapText(true);
+        heading.setStyle("-fx-font-family: 'DM Serif Display', 'Georgia', serif; "
+                + "-fx-font-size: 22px; -fx-text-fill: #3C2F52;");
+
+        Label body = new Label(bodyText == null ? "" : bodyText);
+        body.setWrapText(true);
+        body.setMaxWidth(300);
+        body.setStyle("-fx-font-size: 12px; -fx-text-fill: #7E6F96; -fx-text-alignment: center;");
+
+        Button closeButton = new Button(buttonText == null || buttonText.isBlank() ? "Got it" : buttonText);
+        closeButton.setDefaultButton(true);
+        closeButton.setStyle("-fx-background-color: #FF8F9C; -fx-background-radius: 999px; "
+                + "-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; "
+                + "-fx-padding: 10 24 10 24; -fx-cursor: hand;");
+
+        VBox card = new VBox(12, icon, heading, body, closeButton);
+        card.setAlignment(Pos.CENTER);
+        card.setPrefWidth(360);
+        card.setMaxWidth(360);
+        card.setStyle("-fx-background-color: #FFFDFA; -fx-background-radius: 24px; "
+                + "-fx-border-color: #F0E9FB; -fx-border-radius: 24px; -fx-padding: 28; "
+                + "-fx-effect: dropshadow(gaussian, rgba(60,47,82,0.25), 24, 0, 0, 6);");
+
+        StackPane root = new StackPane(card);
+        root.setPadding(new Insets(30));
+        root.setStyle("-fx-background-color: transparent;");
+
+        stage.setScene(new Scene(root, Color.TRANSPARENT));
+        stage.setOnHidden(e -> showing = false);
+        stage.showAndWait();
+    }
+
     /**
      * The shared sign-out action: closes the socket, clears the session, and
      * sends the person back to the login screen. Controllers pass this as

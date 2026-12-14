@@ -66,6 +66,18 @@ public class WishlistDAO {
         }
     }
 
+    /** Returns the owner of a wish even when the viewer is no longer friends with them. */
+    public int getWishOwnerId(int wishId) throws SQLException {
+        String sql = "SELECT user_id FROM Wishes WHERE wish_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, wishId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt("user_id") : 0;
+            }
+        }
+    }
+
     public boolean ownsWish(int userId, int wishId) throws SQLException {
         String sql = "SELECT 1 FROM Wishes WHERE wish_id = ? AND user_id = ?";
         try (Connection con = DatabaseConnection.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
