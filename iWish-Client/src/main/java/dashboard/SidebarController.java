@@ -18,6 +18,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
 
 import java.util.function.Consumer;
+import com.mycompany.iwish.client.utils.UnreadMessages;
+import javafx.scene.shape.Circle;
 
 public class SidebarController {
 
@@ -29,6 +31,7 @@ public class SidebarController {
     @FXML private Button settingsBtn;
     @FXML private StackPane notificationsBadge;
     @FXML private Label notificationsBadgeLabel;
+    @FXML private Circle messagesDot;
 
     private static final String BASE =
             "-fx-background-radius: 16px; -fx-padding: 10.5 11 10.5 11; -fx-font-size: 13px;";
@@ -42,6 +45,8 @@ public class SidebarController {
     private void initialize() {
         setNotificationCount(0);
         loadNotificationCount();
+        setMessagesDot(UnreadMessages.hasUnread());
+        UnreadMessages.setListener(this::setMessagesDot);
     }
 
     public void setOnNavigate(Consumer<String> handler) {
@@ -150,5 +155,10 @@ public class SidebarController {
 
         notificationsBadge.setVisible(showBadge);
         notificationsBadge.setManaged(showBadge);
+    }
+    
+    public void setMessagesDot(boolean show) {
+        messagesDot.setVisible(show);
+        messagesDot.setManaged(show);
     }
 }

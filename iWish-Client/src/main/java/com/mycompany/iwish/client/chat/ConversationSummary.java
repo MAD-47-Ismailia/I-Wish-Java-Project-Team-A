@@ -12,18 +12,24 @@ import java.time.LocalDateTime;
  */
 public class ConversationSummary {
     private int conversationId;
-    private String type;            // DIRECT | GROUP
+    private String type;
     private String displayName;
-    private String title;           // GROUP only
-    private int otherUserId;        // DIRECT only
-    private String otherFullName;   // DIRECT only
-    private String lastMessage;     // DIRECT only, may be null
+    private String title;
+    private int otherUserId;
+    private String otherFullName;
+    private String lastMessage;
     private LocalDateTime lastSentAt;
-    private int wishId;             // GROUP only
-    private String itemName;        // GROUP only
-    private int friendsIn;          // GROUP only
-    private int fundedPercent;      // GROUP only
+    private int wishId;
+    private String itemName;
+    private int friendsIn;
+    private int fundedPercent;
     private String otherProfilePicture;
+    private boolean canMessage = true;
+    
+    
+    public boolean isCanMessage() {
+        return this.canMessage;
+    }
 
     public int getConversationId() {
         return conversationId;
