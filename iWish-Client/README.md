@@ -41,21 +41,33 @@ The wire protocol uses a binary header followed by UTF-8 JSON metadata and an op
 
 ## UI screenshots
 
-There are currently no application screenshots in the repository. `src/main/resources/imgs/default.jpg` is a wish-card image fallback, not an application screenshot, and is intentionally not presented as one.
+Screenshots are stored centrally in [`docs/screenshots/`](../docs/screenshots/) at the repository root so the main, client, and server documentation can reuse the same captures.
 
-When real captures are added, place them under `docs/screenshots/` and use relative paths. Suggested gallery captures:
+### Authentication and dashboard
 
-| Screen group | Suggested filename |
-| --- | --- |
-| Authentication | `login.png`, `registration.png` |
-| Dashboard | `dashboard.png` |
-| Wishlist | `my-wishlist.png`, `friends-wishlists.png`, `friend-wishlist.png` |
-| Catalog and contributions | `catalog.png`, `contribution.png` |
-| Gift delivery | `gift-delivery.png`, `gift-reveal.png` |
-| Messages and Secret Gifts | `messages.png`, `secret-gifts-chat.png` |
-| Notifications and settings | `notifications.png`, `settings.png` |
+| Login | Registration | Dashboard |
+| --- | --- | --- |
+| ![Login](../docs/screenshots/login.webp) | ![Registration](../docs/screenshots/registration.webp) | ![Dashboard](../docs/screenshots/dashboard.webp) |
 
-No image tags are shown until those screenshot files actually exist, so GitHub will not display broken or fabricated previews.
+### Wishlists and friends
+
+| My wishlist | Friends' wishlists | Friends |
+| --- | --- | --- |
+| ![My wishlist](../docs/screenshots/my-wishlist.webp) | ![Friends' wishlists](../docs/screenshots/friends-wishlists.webp) | ![Friends](../docs/screenshots/friends.webp) |
+
+### Contributions and conversations
+
+| Add contribution | Messages | Secret Gifts |
+| --- | --- | --- |
+| ![Contribution dialog](../docs/screenshots/contribution.webp) | ![Messages](../docs/screenshots/messages.webp) | ![Secret Gifts](../docs/screenshots/secret-gifts.webp) |
+
+### Notifications, gift reveal, and settings
+
+| Notifications | Gift reveal | About i-Wish |
+| --- | --- | --- |
+| ![Notifications](../docs/screenshots/notifications.webp) | ![Gift reveal](../docs/screenshots/gift-reveal.webp) | ![About i-Wish](../docs/screenshots/about-i-wish.webp) |
+
+The screenshots are illustrative UI captures; displayed names, products, and notification counts are sample application data.
 
 ## Project structure
 

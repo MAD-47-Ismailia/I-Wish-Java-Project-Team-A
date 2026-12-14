@@ -273,7 +273,11 @@ The server's JavaFX administration window defaults to port `5005` (`Server.PORT`
 
 ## Screenshots
 
-No server application screenshots, database diagrams, or terminal captures are currently checked into the repository. The ER diagram above is derived from the actual SQL script, not an imported screenshot. Suggested captures to add when available: server dashboard, catalog administration, connected clients, and server log view.
+The server administration interface is shown below. The full screenshot collection is stored in [`../docs/screenshots/`](../docs/screenshots/).
+
+![I-Wish Server administration dashboard](../docs/screenshots/server-dashboard.webp)
+
+The capture shows the server status, database connection status, connected-client count, port controls, and catalog administration area.
 
 ## Related documentation
 

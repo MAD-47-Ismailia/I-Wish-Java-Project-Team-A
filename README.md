@@ -132,9 +132,21 @@ mvn clean javafx:run
 
 Start the server before the client: the client opens its socket during application startup. For separate machines, check network reachability and firewall rules for the selected TCP port.
 
-## Screenshots and demo
+## Screenshots
 
-No application screenshots or demo captures are currently checked into the repository. The `default.jpg` under client image resources is an application asset, not a screenshot. See [Client README](iWish-Client/README.md#ui-screenshots) for suggested screenshot groups and filenames when captures are added.
+The following captures show the main user-facing workflows and the server administration window. Open the [client screenshot gallery](iWish-Client/README.md#ui-screenshots) for the full set.
+
+| Login and registration | Dashboard |
+| --- | --- |
+| ![Login screen](docs/screenshots/login.webp) | ![Dashboard](docs/screenshots/dashboard.webp) |
+
+| My wishlist | Friends' wishlists |
+| --- | --- |
+| ![My wishlist](docs/screenshots/my-wishlist.webp) | ![Friends' wishlists](docs/screenshots/friends-wishlists.webp) |
+
+| Contributions | Server administration |
+| --- | --- |
+| ![Contribution dialog](docs/screenshots/contribution.webp) | ![Server dashboard](docs/screenshots/server-dashboard.webp) |
 
 ## Contributors
 
