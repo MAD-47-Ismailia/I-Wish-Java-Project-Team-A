@@ -39,7 +39,8 @@
             <VBox.margin>
                 <Insets top="12.0" />
             </VBox.margin>
-            <Button text="Cancel" styleClass="iwish-button-secondary" onAction="#onCancel" />
+            <Button text="Cancel" styleClass="iwish-button-secondary" onAction="#onCancel"
+                  style="-fx-background-color: #F3F0F7; -fx-text-fill: #3C2F52; -fx-border-color: #D8D1E2; -fx-border-width: 1px; -fx-background-radius: 999px; -fx-border-radius: 999px;" />
             <Button text="Send request" styleClass="iwish-button-primary" onAction="#onSendRequest" />
         </HBox>
     </VBox>

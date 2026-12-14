@@ -122,28 +122,54 @@ public class FriendWishCardController {
     }
 
     private void updateFundingState() {
+        boolean delivered = item.isDelivered();
         boolean funded = item.isFullyFunded();
-        fundingStatus.setText(funded ? "✓  Fully Funded" : item.getContributedAmount() > 0 ? "◉  Partially Funded" : "◯  Waiting for contributions");
-        double targetProgress = item.getFundingProgress();
-        if (progressAnimation != null) {
-            progressAnimation.stop();
-        }
-        progressAnimation = new Timeline(
-                new KeyFrame(Duration.ZERO,
-                        new KeyValue(fundingProgress.progressProperty(), fundingProgress.getProgress())),
-                new KeyFrame(Duration.millis(280),
-                        new KeyValue(fundingProgress.progressProperty(), targetProgress, Interpolator.EASE_BOTH))
-        );
-        progressAnimation.play();
-        raisedAmount.setText(String.format(java.util.Locale.US, "EGP %.2f total contributed", item.getContributedAmount()));
-        fundingPercent.setText(Math.round(item.getFundingProgress() * 100) + "%");
+        fundingStatus.setText(delivered
+                ? "✓  Gift Delivered"
+                : funded ? "✓  Fully Funded"
+                : item.getContributedAmount() > 0 ? "◉  Partially Funded"
+                : "◯  Waiting for contributions");
         contributorCount.setVisible(false);
         contributorCount.setManaged(false);
-        contributeButton.setVisible(!funded);
-        contributeButton.setManaged(!funded);
-        boolean canDeliver = funded && !item.isDelivered();
+
+        // Once delivered, live catalog pricing and funding progress are no longer
+        // meaningful for this wish. Hide those figures instead of showing stale
+        // percentages (for example, 83%) after the gift has already been delivered.
+        setManagedVisible(itemPrice, !delivered);
+        setManagedVisible(fundingProgress, !delivered);
+        setManagedVisible(raisedAmount, !delivered);
+        setManagedVisible(fundingPercent, !delivered);
+
+        if (!delivered) {
+            double targetProgress = item.getFundingProgress();
+            if (progressAnimation != null) {
+                progressAnimation.stop();
+            }
+            progressAnimation = new Timeline(
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(fundingProgress.progressProperty(), fundingProgress.getProgress())),
+                    new KeyFrame(Duration.millis(280),
+                            new KeyValue(fundingProgress.progressProperty(), targetProgress, Interpolator.EASE_BOTH))
+            );
+            progressAnimation.play();
+            raisedAmount.setText(String.format(java.util.Locale.US,
+                    "EGP %.2f total contributed", item.getContributedAmount()));
+            fundingPercent.setText(Math.round(item.getFundingProgress() * 100) + "%");
+        } else if (progressAnimation != null) {
+            progressAnimation.stop();
+        }
+        // Delivery is terminal for contributions, even if the catalog price changes later.
+        boolean canContribute = !funded && !delivered;
+        contributeButton.setVisible(canContribute);
+        contributeButton.setManaged(canContribute);
+        boolean canDeliver = funded && !delivered;
         deliverButton.setVisible(canDeliver);
         deliverButton.setManaged(canDeliver);
+    }
+
+    private void setManagedVisible(javafx.scene.Node node, boolean visible) {
+        node.setVisible(visible);
+        node.setManaged(visible);
     }
 
     private void updateSecretChatEligibility() {
