@@ -69,6 +69,10 @@ public class FriendsWishlistController {
         parent.openMessages();
     }
 
+    private static boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(query);
+    }
+
     private void renderWishes() {
         if (friend == null || friendWishesGrid == null) {
             return;
@@ -81,8 +85,8 @@ public class FriendsWishlistController {
                 continue;
             }
             if (!query.isEmpty()
-                    && !item.title.toLowerCase().contains(query)
-                    && !item.description.toLowerCase().contains(query)) {
+                    && !containsIgnoreCase(item.title, query)
+                    && !containsIgnoreCase(item.description, query)) {
                 continue;
             }
             try {
@@ -91,6 +95,8 @@ public class FriendsWishlistController {
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(item, friend, parent);
                 friendWishesGrid.getChildren().add(card);
+                WishlistAnimations.reveal(card, index);
+                WishlistAnimations.addSubtleHover(card);
             } catch (IOException exception) {
                 new Alert(Alert.AlertType.ERROR, "Could not display a friend’s wish.").show();
             }

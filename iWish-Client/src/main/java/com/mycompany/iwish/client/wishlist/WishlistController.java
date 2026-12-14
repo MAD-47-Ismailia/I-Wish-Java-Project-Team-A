@@ -139,8 +139,10 @@ public class WishlistController implements Initializable {
                 searchTextField.setPromptText("Search friends by name...");
                 refresh();
                 loadFriends(() -> Arrays.stream(friends)
-                        .filter(friend -> friend.getId().equalsIgnoreCase(requestedFriend)
-                                || friend.name.equalsIgnoreCase(requestedFriend))
+                        .filter(friend -> (friend.getId() != null
+                                && friend.getId().equalsIgnoreCase(requestedFriend))
+                                || (friend.name != null
+                                && friend.name.equalsIgnoreCase(requestedFriend)))
                         .findFirst().ifPresent(this::showFriendWishlist));
             } else if (openFriends) {
                 onFriendsWishlists(null);
@@ -278,6 +280,7 @@ public class WishlistController implements Initializable {
             selectedFriend = friend;
             isCurrentMyWishlist = false;
             rootPane.setCenter(friendPage);
+            WishlistAnimations.reveal(friendPage, 0);
         } catch (IOException ex) {
             showError("Could not open this friend’s wishlist.", ex);
         }
@@ -297,6 +300,7 @@ public class WishlistController implements Initializable {
 
     private void showMainWishlist(boolean showMyWishes) {
         rootPane.setCenter(mainContent);
+        WishlistAnimations.reveal(mainContent, 0);
         selectedFriend = null;
         isCurrentMyWishlist = showMyWishes;
         searchTextField.clear();
@@ -470,6 +474,10 @@ public class WishlistController implements Initializable {
         noticeLabel.getParent().setManaged(true);
     }
 
+    private static boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(query);
+    }
+
     private void refresh() {
         if (gridPane == null) {
             return;
@@ -483,7 +491,8 @@ public class WishlistController implements Initializable {
         if (selectedFriend != null) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
             for (WishlistItemModel item : selectedFriend.wishes) {
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
+                if (containsIgnoreCase(item.title, query)
+                        || containsIgnoreCase(item.description, query)) {
                     matches.add(item);
                 }
             }
@@ -515,7 +524,8 @@ public class WishlistController implements Initializable {
         } else if (isCurrentMyWishlist) {
             ArrayList<WishlistItemModel> matches = new ArrayList<>();
             for (WishlistItemModel item : wishlist) {
-                if ((item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query))) {
+                if (containsIgnoreCase(item.title, query)
+                        || containsIgnoreCase(item.description, query)) {
                     matches.add(item);
                 }
             }
@@ -552,7 +562,7 @@ public class WishlistController implements Initializable {
         } else {
             ArrayList<FriendModel> matches = new ArrayList<>();
             for (FriendModel friend : friends) {
-                if (friend.name.toLowerCase().contains(query)) {
+                if (containsIgnoreCase(friend.name, query)) {
                     matches.add(friend);
                 }
             }
@@ -581,12 +591,17 @@ public class WishlistController implements Initializable {
             emptyDescription.setText("Try another name to find a friend’s wishlist.");
         }
 
-        emptyState.setVisible(shown == 0);
-        emptyState.setManaged(shown == 0);
+        boolean showEmptyState = shown == 0;
+        boolean wasEmptyStateVisible = emptyState.isVisible();
+        emptyState.setVisible(showEmptyState);
+        emptyState.setManaged(showEmptyState);
+        if (showEmptyState && !wasEmptyStateVisible) {
+            WishlistAnimations.reveal(emptyState, 0);
+        }
         updateTabSelection();
         countLabel.setText(selectedFriend != null ? shown + (shown == 1 ? " wish" : " wishes") : isCurrentMyWishlist ? shown + (shown == 1 ? " wish" : " wishes") + " · Scroll to see all" : shown + " friends");
 
-        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && Arrays.stream(wishlist).noneMatch(item -> true);
+        boolean firstWish = selectedFriend == null && isCurrentMyWishlist && query.isEmpty() && wishlist.length == 0;
         searchTextField.setVisible(!firstWish);
         searchTextField.setManaged(!firstWish);
         countLabel.setVisible(!firstWish);
@@ -632,6 +647,8 @@ public class WishlistController implements Initializable {
             controller.setEditable(editable);
 
             gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
         } catch (IOException ex) {
             showError("Could not display a wishlist item.", ex);
         }
@@ -645,6 +662,8 @@ public class WishlistController implements Initializable {
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(items[i], selectedFriend, this);
                 gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
             } catch (IOException ex) {
                 showError("Could not display a friend’s wish.", ex);
             }
@@ -665,6 +684,8 @@ public class WishlistController implements Initializable {
             card.setMaxWidth(Double.MAX_VALUE);
             card.prefWidthProperty().bind(gridPane.widthProperty());
             gridPane.getChildren().add(card);
+            WishlistAnimations.reveal(card, i);
+            WishlistAnimations.addSubtleHover(card);
         } catch (IOException ex) {
             showError("Could not display a friend’s wishlist.", ex);
         }

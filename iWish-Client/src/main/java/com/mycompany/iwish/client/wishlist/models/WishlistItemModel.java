@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.iwish.client.wishlist.models;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
@@ -10,10 +6,6 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- *
- * @author engmg
- */
 public class WishlistItemModel {
 
     private final String id = UUID.randomUUID().toString();
