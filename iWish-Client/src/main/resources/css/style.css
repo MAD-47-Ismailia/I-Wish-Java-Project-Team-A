@@ -670,3 +670,28 @@
 
 /* ---------- sidebar: الصفحة الحالية ---------- */
 .iwish-nav-item:selected { -fx-background-color: derive(-iwish-primary, 78%); -fx-text-fill: -iwish-primary; -fx-font-weight: 700; }
+.friend-menu {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.friend-menu .menu-item,
+.friend-menu .menu-item:focused,
+.friend-menu .menu-item:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.friend-menu .menu-item .label {
+    -fx-text-fill: #3C2F52;
+}
+
+.friend-menu > .container {
+    -fx-background-color: #FFFDFA;
+    -fx-background-radius: 14px;
+    -fx-border-color: #F0E9FB;
+    -fx-border-radius: 14px;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(60,47,82,0.18), 16, 0, 0, 4);
+}
