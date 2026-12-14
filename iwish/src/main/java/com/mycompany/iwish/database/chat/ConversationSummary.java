@@ -13,18 +13,19 @@ import java.time.LocalDateTime;
 public class ConversationSummary {
     
     private int conversationId;
-    private String type;            // DIRECT | GROUP
-    private String displayName;     // friend's name, or "Sophie's birthday gift"
-    private String title;           // GROUP: the group's title (chat header)
-    private int otherUserId;        // DIRECT only
-    private String otherFullName;   // DIRECT only (the client makes the initials)
-    private String lastMessage;     // DIRECT only, null if no messages yet
+    private String type; 
+    private String displayName;
+    private String title;
+    private int otherUserId;
+    private String otherFullName;
+    private String lastMessage;
     private LocalDateTime lastSentAt;
-    private int wishId;             // GROUP only
-    private String itemName;        // GROUP only
-    private int friendsIn;          // GROUP only
-    private int fundedPercent;      // GROUP only
+    private int wishId;
+    private String itemName;
+    private int friendsIn;
+    private int fundedPercent;
     private String otherProfilePicture;
+    private boolean canMessage = true;
 
     public ConversationSummary() { }
 
@@ -33,6 +34,14 @@ public class ConversationSummary {
     }
     public void setConversationId(int conversationId) {
         this.conversationId = conversationId;
+    }
+    
+    public boolean isCanMessage() {
+        return this.canMessage;
+    }
+    
+    public void setCanMessage(boolean canMessage) {
+        this.canMessage = canMessage;
     }
 
     public String getType() {

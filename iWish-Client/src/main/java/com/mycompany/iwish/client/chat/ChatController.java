@@ -63,7 +63,7 @@ import com.mycompany.iwish.client.utils.ConnectionAlert;
 
 public class ChatController implements Initializable {
 
-    // action names the server understands
+   
     private static final String GET_CONVERSATIONS = "GET_CONVERSATIONS";
     private static final String GET_MESSAGES = "GET_MESSAGES";
     private static final String GET_GIFT_INFO = "GET_GIFT_INFO";
@@ -77,8 +77,7 @@ public class ChatController implements Initializable {
     private static Integer pendingFriendId;
     private LocalDate lastDisplayedMessageDate;
 
-    // One background thread: requests go out one at a time, in order
-    // (RequestHandler waits for each reply before the next one).
+   
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "chat-io");
         t.setDaemon(true);
@@ -142,7 +141,7 @@ public class ChatController implements Initializable {
         }
     }
 
-    /** Opens or initializes the persistent group chat associated with a wish. */
+  
     public static void openSecretGiftForWish(int wishId) {
         if (wishId <= 0) {
             return;
@@ -162,7 +161,15 @@ public class ChatController implements Initializable {
     
     
     
-    /** Opens the Messages screen on the Friends tab, on the chat with this friend. */
+    private void updateInputState(ConversationSummary c) {
+        boolean canSend = c == null || c.isCanMessage();
+        messageField.setDisable(!canSend);
+        sendButton.setDisable(!canSend);
+        messageField.setPromptText(canSend ? "Write a message..." : "You are no longer friends");
+    }
+    
+    
+   
 public static void openChatWithFriend(int friendId) {
     if (friendId <= 0) {
         return;
@@ -225,7 +232,7 @@ public static void openChatWithFriend(int friendId) {
 
         messagesArea.heightProperty().addListener((o, a, b) -> messagesScroll.setVvalue(1.0));
 
-        hideChatArea();   // nothing to show until the data arrives
+        hideChatArea();
         loadLists();
         SocketManager.getInstance().setEventListener(this::handleSocketEvent);
     }
@@ -333,7 +340,7 @@ public static void openChatWithFriend(int friendId) {
         return m;
     }
 
-    /* Runs work off the UI thread, then calls onOk, or onFail(text for the user), on the UI thread. */
+    
 
     private <T> void async(Supplier<T> work, Consumer<T> onOk, Consumer<String> onFail) {
     CompletableFuture.supplyAsync(work, IO).whenComplete((value, ex) -> Platform.runLater(() -> {
@@ -360,7 +367,7 @@ private static Throwable rootCause(Throwable ex) {
     return root;
 }
 
-/* IOException: the socket failed. IllegalStateException: SocketManager has no connection. */
+
 private static boolean isConnectionFailure(Throwable ex) {
     Throwable root = rootCause(ex);
     return root instanceof IOException || root instanceof IllegalStateException;
@@ -378,7 +385,7 @@ private static String errorText(Throwable ex) {
         new Alert(Alert.AlertType.ERROR, message).show();
     }
 
-    /* The logged-in user: decides which bubbles are "mine" (right side). */
+    
     private int myId() {
         return Session.isLoggedIn() ? Session.getUserId() : -1;
     }
@@ -590,7 +597,7 @@ private static String errorText(Throwable ex) {
         displayedMessageIds.clear();
         messagesArea.getChildren().clear();
         refreshLists();
-        if (headerPicture != null) {               // remove the previous chat's picture
+        if (headerPicture != null) {
              headerAvatar.getChildren().remove(headerPicture);
              headerPicture = null;
         }
@@ -599,14 +606,14 @@ private static String errorText(Throwable ex) {
             return;
         }
         showEmpty(false);
-
+        updateInputState(c);
         boolean secret = c.isSecretGroup();
 
-        // header: lock avatar + subtitle only in secret groups
+
         show(avatarInitials, !secret);
         show(avatarLock, secret);
         show(secretSubtitle, secret);
-        show(secretGiftCard, false);   // shown when the gift data arrives
+        show(secretGiftCard, false);  
 
         if (secret) {
             chatNameLabel.setText(c.getTitle());
@@ -627,7 +634,7 @@ private static String errorText(Throwable ex) {
                 },
                 o -> {
                     if (current != c) {
-                        return;   // the user already moved to another chat
+                        return; 
                     }
                     if (o.gift != null) {
                         showGift(o.gift);
@@ -853,7 +860,7 @@ private static String errorText(Throwable ex) {
     // ---------------------------------------------------------- sending
 
     private void sendMessage() {
-        if (current == null) {
+        if (current == null || !current.isCanMessage()) {
             return;
         }
         String text = messageField.getText() == null ? "" : messageField.getText().trim();
@@ -877,7 +884,7 @@ private static String errorText(Throwable ex) {
 
                              messagesScroll.setVvalue(1.0);
                         }
-                    refreshLists();   // new last message + time in the sidebar
+                    refreshLists();
                 },
                 message -> {
                     if (current == c) {

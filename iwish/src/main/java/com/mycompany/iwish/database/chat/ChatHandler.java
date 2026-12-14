@@ -18,39 +18,35 @@ import com.mycompany.iwish.database.chat.GiftInfo;
 import com.mycompany.iwish.utils.JsonResponseHandler;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
-/**
- * Chat logic: checks the rules, calls ChatDAO, and returns the answer as a JSON string.
- * ChatDAO only runs SQL; the rules (who may read, who may send) live here.
- * userId is the logged-in user (it will come from the session, never from the client).
- */
+
 public class ChatHandler {
 
     private ChatDAO chatDAO = new ChatDAO();
     private final FriendshipDAO friendshipDAO = new FriendshipDAO();
 
-    /* Sidebar. secret = false -> Friends tab, true -> Secret gifts tab. */
-//    public String getConversations(int userId, boolean secret) {
-//        try {
-//            List<ConversationSummary> list = secret
-//                    ? chatDAO.getGiftGroups(userId)
-//                    : chatDAO.getDirectConversations(userId);
-//            return JsonResponseHandler.success("Conversations loaded", list);
-//        } catch (SQLException e) {
-//            return serverError(e);
-//        }
-//    }
+
     public String getConversations(int userId, boolean secret) {
     try {
+        Set<Integer> friendIds = friendIds(userId);
+
         if (!secret) {
-            // makes sure every accepted friend has a direct conversation (does nothing if it exists)
-            for (Friendship f : friendshipDAO.findAcceptedByUser(userId)) {
-                chatDAO.ensureDirectConversation(userId, f.getOtherUserId(userId));
+            
+            for (int friendId : friendIds) {
+                chatDAO.ensureDirectConversation(userId, friendId);
             }
         }
         List<ConversationSummary> list = secret
                 ? chatDAO.getGiftGroups(userId)
                 : chatDAO.getDirectConversations(userId);
+
+        if (!secret) {
+            for (ConversationSummary c : list) {
+                c.setCanMessage(friendIds.contains(c.getOtherUserId()));
+            }
+        }
         return JsonResponseHandler.success("Conversations loaded", list);
     } catch (SQLException e) {
         return serverError(e);
@@ -69,7 +65,7 @@ public class ChatHandler {
         }
     }
 
-    /* Opening a chat: all its messages, oldest first. */
+   
     public String getMessages(int userId, int conversationId) {
         try {
             if (!ensureConversationAccess(userId, conversationId)) {
@@ -84,7 +80,7 @@ public class ChatHandler {
         }
     }
 
-    /* Opening a gift group: Wish and participant summary for the chat header. */
+   
     public String getGiftInfo(int userId, int conversationId) {
         try {
             if (!ensureConversationAccess(userId, conversationId)) {
@@ -102,26 +98,34 @@ public class ChatHandler {
         }
     }
 
-    /* Send. The saved message (with id and database time) comes back in "data". */
-    public String sendMessage(int userId, int conversationId, String content) {
-        try {
-            String text = content == null ? "" : content.trim();
-            if (text.isEmpty()) {
-                return JsonResponseHandler.error("Message is empty");
-            }
-            if (!ensureConversationAccess(userId, conversationId)) {
-                return JsonResponseHandler.error("You are not part of this conversation");
-            }
-            ChatMessage saved = chatDAO.sendMessage(conversationId, userId, text);
-            return JsonResponseHandler.success("Message sent", saved);
-        } catch (IllegalArgumentException e) {
-            return JsonResponseHandler.error(e.getMessage());
-        } catch (SQLException e) {
-            return serverError(e);
-        }
-    }
 
-    /** Secret groups require a current contribution, plus synchronized membership. */
+    public String sendMessage(int userId, int conversationId, String content) {
+    try {
+        String text = content == null ? "" : content.trim();
+        if (text.isEmpty()) {
+            return JsonResponseHandler.error("Message is empty");
+        }
+        if (!ensureConversationAccess(userId, conversationId)) {
+            return JsonResponseHandler.error("You are not part of this conversation");
+        }
+
+        if (chatDAO.getSecretGiftWishId(conversationId) == null) {
+            Integer other = otherParticipantId(conversationId, userId);
+            if (other == null || !friendIds(userId).contains(other)) {
+                return JsonResponseHandler.error("You can't send messages because you are no longer friends.");
+            }
+        }
+
+        ChatMessage saved = chatDAO.sendMessage(conversationId, userId, text);
+        return JsonResponseHandler.success("Message sent", saved);
+    } catch (IllegalArgumentException e) {
+        return JsonResponseHandler.error(e.getMessage());
+    } catch (SQLException e) {
+        return serverError(e);
+    }
+}
+
+   
     private boolean ensureConversationAccess(int userId, int conversationId) throws SQLException {
         Integer wishId = chatDAO.getSecretGiftWishId(conversationId);
         if (wishId != null) {
@@ -133,7 +137,7 @@ public class ChatHandler {
         return chatDAO.isParticipant(conversationId, userId);
     }
 
-    /* The real error goes to the server log, the user only sees a generic message. */
+  
     private String serverError(SQLException e) {
         e.printStackTrace();
         return JsonResponseHandler.error("Server error, please try again");
@@ -149,7 +153,7 @@ public class ChatHandler {
 
     for (int userId : chatDAO.getParticipantIds(conversationId)) {
 
-        // Sender already receives the normal SEND_MESSAGE response.
+       
         if (userId == senderId) {
             continue;
         }
@@ -164,4 +168,28 @@ public class ChatHandler {
 
     return recipients;
 }
+    
+    
+    
+   
+private Set<Integer> friendIds(int userId) throws SQLException {
+    Set<Integer> ids = new HashSet<>();
+    for (Friendship f : friendshipDAO.findAcceptedByUser(userId)) {
+        ids.add(f.getOtherUserId(userId));
+    }
+    return ids;
+}
+
+
+private Integer otherParticipantId(int conversationId, int userId) throws SQLException {
+    for (int id : chatDAO.getParticipantIds(conversationId)) {
+        if (id != userId) {
+            return id;
+        }
+    }
+    return null;
+}
+    
+    
+    
 }
