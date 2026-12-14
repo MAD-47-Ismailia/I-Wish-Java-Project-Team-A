@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
- */
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
@@ -23,11 +19,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.shape.SVGPath;
 
-/**
- * FXML Controller class
- *
- * @author engmg
- */
 public class Wishlist_itemController implements Initializable {
 
     private static final Image DEFAULT_WISH_IMAGE = loadDefaultWishImageResource();
@@ -55,7 +46,6 @@ public class Wishlist_itemController implements Initializable {
 
     WishlistItemModel wishlistItemModel;
     private WishlistController parent;
-    private boolean editable = true;
 
     /**
      * Initializes the controller class.
@@ -152,7 +142,6 @@ public class Wishlist_itemController implements Initializable {
     }
 
     public void setEditable(boolean editable) {
-        this.editable = editable;
         boolean canEdit = editable && !wishlistItemModel.isCatalogItem()
                 && !wishlistItemModel.hasContributions();
         boolean canDelete = editable && !wishlistItemModel.hasContributions();

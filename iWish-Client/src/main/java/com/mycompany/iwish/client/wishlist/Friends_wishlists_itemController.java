@@ -1,31 +1,15 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
- */
 package com.mycompany.iwish.client.wishlist;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
 import com.mycompany.iwish.client.utils.AvatarInitials;
 import com.mycompany.iwish.client.wishlist.models.FriendModel;
-import java.net.URL;
-import java.util.ResourceBundle;
 import javafx.fxml.FXML;
-import javafx.fxml.Initializable;
-
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.Image;
-import javafx.scene.layout.StackPane;
-import javafx.scene.control.Label;
 import java.util.function.Consumer;
 import javafx.scene.input.MouseEvent;
 
-/**
- * FXML Controller class
- *
- * @author engmg
- */
-public class Friends_wishlists_itemController implements Initializable {
+public class Friends_wishlists_itemController {
 
     @FXML
     private ImageView friendImg;
@@ -37,14 +21,6 @@ public class Friends_wishlists_itemController implements Initializable {
     private Label friendWhishesNumber;
     private FriendModel friend;
     private Consumer<FriendModel> onOpen;
-
-    /**
-     * Initializes the controller class.
-     */
-    @Override
-    public void initialize(URL url, ResourceBundle rb) {
-        // TODO
-    }
 
     public void setItem(FriendModel friend) {
         this.friend = friend;

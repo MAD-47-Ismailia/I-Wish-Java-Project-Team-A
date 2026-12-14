@@ -22,10 +22,24 @@ public class LoginController {
     @FXML private Label errorLabel;
     @FXML private Button signInButton;
 
+    private Runnable onGoToSignUp;
+
     @FXML
     private void initialize() {
         // Keep both password fields in sync so toggling never loses what was typed.
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        hideError();
+    }
+
+    public void setOnGoToSignUp(Runnable onGoToSignUp) {
+        this.onGoToSignUp = onGoToSignUp;
+    }
+
+    public void setDefaultButtonActive(boolean active) {
+        signInButton.setDefaultButton(active);
+    }
+
+    public void clearError() {
         hideError();
     }
 
@@ -91,6 +105,10 @@ public class LoginController {
     /** Navigate to the Sign Up screen. */
     @FXML
     private void onGoToSignUp() {
+        if (onGoToSignUp != null) {
+            onGoToSignUp.run();
+            return;
+        }
         try {
             App.setRootResource("/com/mycompany/iwish/client/auth/SignUp.fxml");
         } catch (IOException e) {

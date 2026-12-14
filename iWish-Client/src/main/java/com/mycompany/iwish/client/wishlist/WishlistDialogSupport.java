@@ -108,6 +108,7 @@ final class WishlistDialogSupport {
             }
             dialogs.addLast(dialog);
             overlay.getChildren().setAll(dialog.content);
+            WishlistAnimations.revealDialog(dialog.content);
         }
 
         private void closeTop() {
