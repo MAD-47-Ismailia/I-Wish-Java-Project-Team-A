@@ -2,6 +2,8 @@ package com.mycompany.iwish.client.wishlist.models;
 
 import com.mycompany.iwish.client.utils.MediaLoader;
 import javafx.scene.image.Image;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.UUID;
@@ -129,6 +131,25 @@ public class WishlistItemModel {
     }
 
     public String getPrice() {
+        if (price > 1_000_000d) {
+            double value;
+            String suffix;
+
+            if (price >= 1_000_000_000d) {
+                value = price / 1_000_000_000d;
+                suffix = "B";
+            } else {
+                value = price / 1_000_000d;
+                suffix = "M";
+            }
+
+            DecimalFormat compactFormat = new DecimalFormat(
+                    "0.#",
+                    DecimalFormatSymbols.getInstance(Locale.US)
+            );
+            return "EGP " + compactFormat.format(value) + suffix;
+        }
+
         return "EGP " + NumberFormat.getNumberInstance(Locale.US).format(price);
     }
 
