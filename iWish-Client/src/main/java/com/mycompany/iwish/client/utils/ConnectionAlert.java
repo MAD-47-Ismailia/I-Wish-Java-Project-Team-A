@@ -148,6 +148,7 @@ public final class ConnectionAlert {
         closeButton.setStyle("-fx-background-color: #FF8F9C; -fx-background-radius: 999px; "
                 + "-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; "
                 + "-fx-padding: 10 24 10 24; -fx-cursor: hand;");
+        closeButton.setOnAction(e -> stage.close());
 
         VBox card = new VBox(12, icon, heading, body, closeButton);
         card.setAlignment(Pos.CENTER);
