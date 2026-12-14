@@ -7,6 +7,7 @@ package dashboard;
 
 
 import java.util.function.Consumer;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -60,8 +61,9 @@ public class AddFriendDialogController {
         if (onSend != null) {
             onSend.accept(email);
         }
-        hide();
-    }
+    hide();   
+
+   }
 
     private void setShown(Node node, boolean shown) {
         node.setVisible(shown);
