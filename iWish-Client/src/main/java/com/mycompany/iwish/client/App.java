@@ -1,5 +1,6 @@
 package com.mycompany.iwish.client;
 
+import com.mycompany.iwish.client.auth.AuthController;
 import com.mycompany.iwish.client.notifications.GiftRevealController;
 import com.mycompany.iwish.client.utils.ClientCacheManager;
 import com.mycompany.iwish.client.utils.SocketManager;
@@ -21,7 +22,7 @@ public class App extends Application {
         ClientCacheManager.getInstance().ensureDirectories();
         SocketManager.getInstance().connect();
 
-        scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Login.fxml"), 1280, 800);
+        scene = new Scene(loadResource("/com/mycompany/iwish/client/auth/Auth.fxml"), 1280, 800);
         scene.getStylesheets().add(
                 App.class.getResource("/css/style.css").toExternalForm());
         stage.setTitle("i-Wish");
@@ -37,6 +38,21 @@ public class App extends Application {
     }
 
     public static void setRootResource(String resourcePath) throws IOException {
+        if ("/com/mycompany/iwish/client/auth/Login.fxml".equals(resourcePath)
+                || "/com/mycompany/iwish/client/auth/SignUp.fxml".equals(resourcePath)) {
+            URL resource = App.class.getResource("/com/mycompany/iwish/client/auth/Auth.fxml");
+            if (resource == null) {
+                throw new IOException("FXML resource not found: /com/mycompany/iwish/client/auth/Auth.fxml");
+            }
+            FXMLLoader loader = new FXMLLoader(resource);
+            Parent root = loader.load();
+            AuthController controller = loader.getController();
+            if (resourcePath.endsWith("SignUp.fxml")) {
+                controller.showSignUp(false);
+            }
+            scene.setRoot(root);
+            return;
+        }
         scene.setRoot(loadResource(resourcePath));
     }
 
