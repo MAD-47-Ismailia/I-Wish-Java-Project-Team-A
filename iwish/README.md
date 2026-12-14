@@ -142,6 +142,20 @@ erDiagram
 
 Important constraints include unique user email, unique delivery per wish, unique wish-linked conversation, composite friendship and participant keys, nonnegative item price, positive contribution amount, and a no-self-friendship check. The schema uses `ON DELETE CASCADE` for contributions, gift deliveries, notifications, conversations, conversation participants, and messages along the relationships shown in the SQL file.
 
+## Contribution consistency and concurrent requests
+
+Adding a contribution is handled as one JDBC transaction in `ContributionDAO.addContribution()`:
+
+1. Disable auto-commit and begin a transaction.
+2. Select the target wish (and its item price) with `SELECT ... FOR UPDATE`. The wish row acts as a per-wish lock, so concurrent contribution attempts for that same wish wait for the current transaction to finish. Contributions to different wishes can still proceed independently.
+3. Recalculate the amount already contributed with `SUM(amount)` while holding the lock.
+4. Validate that the wish is not already fully funded and that the new contribution will not push the total above the item price.
+5. Insert the contribution and commit. If a database or validation error occurs, roll back the transaction.
+
+This protects the funding-limit check against the race where two clients both read the same old total and both believe their contribution fits. The lock is enforced by the database, not by a Java `synchronized` block, so it coordinates separate client connections and server request threads. This relies on a transactional MySQL table engine such as InnoDB.
+
+The contribution API also exposes `GET_ALL_CONTRIBUTIONS`, which returns the sum of all contributions made by the authenticated user across all wishes. The router checks that the requested `userId` matches the logged-in session before returning the total. `GET_TOTAL_CONTRIBUTIONS` remains the per-wish total operation.
+
 ## TCP communication protocol
 
 The protocol is implemented in both projects' `TcpProtocol` classes. It is length-prefixed and binary-safe; JSON requests are **not** separated by newlines.
@@ -189,7 +203,7 @@ Names below are the action strings handled by `RequestRouter`:
 | Notifications | `GET_NOTIFICATIONS`, `GET_UNREAD_COUNT`, `MARK_NOTIFICATION_READ`, `MARK_ALL_NOTIFICATIONS_READ`, `CLEAR_NOTIFICATIONS` |
 | Friends/dashboard | `SEND_FRIEND_REQUEST`, `GET_DASHBOARD`, `GET_FRIENDS_PAGE`, `ACCEPT_FRIEND_REQUEST`, `DECLINE_FRIEND_REQUEST`, `REMOVE_FRIEND`, `GET_FRIENDS` |
 | Wishlist/catalog | `GET_MY_WISHLIST`, `GET_CATALOG_ITEMS`, `GET_CATALOG_ITEM`, `SEARCH_CATALOG_ITEMS`, `ADD_CATALOG_WISH`, `GET_FRIEND_WISHLIST`, `GET_FRIEND_WISH_REFERENCE`, `SEARCH_MY_WISHLIST`, `ADD_WISH`, `UPDATE_WISH`, `DELETE_WISH` |
-| Contributions | `ADD_CONTRIBUTION`, `UPDATE_CONTRIBUTION`, `DELETE_CONTRIBUTION`, `GET_CONTRIBUTIONS_BY_WISH`, `GET_MY_CONTRIBUTIONS`, `GET_TOTAL_CONTRIBUTIONS` |
+| Contributions | `ADD_CONTRIBUTION`, `UPDATE_CONTRIBUTION`, `DELETE_CONTRIBUTION`, `GET_CONTRIBUTIONS_BY_WISH`, `GET_MY_CONTRIBUTIONS`, `GET_ALL_CONTRIBUTIONS`, `GET_TOTAL_CONTRIBUTIONS` |
 | Gifts | `GIFT_THIS`, `GET_GIFT_REVEAL` |
 | Chat | `GET_CONVERSATIONS`, `ENSURE_SECRET_GIFT_CONVERSATION`, `GET_MESSAGES`, `GET_GIFT_INFO`, `SEND_MESSAGE` |
 

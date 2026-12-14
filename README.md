@@ -29,7 +29,7 @@ The following describes implemented paths visible in the current client/server c
 | Accounts | Client login and registration; server-side password hashing with BCrypt; profile and password update handlers. |
 | Wishlists | View, search, add, edit, and delete personal wishes; view friends' wishes; open a specific friend's wish using its wish ID. |
 | Catalog | Browse, search, and add catalog items to a wishlist. The server administration UI provides catalog item management. |
-| Contributions | Add, update, and remove contributions; retrieve contribution totals and contribution lists. |
+| Contributions | Add, update, and remove contributions; retrieve per-wish totals, contribution lists, and each user's overall contribution total. Contribution creation uses a database transaction and a per-wish row lock to protect the funding limit when clients contribute concurrently. |
 | Gift delivery | Record gift delivery and an optional message/video reference; gift reveal data is available through server handlers. |
 | Chat | Friend conversations and wish-associated Secret Gifts conversations, with message retrieval and sending. |
 | Notifications | Retrieve notifications, unread count, mark notifications read, and clear notifications. |
@@ -138,10 +138,14 @@ No application screenshots or demo captures are currently checked into the repos
 
 ## Contributors
 
-- Ghada Abdelrahman
-- Bassel Alaa
-- Mohamed Gehad
-- Zainab Abdelrazik
+This project was developed collaboratively by:
+
+| Contributor | GitHub |
+| --- | --- |
+| Ghada Abdelrahman | [@Ghada-Abdelrahman](https://github.com/Ghada-Abdelrahman) |
+| Bassel Alaa | [@Bthloo](https://github.com/Bthloo) |
+| Mohamed Gehad | [@MGehad](https://github.com/MGehad) |
+| Zainab Abdelrazik | [@zinab112](https://github.com/zinab112) |
 
 ## License
 

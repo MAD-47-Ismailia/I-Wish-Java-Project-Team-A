@@ -11,7 +11,7 @@
 | Friends | Friend list, friend wishlists, specific-wish navigation, and friend page actions. `FriendsController` has mock-data fallback; the Add Friend dialog submit handler still contains a TODO. |
 | My Wishlist | View/search wishes; add custom wishes or catalog items; edit/delete eligible wishes; view delivered gift videos. |
 | Catalog | Browse, search, and select a catalog item to add to the wishlist. |
-| Contributions | Add contributions to friends' wishes and display contribution/funding details. |
+| Contributions | Add contributions to friends' wishes; view contributions by wish, the signed-in user's contributions, per-wish totals, and the user's overall contributed amount. |
 | Gift delivery | Deliver funded gifts with a message and uploaded video; view gift reveal data and playback. |
 | Messages | Friend conversations with message retrieval and sending. |
 | Secret Gifts | Wish-specific conversations and gift information for eligible participants. |
@@ -35,9 +35,9 @@ flowchart LR
     RH --> M[Models and UI update]
 ```
 
-`App` opens the login FXML and establishes the socket during application startup. FXML files bind UI elements to controllers. Controllers coordinate form state, navigation, and rendering. Feature API classes such as `WishlistApi`, `ContributionApi`, and `GiftApi` build action/data requests and map JSON response data into models. `SocketManager` owns the shared connection; `RequestHandler` frames Gson JSON requests, reads responses/events on a reader thread, and supports file upload/download. `Session` stores the current client identity. `MediaLoader`, `FileTransferService`, and `ClientCacheManager` handle classpath images and server media transfers/cache.
+`App` opens the login FXML and establishes the socket during application startup. FXML files bind UI elements to controllers. Controllers coordinate form state, navigation, and rendering. Feature API classes such as `WishlistApi`, `ContributionApi`, and `GiftApi` build action/data requests and map JSON response data into models. Contribution API calls run asynchronously so network operations do not need to block JavaFX event handlers. `SocketManager` owns the shared connection; `RequestHandler` frames Gson JSON requests, reads responses/events on a reader thread, and supports file upload/download. `Session` stores the current client identity. `MediaLoader`, `FileTransferService`, and `ClientCacheManager` handle classpath images and server media transfers/cache.
 
-The wire protocol uses a binary header followed by UTF-8 JSON metadata and an optional binary payload, as documented in [Server communication protocol](../iwish/README.md#tcp-communication-protocol). The client defaults to host `127.0.0.1` and port `5005`.
+The wire protocol uses a binary header followed by UTF-8 JSON metadata and an optional binary payload, as documented in [Server communication protocol](../iwish/README.md#tcp-communication-protocol). The client defaults to host `127.0.0.1` and port `5005`. `ContributionApi.getAllContributions(userId)` requests the signed-in user's total contributed amount across all wishes; the server verifies that the requested ID matches the authenticated session.
 
 ## UI screenshots
 
@@ -97,7 +97,7 @@ Edit [`ServerConfig.java`](src/main/java/com/mycompany/iwish/client/utils/Server
 - `SERVER_HOST` is the server machine's reachable IP address or hostname. It currently defaults to loopback (`127.0.0.1`), which is for a client on the same computer.
 - `SERVER_PORT` must match the port started in the server administration window; it currently defaults to `5005`.
 
-The client opens the socket during `App.start()`, so the server must be running and listening before the client launches. The host/port values are source constants; there is no external client properties file in the project.
+The client opens the socket during `App.start()`, so the server must be running and listening before the client launches. The host/port values are source constants; there is no external client properties file in the project. For a client on another computer, replace `127.0.0.1` with the server computer's reachable LAN IP address or hostname.
 
 ### Build and run
 
