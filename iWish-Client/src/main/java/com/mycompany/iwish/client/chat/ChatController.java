@@ -59,6 +59,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
+import com.mycompany.iwish.client.utils.ConnectionAlert;
 
 public class ChatController implements Initializable {
 
@@ -126,7 +127,7 @@ public class ChatController implements Initializable {
     private ImageView headerPicture;                         // the picture now on the header avatar
     private final Map<String, Image> pictures = new HashMap<>();
     private final Set<String> missingPictures = new HashSet<>();
-
+    private boolean connectionAlertShown;
 
     public static void openSecretGiftsTab() {
         openSecretGiftsOnNextLoad = true;
@@ -262,6 +263,9 @@ public static void openChatWithFriend(int friendId) {
                                 ENSURE_SECRET_GIFT_CONVERSATION,
                                 data("wishId", requestedWishId)));
                     } catch (RuntimeException ex) {
+                        if (isConnectionFailure(ex)) {      
+                            throw ex;                      
+                        }
                         l.secretOpenError = errorText(ex);
                     }
                 }
@@ -311,7 +315,6 @@ public static void openChatWithFriend(int friendId) {
             },
             message -> showSidebarMessage("Something went wrong", message));
 }
-
     /* Sends one request and returns the answer line. Runs on the chat-io thread. */
     private String request(String action, Map<String, Object> data) {
         try {
@@ -331,27 +334,45 @@ public static void openChatWithFriend(int friendId) {
     }
 
     /* Runs work off the UI thread, then calls onOk, or onFail(text for the user), on the UI thread. */
-    private <T> void async(Supplier<T> work, Consumer<T> onOk, Consumer<String> onFail) {
-        CompletableFuture.supplyAsync(work, IO).whenComplete((value, ex) -> Platform.runLater(() -> {
-            if (ex != null) {
-                onFail.accept(errorText(ex));
-            } else {
-                onOk.accept(value);
-            }
-        }));
-    }
 
-    private static String errorText(Throwable ex) {
-        Throwable root = ex;
-        while ((root instanceof CompletionException || root instanceof UncheckedIOException)
-                && root.getCause() != null) {
-            root = root.getCause();
+    private <T> void async(Supplier<T> work, Consumer<T> onOk, Consumer<String> onFail) {
+    CompletableFuture.supplyAsync(work, IO).whenComplete((value, ex) -> Platform.runLater(() -> {
+        if (ex == null) {
+            onOk.accept(value);
+        } else if (isConnectionFailure(ex)) {
+            ex.printStackTrace();
+            if (!connectionAlertShown) {   // several requests can fail together: show it once
+                connectionAlertShown = true;
+                ConnectionAlert.show(ConnectionAlert::signOutAndReturnToLogin);
+            }
+        } else {
+            onFail.accept(errorText(ex));
         }
-        if (root instanceof ChatMapper.ResponseException) {
-            return root.getMessage();   // the server's own text
-        }
-        return "Can't reach the server";
+    }));
+}
+
+private static Throwable rootCause(Throwable ex) {
+    Throwable root = ex;
+    while ((root instanceof CompletionException || root instanceof UncheckedIOException)
+            && root.getCause() != null) {
+        root = root.getCause();
     }
+    return root;
+}
+
+/* IOException: the socket failed. IllegalStateException: SocketManager has no connection. */
+private static boolean isConnectionFailure(Throwable ex) {
+    Throwable root = rootCause(ex);
+    return root instanceof IOException || root instanceof IllegalStateException;
+}
+
+private static String errorText(Throwable ex) {
+    Throwable root = rootCause(ex);
+    if (root instanceof ChatMapper.ResponseException) {
+        return root.getMessage();   // the server's own text
+    }
+    return "Something went wrong";
+}
 
     private void showError(String message) {
         new Alert(Alert.AlertType.ERROR, message).show();
