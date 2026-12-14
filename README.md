@@ -138,15 +138,15 @@ The following captures show the main user-facing workflows and the server admini
 
 | Login and registration | Dashboard |
 | --- | --- |
-| ![Login screen](docs/screenshots/login.webp) | ![Dashboard](docs/screenshots/dashboard.webp) |
+| ![Login screen](docs/screenshots/Login.png) | ![Dashboard](docs/screenshots/Dashboard.png) |
 
 | My wishlist | Friends' wishlists |
 | --- | --- |
-| ![My wishlist](docs/screenshots/my-wishlist.webp) | ![Friends' wishlists](docs/screenshots/friends-wishlists.webp) |
+| ![My wishlist](docs/screenshots/Wishlist.png) | ![Friends' wishlists](docs/screenshots/Friends%20Wishlist.png) |
 
 | Contributions | Server administration |
 | --- | --- |
-| ![Contribution dialog](docs/screenshots/contribution.webp) | ![Server dashboard](docs/screenshots/server-dashboard.webp) |
+| ![Contribution dialog](docs/screenshots/Contributions.png) | ![Server dashboard](docs/screenshots/Server.png) |
 
 ## Contributors
 

@@ -275,7 +275,7 @@ The server's JavaFX administration window defaults to port `5005` (`Server.PORT`
 
 The server administration interface is shown below. The full screenshot collection is stored in [`../docs/screenshots/`](../docs/screenshots/).
 
-![I-Wish Server administration dashboard](../docs/screenshots/server-dashboard.webp)
+![I-Wish Server administration dashboard](../docs/screenshots/Server.png)
 
 The capture shows the server status, database connection status, connected-client count, port controls, and catalog administration area.
 

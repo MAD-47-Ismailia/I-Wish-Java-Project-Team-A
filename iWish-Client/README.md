@@ -47,25 +47,25 @@ Screenshots are stored centrally in [`docs/screenshots/`](../docs/screenshots/) 
 
 | Login | Registration | Dashboard |
 | --- | --- | --- |
-| ![Login](../docs/screenshots/login.webp) | ![Registration](../docs/screenshots/registration.webp) | ![Dashboard](../docs/screenshots/dashboard.webp) |
+| ![Login](../docs/screenshots/Login.png) | ![Registration](../docs/screenshots/Registration.png) | ![Dashboard](../docs/screenshots/Dashboard.png) |
 
 ### Wishlists and friends
 
 | My wishlist | Friends' wishlists | Friends |
 | --- | --- | --- |
-| ![My wishlist](../docs/screenshots/my-wishlist.webp) | ![Friends' wishlists](../docs/screenshots/friends-wishlists.webp) | ![Friends](../docs/screenshots/friends.webp) |
+| ![My wishlist](../docs/screenshots/Wishlist.png) | ![Friends' wishlists](../docs/screenshots/Friends%20Wishlist.png) | ![Friends](../docs/screenshots/Friends.png) |
 
 ### Contributions and conversations
 
 | Add contribution | Messages | Secret Gifts |
 | --- | --- | --- |
-| ![Contribution dialog](../docs/screenshots/contribution.webp) | ![Messages](../docs/screenshots/messages.webp) | ![Secret Gifts](../docs/screenshots/secret-gifts.webp) |
+| ![Contribution dialog](../docs/screenshots/Contributions.png) | ![Messages](../docs/screenshots/Messages.png) | ![Secret Gifts](../docs/screenshots/Secret%20Gifts.png) |
 
 ### Notifications, gift reveal, and settings
 
 | Notifications | Gift reveal | About i-Wish |
 | --- | --- | --- |
-| ![Notifications](../docs/screenshots/notifications.webp) | ![Gift reveal](../docs/screenshots/gift-reveal.webp) | ![About i-Wish](../docs/screenshots/about-i-wish.webp) |
+| ![Notifications](../docs/screenshots/Notifications.png) | ![Gift reveal](../docs/screenshots/Gift.png) | ![About i-Wish](../docs/screenshots/About.png) |
 
 The screenshots are illustrative UI captures; displayed names, products, and notification counts are sample application data.
 
