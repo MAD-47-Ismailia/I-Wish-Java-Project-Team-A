@@ -6,32 +6,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** In-memory cache for the Home screen. Starts empty. */
+
 public final class HomeData {
 
     private HomeData() {}
 
-    // ===== User =====
+    
     public static String USER_FULL_NAME = "";
     public static String USER_INITIALS  = "";
     public static String USER_FIRST     = "";
 
-    // ===== Banner (today's date) =====
+    
     public static String BANNER_DATE = today();
 
-    // ===== Stats =====
+   
     public static int    WISHLIST_COUNT = 0;
     public static int    FRIENDS_COUNT  = 0;
     public static String TOTAL_GIVEN    = "EGP0";
 
-    // ===== Coming up soon =====
+   
     public static String UPCOMING_MONTH = "";
     public static String UPCOMING_DAY   = "";
     public static String BIRTHDAY_OWNER = "";
     public static String BIRTHDAY_IN    = "";
     public static int    BIRTHDAY_IDEAS = 0;
 
-    // ===== Friends =====
+    
     public static final class Friend {
         private final String name, initials, initialsColor, avatarBg, status, profilePicture;
         private final boolean online;
@@ -67,7 +67,7 @@ public final class HomeData {
 
     public static final List<Friend> FRIENDS = new ArrayList<>();
 
-    // ===== Cache operations =====
+    
     public static void setUser(String fullName, String first, String initials) {
         USER_FULL_NAME = fullName;
         USER_FIRST = first;
@@ -92,7 +92,7 @@ public final class HomeData {
         return !BIRTHDAY_OWNER.isEmpty();
     }
 
-    /** Call on logout. */
+   
     public static void clear() {
         setUser("", "", "");
         setUpcoming("", "", "", "", 0);

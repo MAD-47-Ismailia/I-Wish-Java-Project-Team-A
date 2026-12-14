@@ -22,8 +22,7 @@ public class FriendshipDAO {
 
 
 
-    /** Inserts a new friendship row  */
-    /** Inserts a new friendship row */
+
     public boolean insert(Friendship f) throws SQLException {
         String sql = "INSERT INTO Friendships (requester_id, receiver_id, status, created_at) "
                    + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)";

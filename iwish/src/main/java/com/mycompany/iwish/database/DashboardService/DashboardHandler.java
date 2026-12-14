@@ -12,14 +12,14 @@ public class DashboardHandler {
 
     private final DashboardService service = new DashboardService();
 
-    // Method 1: Returns DashboardData
+    
     public DashboardService.DashboardData getDashboard(int myId)
             throws SQLException {
 
         return service.load(myId);
     }
 
-    // Method 2: Returns JSON String
+    
     public String getDashboardJson(int myId) {
 
         try {

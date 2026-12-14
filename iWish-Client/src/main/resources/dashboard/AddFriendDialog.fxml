@@ -4,8 +4,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<!-- Path: src/main/resources/dashboard/AddFriendDialog.fxml -->
-<!-- Overlay (dim background + dialog). Hidden until AddFriendDialogController.show() is called. -->
+
 <StackPane xmlns:fx="http://javafx.com/fxml"
            fx:id="root"
            fx:controller="dashboard.AddFriendDialogController"

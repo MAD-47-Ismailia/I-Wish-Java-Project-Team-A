@@ -13,12 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 
-/**
- * Controller of AddFriendDialog.fxml.
- * The parent screen (FriendsController) calls show(); this class handles
- * validation and closing. When the email is valid it calls the handler
- * given in setOnSend(...).
- */
+
 public class AddFriendDialogController {
 
     private static final String EMAIL_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
@@ -30,7 +25,7 @@ public class AddFriendDialogController {
 
     private Consumer<String> onSend;
 
-    /** What to do with the email once it is valid (e.g. send it to the server). */
+   
     public void setOnSend(Consumer<String> handler) {
         this.onSend = handler;
     }
@@ -61,7 +56,7 @@ public class AddFriendDialogController {
             emailField.setStyle(ERROR_BORDER);
             return;
         }
-        // TODO (next week): send the friend request to the server
+        
         if (onSend != null) {
             onSend.accept(email);
         }
