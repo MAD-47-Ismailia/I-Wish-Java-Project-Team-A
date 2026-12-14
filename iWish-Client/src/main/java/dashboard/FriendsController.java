@@ -1,6 +1,7 @@
 package dashboard;
 
 import com.google.gson.JsonArray;
+import javafx.scene.control.CustomMenuItem;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -109,6 +110,97 @@ public class FriendsController {
             loadMock();
         }
     }
+    
+    private void confirmRemoveFriend(FriendItem f) {
+
+        Stage stage = new Stage(StageStyle.TRANSPARENT);
+        stage.initModality(Modality.APPLICATION_MODAL);
+
+        Window.getWindows().stream()
+                .filter(Window::isFocused)
+                .findFirst()
+                .ifPresent(stage::initOwner);
+
+        Label icon = new Label("♡");
+        icon.setMinSize(52, 52);
+        icon.setAlignment(Pos.CENTER);
+        icon.setStyle(
+            "-fx-background-color: #FFEEF0;" +
+            "-fx-background-radius: 999px;" +
+            "-fx-text-fill: #FF8F9C;" +
+            "-fx-font-size: 25px;"
+        );
+
+        Label heading = new Label("Remove friend?");
+        heading.setStyle(
+            "-fx-font-family: 'DM Serif Display', 'Georgia';" +
+            "-fx-font-size: 22px;" +
+            "-fx-text-fill: #3C2F52;"
+        );
+
+        Label body = new Label(
+            "Are you sure you want to remove " +
+            f.name + " from your friends?"
+        );
+        body.setWrapText(true);
+        body.setStyle(
+            "-fx-font-size: 12px;" +
+            "-fx-text-fill: #7E6F96;" +
+            "-fx-text-alignment: center;"
+        );
+
+        Button cancel = new Button("Keep friend");
+        cancel.setStyle(
+            "-fx-background-color: #F3F0F7;" +
+            "-fx-background-radius: 999px;" +
+            "-fx-text-fill: #3C2F52;" +
+            "-fx-font-size: 10px;" +
+            "-fx-padding: 9 18;" +
+            "-fx-cursor: hand;"
+        );
+        cancel.setOnAction(e -> stage.close());
+
+        Button remove = new Button("Remove");
+        remove.setStyle(
+            "-fx-background-color: #FF8F9C;" +
+            "-fx-background-radius: 999px;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 10px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-padding: 9 22;" +
+            "-fx-cursor: hand;"
+        );
+        remove.setOnAction(e -> {
+            stage.close();
+            onRemoveFriend(f);
+        });
+
+        HBox buttons = new HBox(10, cancel, remove);
+        buttons.setAlignment(Pos.CENTER);
+
+        VBox card = new VBox(14, icon, heading, body, buttons);
+        card.setAlignment(Pos.CENTER);
+        card.setPrefWidth(350);
+        card.setMaxWidth(350);
+        card.setPadding(new Insets(28));
+        card.setStyle(
+            "-fx-background-color: #FFFDFA;" +
+            "-fx-background-radius: 24px;" +
+            "-fx-border-color: #F0E9FB;" +
+            "-fx-border-radius: 24px;"
+        );
+        card.setEffect(null);   
+
+        StackPane root = new StackPane(card);
+        root.setPadding(new Insets(30));
+        root.setStyle("-fx-background-color: transparent;");
+
+        Scene scene = new Scene(root);
+        scene.setFill(Color.TRANSPARENT);
+        stage.setScene(scene);
+        stage.showAndWait();
+    }
+
 
    
 
@@ -387,14 +479,53 @@ public class FriendsController {
         }
 
         Label more = styled(new Label("•••"), "friends-more");
-        more.setOnMouseClicked(e -> {
-            ContextMenu menu = new ContextMenu();
-            MenuItem removeItem = new MenuItem("Remove friend");
-            removeItem.setOnAction(ev -> onRemoveFriend(f));
-            menu.getItems().add(removeItem);
-            menu.show(more, Side.BOTTOM, 0, 4);
-        });
 
+            more.setOnMouseClicked(e -> {
+              ContextMenu menu = new ContextMenu();
+              menu.getStyleClass().add("friend-menu");
+
+              Label deleteIcon = new Label("⌫");
+              deleteIcon.setStyle("-fx-font-size: 14px;");
+
+              Label deleteText = new Label("Remove friend");
+              deleteText.setStyle(
+                  "-fx-font-size: 10px;" +
+                  "-fx-font-weight: bold;" +
+                  "-fx-text-fill: #3C2F52;"
+              );
+
+              HBox deleteContent = new HBox(9, deleteIcon, deleteText);
+              deleteContent.setAlignment(Pos.CENTER_LEFT);
+              deleteContent.setPadding(new Insets(9, 14, 9, 14));
+              deleteContent.setStyle(
+                  "-fx-background-color: transparent;" +
+                  "-fx-background-radius: 8px;" +
+                  "-fx-cursor: hand;"
+              );
+
+              deleteContent.setOnMouseEntered(ev ->
+                  deleteContent.setStyle(
+                      "-fx-background-color: #FFEEF0;" +
+                      "-fx-background-radius: 8px;" +
+                      "-fx-cursor: hand;"
+                  )
+              );
+
+              deleteContent.setOnMouseExited(ev ->
+                  deleteContent.setStyle(
+                      "-fx-background-color: transparent;" +
+                      "-fx-background-radius: 8px;" +
+                      "-fx-cursor: hand;"
+                  )
+              );
+
+              CustomMenuItem removeItem = new CustomMenuItem(deleteContent, false);
+              removeItem.getStyleClass().add("friend-menu-item");
+              removeItem.setOnAction(ev -> confirmRemoveFriend(f));
+
+              menu.getItems().add(removeItem);
+              menu.show(more, Side.BOTTOM, 0, 4);
+          });
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
         HBox top = new HBox(avatar, sp, more);
@@ -458,9 +589,7 @@ public class FriendsController {
             VBox card = new VBox(12, icon, heading, body, ok);
             card.setAlignment(Pos.CENTER);
             card.setPrefWidth(340);
-            card.setStyle("-fx-background-color: #FFFDFA; -fx-background-radius: 24px; "
-                    + "-fx-border-color: #F0E9FB; -fx-border-radius: 24px; -fx-padding: 28; "
-                    + "-fx-effect: dropshadow(gaussian, rgba(60,47,82,0.25), 24, 0, 0, 6);");
+             card.setEffect(null);
 
             StackPane root = new StackPane(card);
             root.setPadding(new Insets(30));

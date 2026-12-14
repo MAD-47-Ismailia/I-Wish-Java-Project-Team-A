@@ -278,21 +278,51 @@ public class HomeController {
             StackPane.setAlignment(dot, Pos.BOTTOM_RIGHT);
             avatar.getChildren().add(dot);
         }
+//
+//        Label name = new Label(f.name());
+//        name.getStyleClass().add("iwish-body");
+//        name.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 "
+//                + f.namePad() + " 0 0;");
+//
+//        Label status = new Label(f.status());
+//        status.getStyleClass().add("iwish-body");
+//        status.setStyle("-fx-font-size: 8px; -fx-text-fill: #A296B7;");
+//
+//        HBox row = new HBox(9, avatar, name, status);
+//        row.setAlignment(Pos.CENTER_LEFT);
+//        row.setStyle("-fx-padding: 7 0 7 0; -fx-cursor: hand;");
+//        row.setOnMouseClicked(e -> Navigator.go("friends"));
+//        return row;
+//    }
 
-        Label name = new Label(f.name());
-        name.getStyleClass().add("iwish-body");
-        name.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #3C2F52; -fx-padding: 0 "
-                + f.namePad() + " 0 0;");
+            Label name = new Label(f.name());
+            name.getStyleClass().add("iwish-body");
+            name.setStyle(
+                    "-fx-font-size: 10px; " +
+                    "-fx-font-weight: bold; " +
+                    "-fx-text-fill: #3C2F52;"
+            );
 
-        Label status = new Label(f.status());
-        status.getStyleClass().add("iwish-body");
-        status.setStyle("-fx-font-size: 8px; -fx-text-fill: #A296B7;");
+            // Fixed-width container for names
+            StackPane nameBox = new StackPane(name);
+            nameBox.setMinWidth(253);
+            nameBox.setPrefWidth(253);
+            nameBox.setMaxWidth(253);
+            nameBox.setAlignment(Pos.CENTER_LEFT);
 
-        HBox row = new HBox(9, avatar, name, status);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setStyle("-fx-padding: 7 0 7 0; -fx-cursor: hand;");
-        row.setOnMouseClicked(e -> Navigator.go("friends"));
-        return row;
+            Label status = new Label(f.status());
+            status.getStyleClass().add("iwish-body");
+            status.setStyle(
+                    "-fx-font-size: 8px; " +
+                    "-fx-text-fill: #A296B7;"
+            );
+
+            HBox row = new HBox(9, avatar, nameBox, status);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setStyle("-fx-padding: 7 0 7 0; -fx-cursor: hand;");
+            row.setOnMouseClicked(e -> Navigator.go("friends"));
+
+            return row;
     }
 
     private static String initialsOf(String fullName) {
