@@ -1,75 +1,59 @@
 # I-Wish Desktop Client
 
-`iWish-Client` is the JavaFX desktop application for I-Wish. It presents the account, dashboard, friends, wishlist, catalog, chat, notification, and settings screens, and communicates with the [I-Wish Server](../iwish/README.md) over a persistent TCP socket. For the complete system overview, see the [repository README](../README.md).
+`iWish-Client` is the JavaFX desktop application for **I-Wish**. It provides all user-facing screens—authentication, home, friends, wishlists, catalog, contributions, notifications, gift delivery and reveal, chat, and settings—and communicates with the [I-Wish Server](../iwish/README.md) over a persistent TCP socket. For the complete system overview, setup guide, and screenshot gallery, see the [repository README](../README.md).
 
-## Screens and features
+## Table of Contents
 
-| Screen / area | Current client behavior |
+- [Screens and Features](#screens-and-features)
+- [Client Architecture](#client-architecture)
+- [Project Structure](#project-structure)
+- [Configuration and Execution](#configuration-and-execution)
+- [UI Design](#ui-design)
+- [Troubleshooting](#troubleshooting)
+- [Related Documentation](#related-documentation)
+
+---
+
+## Screens and Features
+
+| Screen / Module | Functionality |
 | --- | --- |
-| Login and registration | JavaFX forms send authentication requests to the server. |
-| Dashboard | Dashboard screen with server-backed request paths and mock-data fallbacks in `HomeController`. |
-| Friends | Friend list, friend wishlists, specific-wish navigation, and friend page actions. `FriendsController` has mock-data fallback; the Add Friend dialog submit handler still contains a TODO. |
-| My Wishlist | View/search wishes; add custom wishes or catalog items; edit/delete eligible wishes; view delivered gift videos. |
-| Catalog | Browse, search, and select a catalog item to add to the wishlist. |
-| Contributions | Add contributions to friends' wishes; view contributions by wish, the signed-in user's contributions, per-wish totals, and the user's overall contributed amount. |
-| Gift delivery | Deliver funded gifts with a message and uploaded video; view gift reveal data and playback. |
-| Messages | Friend conversations with message retrieval and sending. |
-| Secret Gifts | Wish-specific conversations and gift information for eligible participants. |
-| Notifications | View notifications and update read/clear state through server requests. |
-| Settings | Profile, profile picture, and password-management screens. |
+| **Login & Registration** | Authenticates users and creates new accounts via server requests. |
+| **Home** | Displays the main landing view (`HomeController`) with activity overview and quick navigation. |
+| **Friends** | Manages the friend list, friend requests (send, accept, decline, remove), friend wishlists, and direct wish navigation (`FriendsController`). |
+| **My Wishlist** | Views and searches personal wishes, adds custom wishes or catalog items, edits/deletes eligible wishes, and accesses delivered gifts. |
+| **Catalog** | Browses and searches curated catalog items and adds selected items to a wishlist. |
+| **Contributions** | Contributes toward friends' wishes, views per-wish and personal contribution breakdowns, and tracks funding totals. |
+| **Notifications & Gift Reveal** | Displays notifications (friend requests, fully funded wish alerts, and gift deliveries) with unread indicators and read/clear controls, and opens received gift reveals with message display and video playback. |
+| **Gift Delivery** | Delivers funded gifts with an optional personal message and uploaded celebration video. |
+| **Messages** | Direct 1-on-1 conversations with friends, supporting message history and real-time sending. |
+| **Secret Gifts** | Dedicated wish-linked group conversations and gift details for eligible contributors. |
+| **Settings & About** | Updates user profile details, profile picture, and account password, alongside the *About i-Wish* screen. |
 
-The client includes UI paths for these areas, but not every fallback is server data: the dashboard and Friends screens can show mock data if loading fails. The Add Friend dialog's submit action is still unfinished. See the server README for implemented server request actions and authorization behavior.
+---
 
-## Client architecture
+## Client Architecture
 
 ```mermaid
 flowchart LR
-    U[User] --> F[FXML screen]
-    F --> C[JavaFX controller]
-    C --> API[Feature API or screen service]
+    U[User] --> F[FXML Screen]
+    F --> C[JavaFX Controller]
+    C --> API[Feature API / Screen Service]
     API --> SM[SocketManager]
     SM --> RH[Shared RequestHandler]
-    RH -->|Gson JSON in TCP frame| S[Server ClientHandler]
-    RH -->|Binary file frames| S
-    S --> R[RequestRouter and handlers]
-    RH --> M[Models and UI update]
+    RH -->|Gson JSON Frame| S[Server ClientHandler]
+    RH -->|Binary File Frame| S
+    S --> R[RequestRouter & Handlers]
+    RH --> M[Models & UI Update]
 ```
 
-`App` opens the login FXML and establishes the socket during application startup. FXML files bind UI elements to controllers. Controllers coordinate form state, navigation, and rendering. Feature API classes such as `WishlistApi`, `ContributionApi`, and `GiftApi` build action/data requests and map JSON response data into models. Contribution API calls run asynchronously so network operations do not need to block JavaFX event handlers. `SocketManager` owns the shared connection; `RequestHandler` frames Gson JSON requests, reads responses/events on a reader thread, and supports file upload/download. `Session` stores the current client identity. `MediaLoader`, `FileTransferService`, and `ClientCacheManager` handle classpath images and server media transfers/cache.
+- **Startup & Navigation:** `App` opens the login FXML view and establishes the socket connection via `SocketManager`. Authenticated navigation across views is coordinated by `dashboard.Navigator` and `dashboard.SidebarController`.
+- **Networking & Framing:** `RequestHandler` wraps Gson JSON requests using the binary-safe `TcpProtocol` header, listens for server responses and pushed events on a background reader thread, and handles binary media uploads/downloads without blocking the JavaFX Application Thread.
+- **Session & Media Utilities:** `Session` tracks the active user identity on the client, while `MediaLoader`, `FileTransferService`, and `ClientCacheManager` handle classpath assets, server media transfers, and local caching.
 
-The wire protocol uses a binary header followed by UTF-8 JSON metadata and an optional binary payload, as documented in [Server communication protocol](../iwish/README.md#tcp-communication-protocol). The client defaults to host `127.0.0.1` and port `5005`. `ContributionApi.getAllContributions(userId)` requests the signed-in user's total contributed amount across all wishes; the server verifies that the requested ID matches the authenticated session.
+---
 
-## UI screenshots
-
-Screenshots are stored centrally in [`docs/screenshots/`](../docs/screenshots/) at the repository root so the main, client, and server documentation can reuse the same captures.
-
-### Authentication and dashboard
-
-| Login | Registration | Dashboard |
-| --- | --- | --- |
-| ![Login](../docs/screenshots/Login.png) | ![Registration](../docs/screenshots/Registration.png) | ![Dashboard](../docs/screenshots/Dashboard.png) |
-
-### Wishlists and friends
-
-| My wishlist | Friends' wishlists | Friends |
-| --- | --- | --- |
-| ![My wishlist](../docs/screenshots/Wishlist.png) | ![Friends' wishlists](../docs/screenshots/Friends%20Wishlist.png) | ![Friends](../docs/screenshots/Friends.png) |
-
-### Contributions and conversations
-
-| Add contribution | Messages | Secret Gifts |
-| --- | --- | --- |
-| ![Contribution dialog](../docs/screenshots/Contributions.png) | ![Messages](../docs/screenshots/Messages.png) | ![Secret Gifts](../docs/screenshots/Secret%20Gifts.png) |
-
-### Notifications, gift reveal, and settings
-
-| Notifications | Gift reveal | About i-Wish |
-| --- | --- | --- |
-| ![Notifications](../docs/screenshots/Notifications.png) | ![Gift reveal](../docs/screenshots/Gift.png) | ![About i-Wish](../docs/screenshots/About.png) |
-
-The screenshots are illustrative UI captures; displayed names, products, and notification counts are sample application data.
-
-## Project structure
+## Project Structure
 
 ```text
 iWish-Client/
@@ -77,63 +61,56 @@ iWish-Client/
 └── src/main/
     ├── java/
     │   ├── com/mycompany/iwish/client/
-    │   │   ├── App.java
-    │   │   ├── auth/             # Login and registration controllers
-    │   │   ├── chat/             # Conversations, messages and gift chat UI
-    │   │   ├── notifications/   # Notifications and gift reveal
-    │   │   ├── settings/        # Profile and security settings
-    │   │   ├── utils/           # Socket, framing, session, media and file utilities
-    │   │   └── wishlist/        # Wishlist APIs, controllers and models
-    │   └── dashboard/            # Main dashboard, Friends, sidebar and navigation
+    │   │   ├── App.java                # JavaFX entry point & socket initialization
+    │   │   ├── auth/                   # Login & registration controllers
+    │   │   ├── chat/                   # Friend messages & Secret Gifts chat UI
+    │   │   ├── notifications/          # Notifications & gift reveal playback
+    │   │   ├── settings/               # Profile, security & About controllers
+    │   │   ├── utils/                  # SocketManager, RequestHandler, Session, media/file utilities
+    │   │   └── wishlist/               # Wishlist, catalog, contribution & gift APIs/models
+    │   └── dashboard/                  # Home, Friends, Sidebar & Navigator
     └── resources/
-        ├── dashboard/            # Dashboard and sidebar FXML
+        ├── dashboard/                  # Home, Friends & Sidebar FXML layouts
         ├── com/mycompany/iwish/client/ # Feature FXML layouts
-        ├── css/                  # Application stylesheets
-        └── imgs/                 # Bundled image resources
+        ├── css/                        # Application stylesheets
+        └── imgs/                       # Bundled image assets
 ```
 
-Important entry points include `App`, `dashboard.Navigator`, `dashboard.SidebarController`, `utils.SocketManager`, and `utils.RequestHandler`. The wishlist FXML/controllers and APIs are in `com.mycompany.iwish.client.wishlist`.
+---
 
-## Setup and execution
+## Configuration and Execution
 
-### Requirements
+### Configure Server Address and Port
+Update [`ServerConfig.java`](src/main/java/com/mycompany/iwish/client/utils/ServerConfig.java) if connecting to a non-default server:
+- `SERVER_HOST`: Defaults to `127.0.0.1` (change to the server machine's LAN IP or hostname for multi-machine setups).
+- `SERVER_PORT`: Defaults to `5005` (must match the port started in the server window).
 
-- JDK 17 or newer for JavaFX 21. The Maven compiler source/target is Java release 11.
-- Apache Maven.
-- A running I-Wish server and its configured MySQL database. Follow the [Server setup guide](../iwish/README.md#setup-and-run).
-
-### Configure server address and port
-
-Edit [`ServerConfig.java`](src/main/java/com/mycompany/iwish/client/utils/ServerConfig.java):
-
-- `SERVER_HOST` is the server machine's reachable IP address or hostname. It currently defaults to loopback (`127.0.0.1`), which is for a client on the same computer.
-- `SERVER_PORT` must match the port started in the server administration window; it currently defaults to `5005`.
-
-The client opens the socket during `App.start()`, so the server must be running and listening before the client launches. The host/port values are source constants; there is no external client properties file in the project. For a client on another computer, replace `127.0.0.1` with the server computer's reachable LAN IP address or hostname.
-
-### Build and run
-
-From the `iWish-Client` directory:
+### Build and Run
+Ensure the **I-Wish Server** and **MySQL** are already running (see [Setup and Run](../README.md#setup-and-run)), then run from `iWish-Client/`:
 
 ```bash
 mvn clean package
 mvn javafx:run
 ```
 
-Maven resolves JavaFX Controls, FXML, Media, and Gson from `pom.xml`. To run the complete system on one machine, start the server from `iwish` first, press **Start** in its administration window, then start this client from a second terminal.
+---
+
+## UI Design
+
+The client uses FXML layouts paired with shared CSS stylesheets (`resources/css/`) featuring a cohesive soft pastel palette, rounded cards and buttons, responsive wishlist/friend containers, and consistent media sizing through `MediaLoader`.
+
+---
 
 ## Troubleshooting
 
-- **Connection timeout/refused at startup:** confirm the server GUI reports running, the client/server ports match, and the client host resolves to the machine running the listener.
-- **Server database error:** client requests depend on the server's MySQL connection. Check the server JDBC configuration and database initialization instructions.
-- **Media is missing:** server-relative images/videos are transferred by the shared file service and may require the server storage directory and database authorization records to be available.
-- **Build uses an unexpected Java version:** verify `java -version` and `mvn -version`; JavaFX 21 requires a JDK compatible with that release.
+- **Connection timeout or refused at startup:** Confirm the server GUI is running, **Start** has been clicked, and `SERVER_HOST` / `SERVER_PORT` match the server listener.
+- **Requests fail with database errors:** Verify MySQL is running and the server database connection is healthy.
+- **Uploaded images or videos do not appear:** Confirm the server media storage directory is writable and accessible.
+- **Java version mismatch:** Ensure `JAVA_HOME` points to JDK 17 or newer (required by JavaFX 21).
 
-## UI design
+---
 
-The client uses JavaFX layouts defined in FXML, with shared CSS for a soft pastel palette, rounded cards and buttons, and responsive wishlist/card containers. Image and video rendering reuse the existing media utilities to fit the card and playback areas.
+## Related Documentation
 
-## Related documentation
-
-- [Repository overview](../README.md)
-- [Server architecture, schema, protocol, and setup](../iwish/README.md)
+- [Repository Overview & Full Setup](../README.md)
+- [Server Architecture, Schema & TCP Protocol](../iwish/README.md)
