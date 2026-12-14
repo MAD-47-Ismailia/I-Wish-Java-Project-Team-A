@@ -251,25 +251,33 @@ public class WishlistController implements Initializable {
             }
             FriendModel friend = new FriendModel(String.valueOf(reference.userId), reference.fullName,
                     0, reference.profilePicture);
-            displayFriendWishlist(friend, wishId, reference.wishName,
-                    java.util.Collections.singletonList(reference.wish));
+            track(WishlistApi.getFriendWishlist(friend)).whenComplete((items, wishlistError) ->
+                    Platform.runLater(() -> {
+                        if (requestNumber != friendRequest.get()) {
+                            return;
+                        }
+                        if (wishlistError != null) {
+                            showApiError("Could not load this friend's wishlist.", wishlistError);
+                            return;
+                        }
+                        displayFriendWishlist(friend, wishId, reference.wishName, items);
+                    }));
         }));
     }
 
     private void displayFriendWishlist(FriendModel friend, int selectedWishId, String selectedWishName,
             List<WishlistItemModel> items) {
-        List<WishlistItemModel> visibleItems = items;
-        if (selectedWishId > 0) {
-            visibleItems = items.stream()
-                    .filter(item -> item.getBackendWishId() == selectedWishId)
-                    .collect(java.util.stream.Collectors.toList());
-            if (visibleItems.isEmpty()) {
-                showStyledError("Wishlist", "Could not find that wish", "It may no longer be in this friend's wishlist.");
-                return;
-            }
+        List<WishlistItemModel> allItems = items == null
+                ? java.util.Collections.emptyList()
+                : items;
+        if (selectedWishId > 0 && allItems.stream()
+                .noneMatch(item -> item.getBackendWishId() == selectedWishId)) {
+            showStyledError("Wishlist", "Could not find that wish",
+                    "It may no longer be in this friend's wishlist.");
+            return;
         }
         friend.wishes.clear();
-        for (WishlistItemModel item : visibleItems) {
+        for (WishlistItemModel item : allItems) {
             friend.addWish(item);
         }
         try {
@@ -306,6 +314,12 @@ public class WishlistController implements Initializable {
         searchTextField.clear();
         searchTextField.setPromptText(showMyWishes ? "Search your wishes..." : "Search friends by name...");
         refresh();
+
+        if (showMyWishes) {
+            loadMyWishlist();
+        } else {
+            loadFriends(null);
+        }
     }
 
     private void updateTabSelection() {
