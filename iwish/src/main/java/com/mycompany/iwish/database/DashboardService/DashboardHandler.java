@@ -14,13 +14,13 @@ import com.mycompany.iwish.database.contributions.ContributionDAO;
 public class DashboardHandler {
 
     private final DashboardService service = new DashboardService();
-<<<<<<< Updated upstream
+
 
     
-=======
+
    private final ContributionDAO contributionDAO = new ContributionDAO();
     // Method 1: Returns DashboardData
->>>>>>> Stashed changes
+
     public DashboardService.DashboardData getDashboard(int myId)
             throws SQLException {
 
