@@ -9,14 +9,16 @@
 <HBox fx:id="row" alignment="CENTER_LEFT" onMouseClicked="#onRowClicked" spacing="12.0" styleClass="iwish-catalog-row" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwish.client.wishlist.WishlistCatalogItemController">
     <children>
         <ImageView fx:id="imageView" fitHeight="64.0" fitWidth="64.0" preserveRatio="false" />
-        <VBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" spacing="6.0" HBox.hgrow="ALWAYS">
+        <VBox alignment="CENTER_LEFT" minWidth="0.0" maxWidth="1.7976931348623157E308" spacing="6.0" HBox.hgrow="ALWAYS">
             <children>
-                <Label fx:id="nameLabel" styleClass="iwish-body-large" />
+                <Label fx:id="nameLabel" maxWidth="Infinity" styleClass="iwish-body-large" wrapText="true" />
                 <Label fx:id="descriptionLabel" maxWidth="Infinity" styleClass="iwish-body-small" wrapText="true" />
                 <Label fx:id="priceLabel" styleClass="iwish-body-small" />
                 <Label fx:id="productUrlLabel" maxWidth="Infinity" styleClass="iwish-body-small" wrapText="true" />
             </children>
         </VBox>
-        <Button fx:id="chooseButton" mnemonicParsing="false" onAction="#onChoose" styleClass="iwish-button-primary" text="Choose" />
+        <Button fx:id="chooseButton" minWidth="84.0" prefWidth="84.0" maxWidth="84.0"
+                mnemonicParsing="false" onAction="#onChoose"
+                styleClass="iwish-button-primary" text="Choose" />
     </children>
 </HBox>

@@ -26,7 +26,8 @@ public class FriendsWishlistController {
 
     private FriendModel friend;
     private WishlistController parent;
-    private int pinnedWishId;
+    // When opened from "View progress", show only that wish until the user searches.
+    private int initiallySelectedWishId;
 
     @FXML
     private void initialize() {
@@ -40,22 +41,16 @@ public class FriendsWishlistController {
     public void setData(FriendModel friend, WishlistController parent, int selectedWishId, String selectedWishName) {
         this.friend = friend;
         this.parent = parent;
-        this.pinnedWishId = selectedWishId;
+        this.initiallySelectedWishId = selectedWishId;
         String friendName = friend.name == null ? "" : friend.name.trim();
         friendInitials.setText(AvatarInitials.fromName(friendName));
         friendTitle.setText(friendName.isEmpty() ? "Friend's wishes" : friendName + "'s wishes");
         friendSubtitle.setText("A thoughtful little something to make their day brighter.");
-        wishSearchField.clear();
-        if (selectedWishId > 0) {
-            String targetName = selectedWishName;
-            if (targetName == null || targetName.isBlank()) {
-                targetName = friend.wishes.stream()
-                        .filter(item -> item.getBackendWishId() == selectedWishId)
-                        .map(item -> item.title)
-                        .findFirst().orElse("");
-            }
-            wishSearchField.setText(targetName);
-        }
+        // Start with the selected wish as the search query.
+        // Clearing the field reveals the friend's complete wishlist.
+        wishSearchField.setText(selectedWishId > 0 && selectedWishName != null
+                ? selectedWishName
+                : "");
         renderWishes();
     }
 
@@ -69,20 +64,25 @@ public class FriendsWishlistController {
         parent.openMessages();
     }
 
+    private static boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(query);
+    }
+
     private void renderWishes() {
         if (friend == null || friendWishesGrid == null) {
             return;
         }
         friendWishesGrid.getChildren().clear();
-        String query = wishSearchField.getText() == null ? "" : wishSearchField.getText().trim().toLowerCase();
+        String query = wishSearchField.getText() == null
+                ? ""
+                : wishSearchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
+
         for (int index = 0; index < friend.wishes.size(); index++) {
             WishlistItemModel item = friend.wishes.get(index);
-            if (pinnedWishId > 0 && item.getBackendWishId() != pinnedWishId) {
-                continue;
-            }
+
             if (!query.isEmpty()
-                    && !item.title.toLowerCase().contains(query)
-                    && !item.description.toLowerCase().contains(query)) {
+                    && !containsIgnoreCase(item.title, query)
+                    && !containsIgnoreCase(item.description, query)) {
                 continue;
             }
             try {
@@ -91,6 +91,8 @@ public class FriendsWishlistController {
                 FriendWishCardController controller = loader.getController();
                 controller.setItem(item, friend, parent);
                 friendWishesGrid.getChildren().add(card);
+                WishlistAnimations.reveal(card, index);
+                WishlistAnimations.addSubtleHover(card);
             } catch (IOException exception) {
                 new Alert(Alert.AlertType.ERROR, "Could not display a friend’s wish.").show();
             }
