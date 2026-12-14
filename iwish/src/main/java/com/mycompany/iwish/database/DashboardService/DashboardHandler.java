@@ -7,12 +7,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.sql.SQLException;
+import java.math.BigDecimal;
+import com.mycompany.iwish.database.contributions.Contribution;
+import com.mycompany.iwish.database.contributions.ContributionDAO;
 
 public class DashboardHandler {
 
     private final DashboardService service = new DashboardService();
+<<<<<<< Updated upstream
 
     
+=======
+   private final ContributionDAO contributionDAO = new ContributionDAO();
+    // Method 1: Returns DashboardData
+>>>>>>> Stashed changes
     public DashboardService.DashboardData getDashboard(int myId)
             throws SQLException {
 
@@ -31,7 +39,7 @@ public class DashboardHandler {
             data.put("profilePicture", d.profilePicture);
             data.put("friendsCount", d.friendsCount);
             data.put("wishesCount", d.wishesCount);
-            data.put("totalContributed", d.totalContributed);
+            data.put("totalContributed", totalContributedBy(myId));
             data.put("unreadNotifications", d.unreadNotifications);
             data.put("friendNames", d.friendNames);
             List<Map<String, Object>> friends = new ArrayList<>(d.friends.size());
@@ -51,6 +59,14 @@ public class DashboardHandler {
             e.printStackTrace();
             return JsonResponseHandler.error("Failed to load dashboard.");
         }
+    }
+
+        private BigDecimal totalContributedBy(int userId) throws SQLException {
+            BigDecimal total = BigDecimal.ZERO;
+            for (Contribution c : contributionDAO.getMyContributions(userId)) {
+                total = total.add(c.getAmount());
+            }
+        return total;
     }
 
     private Map<String, Object> toMap(DashboardService.UpcomingBirthday b) {
