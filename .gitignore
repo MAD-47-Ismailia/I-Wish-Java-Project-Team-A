@@ -1,0 +1,7 @@
+/iWish-Client/target/
+/iwish/target/
+iwish/src/main/java/com/mycompany/iwish/database/chat/ChatDAOTest.java
+iwish/src/main/java/com/mycompany/iwish/database/chat/ChatHandlerTest.java
+iWish-Client/src/main/java/com/mycompany/iwish/client/chat/ChatMapperTest.java
+iwish/uploads
+iWish-Client/cache

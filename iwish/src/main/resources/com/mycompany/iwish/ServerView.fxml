@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane prefHeight="720.0" prefWidth="980.0"
+            stylesheets="@server.css"
+            style="-fx-background-color: #FCF8F2;"
+            xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.mycompany.iwish.ServerController">
+
+   <!-- TOP: Brand + Start / Stop + Metrics -->
+   <top>
+      <VBox spacing="12.0" styleClass="server-header">
+         <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <StackPane minWidth="36" minHeight="36" prefWidth="36" prefHeight="36" maxWidth="36" maxHeight="36"
+                       style="-fx-background-color: #FFE3E7; -fx-background-radius: 999px;">
+               <Group>
+                  <SVGPath content="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                           scaleX="0.8" scaleY="0.8"
+                           style="-fx-fill: #FF8F9C; -fx-stroke: #FF8F9C; -fx-stroke-width: 1;"/>
+               </Group>
+            </StackPane>
+
+            <VBox spacing="1">
+               <Label styleClass="server-eyebrow" text="ADMINISTRATION" />
+               <Label styleClass="server-title" text="i-Wish Server" />
+            </VBox>
+
+            <Region HBox.hgrow="ALWAYS" />
+
+            <StackPane styleClass="server-pill">
+               <Label fx:id="statusLabel" style="-fx-text-fill: #c0392b; -fx-font-weight: bold;" text="● Stopped" />
+            </StackPane>
+
+            <Label styleClass="server-muted" text="Port:" />
+            <TextField fx:id="portField" prefWidth="78.0" styleClass="server-input" />
+            <Button fx:id="startButton" defaultButton="true" mnemonicParsing="false" onAction="#onStart"
+                    prefWidth="90.0" styleClass="server-btn-primary" text="Start" />
+            <Button fx:id="stopButton" disable="true" mnemonicParsing="false" onAction="#onStop"
+                    prefWidth="90.0" styleClass="server-btn-danger" text="Stop" />
+         </HBox>
+
+         <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <StackPane styleClass="server-pill">
+               <Label fx:id="dbStatusLabel" styleClass="server-pill-text" text="Database: not connected" />
+            </StackPane>
+            <StackPane styleClass="server-pill">
+               <Label fx:id="clientsCountLabel" styleClass="server-pill-text" text="Connected clients: 0" />
+            </StackPane>
+         </HBox>
+      </VBox>
+   </top>
+
+   <!-- CENTER: Tabs -->
+   <center>
+      <TabPane styleClass="server-tabs" tabClosingPolicy="UNAVAILABLE">
+         <BorderPane.margin><Insets bottom="12.0" left="22.0" right="22.0" top="12.0" /></BorderPane.margin>
+
+         <!-- Tab 1: Items -->
+         <Tab text="Items">
+            <VBox spacing="12.0" styleClass="server-card">
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <VBox spacing="2">
+                     <Label styleClass="server-eyebrow" text="CATALOG" />
+                     <Label styleClass="server-section-title" text="Items" />
+                  </VBox>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Button mnemonicParsing="false" onAction="#onRefreshItems"
+                          styleClass="server-btn-secondary" text="Refresh" />
+               </HBox>
+
+               <!-- Add / Edit form -->
+               <VBox spacing="10.0" styleClass="server-form-card">
+                  <Label fx:id="itemFormTitle" styleClass="server-section-title" text="Add new item" />
+
+                  <GridPane hgap="12.0" vgap="10.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="85.0" prefWidth="85.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                        <ColumnConstraints minWidth="85.0" prefWidth="85.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                     </columnConstraints>
+
+                     <!-- Row 0: name + price -->
+                     <Label styleClass="server-muted" text="Name *" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                     <TextField fx:id="itemNameField" promptText="e.g. Wireless headphones"
+                                styleClass="server-input" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                     <Label styleClass="server-muted" text="Price *" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                     <TextField fx:id="itemPriceField" promptText="0.00"
+                                styleClass="server-input" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+
+                     <!-- Row 1: image + product link -->
+                     <Label styleClass="server-muted" text="Image" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                     <HBox alignment="CENTER_LEFT" spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <ImageView fx:id="itemImagePreview" fitHeight="42.0" fitWidth="42.0" preserveRatio="true" />
+                        <TextField fx:id="itemImageField" editable="false" promptText="Choose an image to upload"
+                                   styleClass="server-input" HBox.hgrow="ALWAYS" />
+                        <Button mnemonicParsing="false" onAction="#onBrowseImage"
+                                styleClass="server-btn-secondary" text="Browse..." />
+                     </HBox>
+                     <Label styleClass="server-muted" text="Product URL" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                     <TextField fx:id="itemUrlField" promptText="https://..."
+                                styleClass="server-input" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+
+                     <!-- Row 2: description -->
+                     <Label styleClass="server-muted" text="Description" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.valignment="TOP" />
+                     <TextArea fx:id="itemDescriptionArea" prefRowCount="2" wrapText="true"
+                               styleClass="server-text-area" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="2" />
+                  </GridPane>
+
+                  <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                     <Button mnemonicParsing="false" onAction="#onClearItemForm" prefWidth="90.0"
+                             styleClass="server-btn-secondary" text="Clear" />
+                     <Button fx:id="deleteItemButton" mnemonicParsing="false" onAction="#onDeleteItem" prefWidth="90.0"
+                             styleClass="server-btn-danger" text="Delete" />
+                     <Button fx:id="updateItemButton" mnemonicParsing="false" onAction="#onUpdateItem" prefWidth="90.0"
+                             styleClass="server-btn-peach" text="Update" />
+                     <Button fx:id="addItemButton" mnemonicParsing="false" onAction="#onAddItem" prefWidth="90.0"
+                             styleClass="server-btn-primary" text="Add" />
+                  </HBox>
+               </VBox>
+
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <Label styleClass="server-muted" text="Select a card to edit or delete an item." />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label styleClass="server-muted" text="Sort by:" />
+                  <ComboBox fx:id="itemSortBox" />
+               </HBox>
+
+               <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" prefHeight="240.0"
+                           style="-fx-background-color: transparent; -fx-background: transparent;"
+                           VBox.vgrow="ALWAYS">
+                  <content>
+                     <FlowPane fx:id="itemsGrid" hgap="14.0" vgap="14.0">
+                        <padding><Insets bottom="6.0" left="2.0" right="2.0" top="2.0" /></padding>
+                     </FlowPane>
+                  </content>
+               </ScrollPane>
+            </VBox>
+         </Tab>
+
+         <!-- Tab 2: Connected clients -->
+         <Tab text="Clients">
+            <VBox spacing="12.0" styleClass="server-card">
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <VBox spacing="2">
+                     <Label styleClass="server-eyebrow" text="LIVE SESSIONS" />
+                     <Label styleClass="server-section-title" text="Connected clients" />
+                  </VBox>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Button fx:id="disconnectClientButton" mnemonicParsing="false" onAction="#onDisconnectClient"
+                          styleClass="server-btn-danger" text="Disconnect selected" />
+               </HBox>
+               <TableView fx:id="clientsTable" styleClass="server-table" VBox.vgrow="ALWAYS">
+                  <columns>
+                     <TableColumn fx:id="clientIdCol" prefWidth="60.0" text="ID" />
+                     <TableColumn fx:id="clientUserCol" prefWidth="160.0" text="User" />
+                     <TableColumn fx:id="clientAddressCol" prefWidth="160.0" text="IP address" />
+                     <TableColumn fx:id="clientConnectedAtCol" prefWidth="160.0" text="Connected at" />
+                     <TableColumn fx:id="clientStatusCol" prefWidth="100.0" text="Status" />
+                  </columns>
+                  <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
+               </TableView>
+            </VBox>
+         </Tab>
+
+         <!-- Tab 3: Request log -->
+         <Tab text="Requests Log">
+            <VBox spacing="12.0" styleClass="server-card">
+               <HBox alignment="CENTER_LEFT" spacing="10.0">
+                  <VBox spacing="2">
+                     <Label styleClass="server-eyebrow" text="TRAFFIC" />
+                     <Label styleClass="server-section-title" text="Live log" />
+                  </VBox>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <CheckBox fx:id="autoScrollCheck" selected="true" text="Auto-scroll" />
+                  <Button mnemonicParsing="false" onAction="#onClearLog"
+                          styleClass="server-btn-secondary" text="Clear" />
+               </HBox>
+               <TextArea fx:id="logArea" editable="false" styleClass="server-log-area" VBox.vgrow="ALWAYS" />
+            </VBox>
+         </Tab>
+
+      </TabPane>
+   </center>
+
+   <!-- BOTTOM: status bar -->
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="server-footer">
+         <Label fx:id="messageLabel" styleClass="server-muted" text="Ready" />
+      </HBox>
+   </bottom>
+
+</BorderPane>
